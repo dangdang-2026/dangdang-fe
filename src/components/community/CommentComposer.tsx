@@ -7,14 +7,23 @@ type CommentComposerProps = {
   // 예: 익명 산모님께 답글. 없으면 글에 댓글
   replyTo: string | null
   nickname: string
+  // 내 댓글 고치기면 그 본문으로 시작
+  initialBody?: string
   // 서버에 남기는 동안 버튼을 잠금
   onSubmit: (body: string) => Promise<void>
   onClose: () => void
 }
 
 // Figma U-18 댓글 쓰는 중. 하단 바 자리에 고정
-function CommentComposer({ replyTo, nickname, onSubmit, onClose }: CommentComposerProps) {
-  const [body, setBody] = useState('')
+function CommentComposer({
+  replyTo,
+  nickname,
+  initialBody,
+  onSubmit,
+  onClose,
+}: CommentComposerProps) {
+  const editing = initialBody !== undefined
+  const [body, setBody] = useState(initialBody ?? '')
   const [sending, setSending] = useState(false)
   const trimmed = body.trim()
 
@@ -28,7 +37,9 @@ function CommentComposer({ replyTo, nickname, onSubmit, onClose }: CommentCompos
     <div className="border-grey-100 fixed bottom-0 left-1/2 z-40 w-full max-w-107.5 -translate-x-1/2 border-t bg-white px-4 pt-2.5 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-between pb-2">
         <p className="text-grey-500 text-xs leading-snug">
-          {replyTo ? `${replyTo}님께 답글` : '댓글'} · {nickname}로 남겨요
+          {editing
+            ? '댓글 고치기'
+            : `${replyTo ? `${replyTo}님께 답글` : '댓글'} · ${nickname}로 남겨요`}
         </p>
         <button type="button" aria-label="댓글 쓰기 닫기" onClick={onClose}>
           <img src={iconClose} alt="" width={16} height={16} />
@@ -48,11 +59,11 @@ function CommentComposer({ replyTo, nickname, onSubmit, onClose }: CommentCompos
         />
         <button
           type="button"
-          disabled={!trimmed || sending}
+          disabled={!trimmed || sending || (editing && trimmed === initialBody.trim())}
           className="bg-primary text-grey-900 disabled:bg-grey-100 disabled:text-grey-400 shrink-0 rounded-full px-3.5 py-2 text-sm leading-snug font-bold"
           onClick={submit}
         >
-          등록
+          {editing ? '저장' : '등록'}
         </button>
       </div>
     </div>

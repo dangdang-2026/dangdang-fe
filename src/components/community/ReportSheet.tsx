@@ -13,14 +13,18 @@ const REASONS: { value: ReportReason; label: string }[] = [
   { value: 'etc', label: '기타' },
 ]
 
+// Figma U-12b 기타 직접 쓰기 100자
+const DETAIL_MAX_LENGTH = 100
+
 type ReportSheetProps = {
-  onSubmit: (reason: ReportReason) => void
+  onSubmit: (reason: ReportReason, detail?: string) => void
   onClose: () => void
 }
 
 // Figma U-12 신고 사유 고르기
 function ReportSheet({ onSubmit, onClose }: ReportSheetProps) {
   const [reason, setReason] = useState<ReportReason>('medical')
+  const [detail, setDetail] = useState('')
 
   return (
     <BottomSheet label="신고하기" onClose={onClose}>
@@ -55,10 +59,27 @@ function ReportSheet({ onSubmit, onClose }: ReportSheetProps) {
           </li>
         ))}
       </ul>
+      {reason === 'etc' && (
+        <div className="border-primary -mt-2 flex flex-col gap-1 rounded-2xl border-2 px-4 pt-3 pb-2.5">
+          <textarea
+            autoFocus
+            value={detail}
+            rows={2}
+            maxLength={DETAIL_MAX_LENGTH}
+            aria-label="기타 신고 이유"
+            placeholder="신고 이유를 적어 주세요"
+            className="text-t6 text-grey-900 placeholder:text-grey-400 resize-none outline-none"
+            onChange={(event) => setDetail(event.target.value)}
+          />
+          <p className="text-grey-500 self-end text-xs leading-normal">
+            {detail.length}/{DETAIL_MAX_LENGTH}
+          </p>
+        </div>
+      )}
       <button
         type="button"
         className="bg-primary text-grey-900 rounded-key py-4 text-base leading-snug font-bold"
-        onClick={() => onSubmit(reason)}
+        onClick={() => onSubmit(reason, reason === 'etc' ? detail : undefined)}
       >
         신고하기
       </button>

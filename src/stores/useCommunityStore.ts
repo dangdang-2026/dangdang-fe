@@ -10,7 +10,7 @@ import {
 } from '@/api/blocks'
 import { getMyCommunityProfile } from '@/api/communityProfile'
 import { appealRestriction, getRestriction, type Restriction } from '@/api/restriction'
-import { createComment, deleteComment, getComments } from '@/api/comments'
+import { createComment, deleteComment, getComments, updateComment } from '@/api/comments'
 import { deletePostDraft, savePostDraft, votePoll } from '@/api/posts'
 import { reactComment, reactPost } from '@/api/reactions'
 import { ANONYMOUS_NICKNAME, MY_AUTHOR_ID } from '@/constants/community'
@@ -249,6 +249,23 @@ export async function loadComments(postId: string) {
 export async function writeComment(postId: string, body: string, parentId?: string) {
   const comment = await createComment(postId, body, parentId)
   useCommunityStore.getState().addComment(postId, comment)
+}
+
+// 서버에서 고친 뒤 글의 댓글 본문만 바꿈. 베스트 · 글쓴이 표시는 목록 값 그대로
+export async function editComment(postId: string, commentId: string, body: string) {
+  const saved = await updateComment(commentId, body)
+  useCommunityStore.setState((state) => ({
+    posts: state.posts.map((post) =>
+      post.id === postId
+        ? {
+            ...post,
+            comments: post.comments.map((item) =>
+              item.id === commentId ? { ...item, body: saved.body } : item,
+            ),
+          }
+        : post,
+    ),
+  }))
 }
 
 // 서버에서 지운 뒤 글에서 뺌. 이미 없는 댓글이어도 지운 걸로
