@@ -11,6 +11,8 @@ type PostListState = {
   nextCursor: string | null
   status: PostListStatus
   loadingMore: boolean
+  // 다음 장을 못 받았는지
+  moreFailed?: boolean
 }
 
 // 서버 글 목록. 조건이 바뀌면 처음부터, 더 보기는 다음 장을 이어 붙임. 안 보기로 한 사람 글은 뺌
@@ -45,7 +47,7 @@ export function usePostList(query: PostListQuery, enabled = true) {
 
   const loadMore = useCallback(() => {
     if (!current?.nextCursor || current.loadingMore) return
-    setState({ ...current, loadingMore: true })
+    setState({ ...current, loadingMore: true, moreFailed: false })
     getPosts(JSON.parse(key) as PostListQuery, current.nextCursor)
       .then(({ posts, nextCursor }) => {
         cachePosts(posts)
@@ -56,7 +58,9 @@ export function usePostList(query: PostListQuery, enabled = true) {
         )
       })
       .catch(() => {
-        setState((prev) => (prev?.key === key ? { ...prev, loadingMore: false } : prev))
+        setState((prev) =>
+          prev?.key === key ? { ...prev, loadingMore: false, moreFailed: true } : prev,
+        )
       })
   }, [current, key, cachePosts])
 
@@ -75,6 +79,7 @@ export function usePostList(query: PostListQuery, enabled = true) {
     status: (current?.status ?? 'loading') as PostListStatus,
     hasNext: !!current?.nextCursor,
     loadingMore: !!current?.loadingMore,
+    moreFailed: !!current?.moreFailed,
     loadMore,
     reload,
   }

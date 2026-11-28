@@ -112,7 +112,8 @@ export function toPost(item: PostSummaryResponse): Post | null {
   }
 }
 
-export type PopularPeriod = 'realtime' | 'week' | 'month'
+// all: 기간 없이(검색 결과 인기순만, 두 글자 이상)
+export type PopularPeriod = 'realtime' | 'week' | 'month' | 'all'
 export type PostAudience = 'all' | 'pregnant' | 'postpartum'
 
 export type PostListQuery = {

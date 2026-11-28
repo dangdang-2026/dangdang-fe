@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { createCommunityProfile } from '@/api/communityProfile'
@@ -26,7 +26,7 @@ import { ROUTES, communityBoardPath, communityPostPath } from '@/constants/route
 import { useNow } from '@/hooks/useNow'
 import { useOnline } from '@/hooks/useOnline'
 import { usePostList } from '@/hooks/usePostList'
-import { syncCommunityProfile, useCommunityStore } from '@/stores/useCommunityStore'
+import { syncBlocks, syncCommunityProfile, useCommunityStore } from '@/stores/useCommunityStore'
 import { getAnnouncementLabel, useAnnouncement, useOpenAnnouncement } from '@/hooks/useAnnouncement'
 import type { PostSort } from '@/types/community'
 import { formatShortDate, parseDateKey } from '@/utils/date'
@@ -47,6 +47,10 @@ function CommunityPage() {
   const [sort, setSort] = useState<PostSort>('popular')
   // 메인은 전체 게시판. 검색 중엔 검색 결과가 따로 받음
   const list = usePostList({ sort }, !searching)
+  // 다른 기기에서 안 보기 · 다시 보기를 바꿨을 수 있어 화면을 열 때 다시 받음
+  useEffect(() => {
+    syncBlocks().catch(() => {})
+  }, [])
   const noticeDismissed = useCommunityStore((state) => state.noticeDismissed)
   const dismissNotice = useCommunityStore((state) => state.dismissNotice)
   const dismissedNewsId = useCommunityStore((state) => state.dismissedNewsId)
@@ -275,7 +279,11 @@ function CommunityPage() {
                 ))}
               </ul>
               {list.hasNext && (
-                <MorePostsButton loading={list.loadingMore} onClick={list.loadMore} />
+                <MorePostsButton
+                  loading={list.loadingMore}
+                  failed={list.moreFailed}
+                  onClick={list.loadMore}
+                />
               )}
               {list.status !== 'done' || list.posts.length === 0 ? (
                 <p className="text-grey-500 py-12 text-center text-sm leading-normal">

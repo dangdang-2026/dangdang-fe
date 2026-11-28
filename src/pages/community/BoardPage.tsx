@@ -135,7 +135,13 @@ function BoardPage() {
               </li>
             ))}
           </ul>
-          {list.hasNext && <MorePostsButton loading={list.loadingMore} onClick={list.loadMore} />}
+          {list.hasNext && (
+            <MorePostsButton
+              loading={list.loadingMore}
+              failed={list.moreFailed}
+              onClick={list.loadMore}
+            />
+          )}
 
           {list.status === 'loading' && (
             <p className="text-grey-500 py-12 text-center text-sm leading-normal">

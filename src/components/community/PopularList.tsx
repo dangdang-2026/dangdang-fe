@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { PopularPeriod, PostAudience } from '@/api/posts'
+import type { PostAudience } from '@/api/posts'
 import iconRefresh from '@/assets/icons/community/refresh.svg'
 import BoardNotice from '@/components/community/BoardNotice'
 import CommunityEmpty from '@/components/community/CommunityEmpty'
@@ -7,7 +7,7 @@ import FilterChip from '@/components/community/FilterChip'
 import PostRow from '@/components/community/PostRow'
 import { usePostList } from '@/hooks/usePostList'
 import type { Post } from '@/types/community'
-import { POPULAR_PERIOD } from '@/utils/community'
+import { POPULAR_PERIOD, type PopularPeriod } from '@/utils/community'
 
 const PERIOD_OPTIONS = (Object.keys(POPULAR_PERIOD) as PopularPeriod[]).map((value) => ({
   value,

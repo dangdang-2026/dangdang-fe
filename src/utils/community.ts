@@ -79,3 +79,18 @@ export const POPULAR_PERIOD: Record<PopularPeriod, { label: string; days: number
   week: { label: '이번 주', days: 7 },
   month: { label: '이번 달', days: 30 },
 }
+
+// 가려진 글 · 댓글 사유(서버 ReportReason) → 안내 문구. 모르는 사유는 기본 문구로
+const HIDDEN_REASON_TEXT: Record<string, string> = {
+  MEDICAL_ADVICE: '약 이름·용량을 권하는 내용이 있었어요.\n약은 꼭 병원에 물어봐 주세요.',
+  NUMBER_COMPARE:
+    '혈당 수치를 비교하거나 순위를 매기는 내용이 있었어요.\n수치는 사람마다 기준이 달라요.',
+  AD_SALES: '광고·판매·후원을 요청하는 내용이 있었어요.',
+  PRIVACY: '개인정보가 드러나는 내용이 있었어요.',
+  ABUSE: '비방·혐오·성적인 내용이 있었어요.',
+  MISINFO: '잘못된 건강 정보가 있었어요.\n건강 정보는 병원에 확인해 주세요.',
+  ETC: '운영정책에 맞지 않는 내용이 있었어요.',
+}
+
+export const hiddenReasonText = (reason: string | undefined) =>
+  (reason && HIDDEN_REASON_TEXT[reason]) || HIDDEN_REASON_TEXT.ETC

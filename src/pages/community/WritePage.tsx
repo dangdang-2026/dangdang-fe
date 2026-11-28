@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { hasCommunityAiCheck, saveCommunityAiCheck } from '@/api/consent'
-import { createPost, getPostDraft, precheckPost, updatePost } from '@/api/posts'
+import { createPost, getPost, getPostDraft, precheckPost, updatePost } from '@/api/posts'
 import iconCaret from '@/assets/icons/community/caret.svg'
 import iconCheckCircle from '@/assets/icons/community/check-circle.svg'
 import iconPhoto from '@/assets/icons/community/photo.svg'
@@ -32,7 +32,7 @@ import {
   syncRestriction,
   useCommunityStore,
 } from '@/stores/useCommunityStore'
-import type { BoardKey, PostDraft } from '@/types/community'
+import type { BoardKey, Post, PostDraft } from '@/types/community'
 import { checkPost, type PostWarning } from '@/utils/postCheck'
 
 const COMING_SOON = '다음 업데이트에서 열려요'
@@ -47,15 +47,68 @@ const BODY_PLACEHOLDER = [
 const isBoardKey = (value: string | null): value is BoardKey =>
   BOARD_ORDER.includes(value as BoardKey)
 
-// Figma U-03 글쓰기 · U-16 쓰다가 나가기 · U-17 이용 제한 중. ?edit=글id면 고치기
+// ?edit=글id면 고칠 글을 서버에서 받아 채움. 목록 캐시엔 본문 앞부분만 있고, 새로고침하면 없을 수 있어서
 function WritePage() {
+  const [params] = useSearchParams()
+  const editId = params.get('edit')
+  const goBack = useGoBack(ROUTES.COMMUNITY)
+  const [loaded, setLoaded] = useState<{ id: string; post: Post | null } | null>(null)
+  const [loadTry, setLoadTry] = useState(0)
+
+  useEffect(() => {
+    if (!editId) return
+    let stale = false
+    getPost(editId)
+      .then((post) => {
+        if (!stale) setLoaded({ id: editId, post })
+      })
+      .catch(() => {
+        if (!stale) setLoaded({ id: editId, post: null })
+      })
+    return () => {
+      stale = true
+    }
+  }, [editId, loadTry])
+
+  if (!editId) return <WriteForm />
+  const current = loaded?.id === editId ? loaded : null
+  if (current?.post) return <WriteForm key={editId} editing={current.post} />
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col items-center justify-center gap-4 bg-white px-5">
+      <p className="text-t6 text-grey-700">
+        {current ? '고칠 글을 불러오지 못했어요' : '고칠 글을 불러오는 중이에요'}
+      </p>
+      {current && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="text-t7 border-grey-200 text-grey-700 rounded-full border px-4 py-2 font-medium"
+            onClick={goBack}
+          >
+            돌아가기
+          </button>
+          <button
+            type="button"
+            className="text-t7 bg-grey-900 rounded-full px-4 py-2 font-medium text-white"
+            onClick={() => {
+              setLoaded(null)
+              setLoadTry((count) => count + 1)
+            }}
+          >
+            다시 불러오기
+          </button>
+        </div>
+      )}
+    </main>
+  )
+}
+
+// Figma U-03 글쓰기 · U-16 쓰다가 나가기 · U-17 이용 제한 중. editing이 있으면 고치기
+function WriteForm({ editing }: { editing?: Post }) {
   const navigate = useNavigate()
   const goBack = useGoBack(ROUTES.COMMUNITY)
   const [params] = useSearchParams()
   const me = useMyAuthor()
-  const editing = useCommunityStore((state) =>
-    state.posts.find((post) => post.id === params.get('edit')),
-  )
   const savedDraft = useCommunityStore((state) => state.draft)
   const restriction = useCommunityStore((state) => state.restriction)
   const cachePosts = useCommunityStore((state) => state.cachePosts)

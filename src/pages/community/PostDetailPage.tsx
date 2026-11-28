@@ -3,6 +3,7 @@ import iconCommentChevron from '@/assets/icons/chevron-right.svg'
 import { useNavigate, useParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { deletePost, getPost } from '@/api/posts'
+import { hiddenReasonText } from '@/utils/community'
 import { report } from '@/api/reports'
 import iconBack from '@/assets/icons/back.svg'
 import iconAvatar from '@/assets/icons/community/avatar-lg.svg'
@@ -60,6 +61,12 @@ function usePostDetail(id: string) {
   const cachePosts = useCommunityStore((state) => state.cachePosts)
   const [result, setResult] = useState<{ id: string; state: LoadState } | null>(null)
   const [retry, setRetry] = useState(0)
+  // 댓글을 못 받은 글 id. 안내하고 다시 받기
+  const [commentsFailed, setCommentsFailed] = useState<string | null>(null)
+  const fetchComments = useCallback((postId: string) => {
+    setCommentsFailed(null)
+    loadComments(postId).catch(() => setCommentsFailed(postId))
+  }, [])
   useEffect(() => {
     let stale = false
     getPost(id)
@@ -67,8 +74,8 @@ function usePostDetail(id: string) {
         if (stale) return
         cachePosts([post], true)
         setResult({ id, state: 'done' })
-        // 댓글은 따로 받음. 못 받으면 기기 댓글 그대로
-        if (!post.hidden) loadComments(id).catch(() => {})
+        // 댓글은 따로 받음. 못 받으면 기기 댓글은 그대로 두고 안내
+        if (!post.hidden) fetchComments(id)
       })
       .catch((error) => {
         if (stale) return
@@ -77,9 +84,14 @@ function usePostDetail(id: string) {
     return () => {
       stale = true
     }
-  }, [id, retry, cachePosts])
+  }, [id, retry, cachePosts, fetchComments])
   const reload = useCallback(() => setRetry((count) => count + 1), [])
-  return { state: result?.id === id ? result.state : 'loading', reload }
+  return {
+    state: result?.id === id ? result.state : 'loading',
+    reload,
+    commentsFailed: commentsFailed === id,
+    reloadComments: () => fetchComments(id),
+  }
 }
 
 // 원 댓글 시간순, 답글은 원 댓글 바로 아래
@@ -135,6 +147,7 @@ function PostDetailPage() {
   const closeConfirming = useCallback(() => setConfirming(null), [])
 
   const detail = usePostDetail(id)
+  const { commentsFailed, reloadComments } = detail
 
   // 처음 여는 글을 받는 중 · 없는 글 · 못 받음. 목록에서 본 글은 받는 동안 먼저 보여 줌
   if (!post || detail.state === 'gone') {
@@ -249,8 +262,7 @@ function PostDetailPage() {
             운영정책에 따라 가려진 글이에요
           </h2>
           <p className="text-grey-600 text-sm leading-relaxed whitespace-pre-line">
-            {post.hiddenReason ??
-              '약 이름·용량을 권하는 내용이 있었어요.\n약은 꼭 병원에 물어봐 주세요.'}
+            {hiddenReasonText(post.hiddenReason)}
           </p>
           <button
             type="button"
@@ -332,10 +344,24 @@ function PostDetailPage() {
               댓글 {formatCount(Math.max(post.commentCount, post.comments.length))}개
               <img src={iconCommentChevron} alt="" width={18} height={18} />
             </h2>
+            {commentsFailed && (
+              <div role="alert" className="flex items-center justify-between gap-3">
+                <p className="text-t7 text-red-500">댓글을 불러오지 못했어요</p>
+                <button
+                  type="button"
+                  className="text-t7 border-grey-200 text-grey-700 shrink-0 rounded-full border px-3 py-1.5 font-medium"
+                  onClick={reloadComments}
+                >
+                  다시 불러오기
+                </button>
+              </div>
+            )}
             {post.comments.length === 0 ? (
-              <p className="text-grey-500 py-6 text-center text-sm leading-normal">
-                아직 댓글이 없어요. 첫 댓글을 남겨 주세요.
-              </p>
+              commentsFailed ? null : (
+                <p className="text-grey-500 py-6 text-center text-sm leading-normal">
+                  아직 댓글이 없어요. 첫 댓글을 남겨 주세요.
+                </p>
+              )
             ) : (
               <ul className="flex flex-col gap-5">
                 {comments.map((comment) => (

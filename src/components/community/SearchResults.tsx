@@ -25,7 +25,12 @@ function SearchResults({ query, now, onOpen, onAsk, onWrite }: SearchResultsProp
   const [sort, setSort] = useState<PostSort>('popular')
   // 입력을 멈추면 찾음
   const keyword = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
-  const list = usePostList({ sort, q: keyword })
+  // 인기순은 기간 전체에서. 서버는 한 글자 검색에 기간 전체를 안 받아 그땐 기본(24시간)
+  const list = usePostList({
+    sort,
+    q: keyword,
+    period: sort === 'popular' && keyword.length >= 2 ? 'all' : undefined,
+  })
   const results = list.posts
   const medical = isMedicalQuery(query)
 
@@ -77,7 +82,13 @@ function SearchResults({ query, now, onOpen, onAsk, onWrite }: SearchResultsProp
           </li>
         ))}
       </ul>
-      {list.hasNext && <MorePostsButton loading={list.loadingMore} onClick={list.loadMore} />}
+      {list.hasNext && (
+        <MorePostsButton
+          loading={list.loadingMore}
+          failed={list.moreFailed}
+          onClick={list.loadMore}
+        />
+      )}
     </>
   )
 }
