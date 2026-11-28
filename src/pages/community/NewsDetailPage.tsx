@@ -49,6 +49,15 @@ function useCard(id: string | undefined) {
   return id && result?.id === id ? result.card : id ? undefined : null
 }
 
+// 정정 자세히의 첫 줄이 전/후가 아니면 제목으로 씀
+const isChangeLine = (line: string) => line.startsWith('전 ') || line.startsWith('후 ')
+const correctionTitle = (detail: string) => {
+  const [first] = detail.split('\n')
+  return first && !isChangeLine(first) && detail.includes('\n') ? first : null
+}
+const correctionLines = (detail: string) =>
+  correctionTitle(detail) ? detail.split('\n').slice(1) : detail.split('\n')
+
 // Figma U-26 당당 소식 카드뉴스 상세 · U-26b 정정된 카드 · U-26c 내려간 카드 · U-28 물어볼 것에 적기
 function NewsDetailPage() {
   const { id } = useParams()
@@ -148,9 +157,10 @@ function NewsDetailPage() {
       .finally(() => setLikePending(false))
   }
   // 정정된 카드는 고친 날을 확인일로(Figma U-26b 「확인일 10/25 (정정)」)
-  const checkedAt = card.correction
+  const checkedAt = formatShortDate(card.checkedAt)
+  const sourceCheckedAt = card.correction
     ? `${formatShortDate(card.correction.on)} (정정)`
-    : formatShortDate(card.checkedAt)
+    : checkedAt
 
   const copyLink = async () => {
     try {
@@ -217,8 +227,11 @@ function NewsDetailPage() {
               </button>
               {correctionOpen && (
                 <div className="bg-grey-50 -mt-2 flex flex-col gap-2 rounded-xl px-4 py-3.5">
-                  <p className="text-t6 text-grey-900 font-bold">고친 내용</p>
-                  {card.correction.detail.split('\n').map((line, index) => {
+                  {/* 첫 줄이 「3장에서 고친 내용」처럼 제목이면 그걸 제목으로 */}
+                  <p className="text-t6 text-grey-900 font-bold">
+                    {correctionTitle(card.correction.detail) ?? '고친 내용'}
+                  </p>
+                  {correctionLines(card.correction.detail).map((line, index) => {
                     // 운영자가 「전 …」 · 「후 …」로 적으면 전은 지운 줄, 후는 굵게
                     const before = line.startsWith('전 ')
                     const after = line.startsWith('후 ')
@@ -307,7 +320,7 @@ function NewsDetailPage() {
         >
           <img src={iconSourceInfo} alt="" width={16} height={16} />
           <span className="text-t7 text-grey-700 flex-1 font-medium">
-            출처 {card.sources.length}곳 · 확인일 {checkedAt}
+            출처 {card.sources.length}곳 · 확인일 {sourceCheckedAt}
           </span>
           <img src={iconSourceArrow} alt="" width={14} height={14} />
         </button>
@@ -354,7 +367,9 @@ function NewsDetailPage() {
               <li key={source}>{source}</li>
             ))}
           </ul>
-          <p className="text-t7 text-grey-500">확인일 {checkedAt} · 바뀌면 다시 확인해 고쳐요</p>
+          <p className="text-t7 text-grey-500">
+            확인일 {sourceCheckedAt} · 바뀌면 다시 확인해 고쳐요
+          </p>
           <button
             type="button"
             className="bg-grey-100 text-grey-800 rounded-key py-4 text-base leading-snug font-bold"
