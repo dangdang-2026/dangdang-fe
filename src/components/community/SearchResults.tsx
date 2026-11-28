@@ -2,7 +2,7 @@ import { useState } from 'react'
 import iconRefresh from '@/assets/icons/community/refresh.svg'
 import CommunityEmpty from '@/components/community/CommunityEmpty'
 import MorePostsButton from '@/components/community/MorePostsButton'
-import PostCard from '@/components/community/PostCard'
+import PostRow from '@/components/community/PostRow'
 import SortToggle from '@/components/community/SortToggle'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { usePostList } from '@/hooks/usePostList'
@@ -75,10 +75,10 @@ function SearchResults({ query, now, onOpen, onAsk, onWrite }: SearchResultsProp
         </p>
         <SortToggle value={sort} onChange={setSort} />
       </div>
-      <ul>
+      <ul className="px-5">
         {results.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} now={now} highlight={query} onClick={() => onOpen(post)} />
+            <PostRow post={post} now={now} highlight={query} onClick={() => onOpen(post)} />
           </li>
         ))}
       </ul>

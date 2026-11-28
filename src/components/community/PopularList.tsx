@@ -16,7 +16,7 @@ const PERIOD_OPTIONS = (Object.keys(POPULAR_PERIOD) as PopularPeriod[]).map((val
 
 // 서버 대상은 글쓴이의 지금 임신 상태 기준
 const AUDIENCE_OPTIONS: { value: PostAudience; label: string }[] = [
-  { value: 'all', label: '전체' },
+  { value: 'all', label: '대상 전체' },
   { value: 'pregnant', label: '임신 중' },
   { value: 'postpartum', label: '출산 후' },
 ]
@@ -45,13 +45,18 @@ function PopularList({ now, onOpen, onPolicy }: PopularListProps) {
           onChange={setAudience}
         />
       </div>
+      {/* Figma U-23 예: 최근 24시간 공감·댓글 기준 */}
+      <p className="text-grey-500 px-5 pt-1 text-xs leading-snug">
+        최근 {POPULAR_PERIOD[period].days === 1 ? '24시간' : `${POPULAR_PERIOD[period].days}일`}{' '}
+        공감·댓글 기준
+      </p>
       <ul className="px-5">
         <li>
-          <BoardNotice title="커뮤니티 운영정책 (10.19 업데이트)" onClick={onPolicy} />
+          <BoardNotice title="커뮤니티 운영정책 (10/19 업데이트)" onClick={onPolicy} />
         </li>
-        {items.map((post) => (
+        {items.map((post, index) => (
           <li key={post.id}>
-            <PostRow post={post} now={now} variant="popular" onClick={() => onOpen(post)} />
+            <PostRow post={post} now={now} rank={index + 1} onClick={() => onOpen(post)} />
           </li>
         ))}
       </ul>

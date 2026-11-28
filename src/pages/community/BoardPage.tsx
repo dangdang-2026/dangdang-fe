@@ -10,6 +10,7 @@ import Toast from '@/components/common/Toast'
 import BoardNotice from '@/components/community/BoardNotice'
 import BoardTabs, { type BoardTab } from '@/components/community/BoardTabs'
 import CommunityEmpty from '@/components/community/CommunityEmpty'
+import FilterChip from '@/components/community/FilterChip'
 import MorePostsButton from '@/components/community/MorePostsButton'
 import PopularList from '@/components/community/PopularList'
 import PostRow from '@/components/community/PostRow'
@@ -20,7 +21,21 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { useNow } from '@/hooks/useNow'
 import { useOnline } from '@/hooks/useOnline'
 import { usePostList } from '@/hooks/usePostList'
+import type { PostAudience } from '@/api/posts'
 import type { BoardKey, PostSort } from '@/types/community'
+
+// 게시판 「전체」 필터. 글쓴이의 지금 임신 상태 기준(서버 audience)
+const AUDIENCE_OPTIONS: { value: PostAudience; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'pregnant', label: '임신 중' },
+  { value: 'postpartum', label: '출산 후' },
+]
+
+// 최신순만 쓰는 게시판 안내(Figma U-29)
+const LATEST_ONLY_NOTE: Partial<Record<BoardKey, string>> = {
+  diet: '식단은 사람마다 달라서 순위 없이 최신순으로 보여요',
+  visit: '진료 후기는 사람마다 달라서 순위 없이 최신순으로 보여요',
+}
 
 const GUIDE_RULES = [
   '내 경험과 하루를 편하게 나눠 주세요.',
@@ -38,6 +53,7 @@ function BoardPage() {
   const now = useNow()
   const { online, recheck } = useOnline()
   const [sort, setSort] = useState<PostSort>('latest')
+  const [audience, setAudience] = useState<PostAudience>('all')
   const [guideOpen, setGuideOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
@@ -46,7 +62,10 @@ function BoardPage() {
   const popular = board === 'popular'
   const boardKey = isBoardKey(board) ? board : undefined
   const latestOnly = !!boardKey && LATEST_ONLY_BOARDS.includes(boardKey)
-  const list = usePostList({ board: boardKey, sort: latestOnly ? 'latest' : sort }, !!boardKey)
+  const list = usePostList(
+    { board: boardKey, sort: latestOnly ? 'latest' : sort, audience },
+    !!boardKey,
+  )
   if (!popular && !boardKey) return <Navigate to={ROUTES.COMMUNITY} replace />
 
   const label = popular ? '인기' : BOARD_LABEL[board as BoardKey]
@@ -57,28 +76,46 @@ function BoardPage() {
   const selectTab = (tab: BoardTab) => {
     if (tab === board) return
     if (tab === 'all') navigate(ROUTES.COMMUNITY)
+    else if (tab === 'news') navigate(ROUTES.COMMUNITY_NEWS)
     else navigate(communityBoardPath(tab), { replace: true })
   }
 
   const notices = [
     { title: `${label} 게시판 이렇게 써 주세요`, onClick: () => setGuideOpen(true) },
-    { title: '커뮤니티 운영정책 (10.19 업데이트)', onClick: openPolicy },
+    { title: '커뮤니티 운영정책 (10/19 업데이트)', onClick: openPolicy },
   ]
 
   return (
     <main className="pt-1.5">
-      <header className="flex h-14 items-center justify-between px-4">
+      <header className="relative flex h-14 items-center justify-between px-4">
         <button type="button" aria-label="뒤로" onClick={goBack}>
           <img src={iconBack} alt="" width={24} height={24} />
         </button>
-        <h1 className="text-subtitle-1 text-grey-900 tracking-normal">커뮤니티</h1>
-        <button
-          type="button"
-          aria-label="검색"
-          onClick={() => navigate(ROUTES.COMMUNITY, { state: { focusSearch: true } })}
-        >
-          <img src={iconSearchHeader} alt="" width={24} height={24} />
-        </button>
+        <h1 className="text-subtitle-1 text-grey-900 absolute left-1/2 -translate-x-1/2 tracking-normal">
+          커뮤니티
+        </h1>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="검색"
+            onClick={() => navigate(ROUTES.COMMUNITY, { state: { focusSearch: true } })}
+          >
+            <img src={iconSearchHeader} alt="" width={24} height={24} />
+          </button>
+          {/* Figma U-21 머리 글쓰기. 닉네임 · 이용 제한은 커뮤니티 메인 · 글쓰기 화면이 확인 */}
+          <button
+            type="button"
+            className="bg-primary text-grey-900 flex items-center gap-1 rounded-full py-1.5 pr-3.5 pl-3 text-sm leading-snug font-bold"
+            onClick={() =>
+              navigate(
+                boardKey ? `${ROUTES.COMMUNITY_WRITE}?board=${boardKey}` : ROUTES.COMMUNITY_WRITE,
+              )
+            }
+          >
+            <img src={iconPencil} alt="" width={16} height={16} />
+            글쓰기
+          </button>
+        </div>
       </header>
 
       <BoardTabs active={board as BoardTab} onSelect={selectTab} />
@@ -108,15 +145,24 @@ function BoardPage() {
         <PopularList now={now} onOpen={(post) => openPost(post.id)} onPolicy={openPolicy} />
       ) : (
         <>
-          <div className="flex justify-end px-5 pt-4 pb-1">
+          <div className="flex items-center justify-between px-5 pt-4 pb-1">
+            <FilterChip
+              title="대상"
+              value={audience}
+              options={AUDIENCE_OPTIONS}
+              onChange={setAudience}
+            />
             {latestOnly ? (
-              <p className="text-grey-500 text-xs leading-snug">
-                최신순 · {label} 게시판은 인기순을 쓰지 않아요
-              </p>
+              <span className="text-t7 text-grey-900 leading-snug font-bold">최신순</span>
             ) : (
               <SortToggle value={sort} onChange={setSort} />
             )}
           </div>
+          {latestOnly && boardKey && (
+            <p className="text-grey-500 px-5 pt-1 text-xs leading-snug">
+              {LATEST_ONLY_NOTE[boardKey]}
+            </p>
+          )}
 
           <ul className="px-5">
             {notices.map(({ title, onClick }) => (
@@ -126,12 +172,7 @@ function BoardPage() {
             ))}
             {boardPosts.map((post) => (
               <li key={post.id}>
-                <PostRow
-                  post={post}
-                  now={now}
-                  showBody={latestOnly}
-                  onClick={() => openPost(post.id)}
-                />
+                <PostRow post={post} now={now} onClick={() => openPost(post.id)} />
               </li>
             ))}
           </ul>
