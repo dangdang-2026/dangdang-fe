@@ -36,6 +36,13 @@ import type { BoardKey, Post, PostDraft } from '@/types/community'
 import { checkPost, type PostWarning } from '@/utils/postCheck'
 
 const COMING_SOON = '다음 업데이트에서 열려요'
+
+// 경고를 보고도 올린 글은 서버가 운영자 확인함에 넣음(Figma U-15b)
+const POSTED_DESPITE_TOAST: Record<PostWarning['kind'], string> = {
+  dose: '글을 올렸어요. 약·용량 이야기가 있어 검토 중일 수 있어요.',
+  urgent: '글을 올렸어요. 걱정되는 내용이 있어 운영자가 먼저 살펴볼 수 있어요.',
+  hypo: '글을 올렸어요. 걱정되는 내용이 있어 운영자가 먼저 살펴볼 수 있어요.',
+}
 const TITLE_MAX_LENGTH = 40
 const BODY_MAX_LENGTH = 2000
 
@@ -251,7 +258,8 @@ function WriteForm({ editing }: { editing?: Post }) {
   }
 
   // 서버에 올린 뒤 기기 글로 맞춤. 실패하면 쓰던 글은 그대로 두고 안내
-  const publish = async () => {
+  // posted: 올리기 전 확인 안내를 보고도 그대로 올린 경고. 올린 뒤 글 보기에서 검토 안내
+  const publish = async (posted?: PostWarning) => {
     if (!draft.board || !canSubmit || saving) return
     setSaving(true)
     try {
@@ -270,7 +278,10 @@ function WriteForm({ editing }: { editing?: Post }) {
       })
       cachePosts([post], true)
       clearDraft()
-      navigate(communityPostPath(post.id), { replace: true })
+      navigate(communityPostPath(post.id), {
+        replace: true,
+        state: posted ? { toast: POSTED_DESPITE_TOAST[posted.kind] } : undefined,
+      })
     } catch (error) {
       setSaving(false)
       const code = getErrorCode(error)
@@ -504,8 +515,9 @@ function WriteForm({ editing }: { editing?: Post }) {
           warning={warning}
           onBack={() => setWarning(null)}
           onPostAnyway={() => {
+            const posted = warning
             setWarning(null)
-            void publish()
+            void publish(posted)
           }}
         />
       )}

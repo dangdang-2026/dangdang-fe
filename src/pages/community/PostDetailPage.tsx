@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import iconCommentChevron from '@/assets/icons/chevron-right.svg'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { deletePost, getPost } from '@/api/posts'
 import { hiddenReasonText } from '@/utils/community'
@@ -146,7 +146,9 @@ function PostDetailPage() {
   const [restrictedOpen, setRestrictedOpen] = useState(false)
   const [composing, setComposing] = useState<Composing | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  // 글쓰기에서 경고를 보고도 올렸으면 검토 중일 수 있다는 안내(Figma U-15b)
+  const postedToast = (useLocation().state as { toast?: string } | null)?.toast
+  const [toast, setToast] = useState<string | null>(postedToast ?? null)
   const closeToast = useCallback(() => {
     setToast(null)
     setToastAction(null)
@@ -318,6 +320,12 @@ function PostDetailPage() {
             <p className="text-grey-800 text-base leading-relaxed whitespace-pre-wrap">
               {post.body}
             </p>
+            {/* Figma U-02c 진료 후기는 경험담 안내 */}
+            {post.board === 'visit' && (
+              <p className="bg-grey-50 text-t7 text-grey-600 rounded-xl px-4 py-3.5 leading-snug">
+                경험담이에요. 내 치료는 주치의와 정해요.
+              </p>
+            )}
             {post.poll && (
               <PollCard
                 options={post.poll}
