@@ -439,7 +439,8 @@ function TodayPage() {
   // 출산일을 적었으면 산후 홈
   if (deliveryDate) {
     return (
-      <main className="px-5 pt-4.5">
+      // 떠 있는 당당이 버튼이 마지막 줄을 가리지 않게 아래 여백
+      <main className="px-5 pt-4.5 pb-20">
         <PostpartumToday name={name} deliveryDate={deliveryDate} now={now} />
         {undoOffer ? (
           <Toast message="산후 관리로 바꿨어요" action={undoAction} onClose={closeUndoOffer} />
@@ -451,7 +452,8 @@ function TodayPage() {
   }
 
   return (
-    <main className="px-5 pt-4.5">
+    // 떠 있는 당당이 버튼이 마지막 줄을 가리지 않게 아래 여백
+    <main className="px-5 pt-4.5 pb-20">
       <WarmBackground />
       <TodayHeader
         name={name}
@@ -466,7 +468,7 @@ function TodayPage() {
       />
       {!online && (
         <div className="mt-6">
-          <OfflineBanner />
+          <OfflineBanner unscheduled={todayMeals.some((meal) => meal.pending)} />
         </div>
       )}
       <div className={online ? 'mt-6' : 'mt-3.5'}>
@@ -497,8 +499,8 @@ function TodayPage() {
               </p>
             )}
           </>
-        ) : !online && heroState.kind === 'eating' ? (
-          // Figma H-12 식사 중 연결이 끊기면 알림 예약 안 됨 안내
+        ) : !online && heroState.kind === 'eating' && heroState.meal.pending ? (
+          // Figma H-12 서버에 못 보낸 식사 중 연결이 끊기면 알림 예약 안 됨 안내
           <OfflineHero meal={heroState.meal} dueAt={heroState.dueAt} onRetry={retryConnection} />
         ) : (
           <HeroCard
@@ -536,27 +538,27 @@ function TodayPage() {
           <BirthEntryCard onOpen={() => setBirthSheet(true)} />
         </div>
       )}
-      {waitingMeasure && 'dueAt' in heroState ? (
+      {waitingMeasure && 'dueAt' in heroState && (
         <div className="mt-5">
           <WaitingMeasureCard
             label={getSlotLabel('post-meal', heroState.meal.type, criteria.postMealHours)}
             dueAt={heroState.dueAt}
           />
         </div>
-      ) : (
+      )}
+      {/* 식사 중 · 측정 기다림 · 첫날에도 식전 인슐린 · 혈당을 적을 수 있게 늘 보임 */}
+      <div className="mt-5">
+        <QuickActions
+          insulinMode={insulinMode}
+          onInputGlucose={openGlucoseSheet}
+          onOpenRecords={() => navigate(ROUTES.RECORDS)}
+          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          onInsulin={() => setInsulinSheet(true)}
+          onContactMemo={() => setMemoSheet(true)}
+        />
+      </div>
+      {!(waitingMeasure && 'dueAt' in heroState) && (
         <>
-          {!firstDay && (
-            <div className="mt-5">
-              <QuickActions
-                insulinMode={insulinMode}
-                onInputGlucose={openGlucoseSheet}
-                onOpenRecords={() => navigate(ROUTES.RECORDS)}
-                onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
-                onInsulin={() => setInsulinSheet(true)}
-                onContactMemo={() => setMemoSheet(true)}
-              />
-            </div>
-          )}
           {visitCard && !criteriaUpdated && (
             <div className="mt-4.5">
               <VisitCard card={visitCard} questionCount={questionCount} onOpen={openVisitCard} />
