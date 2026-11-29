@@ -124,6 +124,16 @@ export async function getVisitNotes(visitId: string) {
   return data.data ?? []
 }
 
+// 백엔드 VisitDetailResponse 중 메모 한 개 보기에 쓰는 칸
+type VisitDetailResponse = VisitResponse & { notes: VisitNoteResponse[] }
+
+// 진료 일정 하나와 그 메모(먼저 쓴 순)
+export async function getVisitDetail(visitId: string) {
+  const { data } = await apiClient.get<BaseResponse<VisitDetailResponse>>(`/visits/${visitId}`)
+  if (!data.data) throw new Error('진료 일정 응답이 비어 있음')
+  return data.data
+}
+
 // 진료 메모 모아 보기 한 줄
 export type VisitNoteEntry = { visit: VisitResponse; note: VisitNoteResponse }
 
