@@ -23,6 +23,7 @@ import iconChevron from '@/assets/icons/nav-next.svg'
 import profileBody from '@/assets/images/dangdang/profile-body.svg'
 import profileFace from '@/assets/images/dangdang/profile-face.svg'
 import LogoutSheet from '@/components/my/LogoutSheet'
+import ProductReviewToggle from '@/components/meal/ProductReviewToggle'
 import MyMenuGroup from '@/components/my/MyMenuGroup'
 import { ROUTES } from '@/constants/routes'
 import { useCriteria } from '@/hooks/useCriteria'
@@ -224,7 +225,12 @@ function MyPage() {
               onClick: () => navigate(ROUTES.MY_VISITS),
             },
           ]}
-        />
+        >
+          {/* 상품을 고른 식사의 식후 혈당을 상품 후기에 보태기(동의). 간식 기록에서도 같은 값 */}
+          <div className="border-grey-100 border-t py-3.5 pr-1">
+            <ProductReviewToggle title="상품 혈당 후기에 보태기" />
+          </div>
+        </MyMenuGroup>
         <MyMenuGroup
           title="앱 설정"
           items={[
