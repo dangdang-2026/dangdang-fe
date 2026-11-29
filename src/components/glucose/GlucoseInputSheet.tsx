@@ -400,7 +400,8 @@ function GlucoseInputSheet({
         type="button"
         disabled={meterMode ? !meterLimit : digits === ''}
         aria-busy={saving}
-        className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
+        // 내려 보일 때 시트 아래 여백까지 같이 보이게
+        className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 scroll-mb-9 rounded-xl leading-none text-white"
         onClick={() => void handleSave()}
       >
         {futureMeal && futureConfirmed && target.mealType
