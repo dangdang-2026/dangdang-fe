@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import welcome from '@/assets/images/tour/welcome.svg'
 import ChatbotButton from '@/components/common/ChatbotButton'
@@ -14,12 +14,50 @@ import { TOUR_STEPS } from '@/constants/tour'
 // 환영 → 6단계 → 완료
 type Phase = 'welcome' | number | 'done'
 
+const hasTourGuard = () => !!(window.history.state as { tourGuard?: boolean } | null)?.tourGuard
+const pushTourGuard = () =>
+  window.history.pushState({ ...window.history.state, tourGuard: true }, '')
+
+// 뒤로 키로 갈 앞 단계. 환영 화면이면 null(투어 끝내기)
+function prevPhase(phase: Phase): Phase | null {
+  if (phase === 'welcome') return null
+  if (phase === 'done') return TOUR_STEPS.length - 1
+  return phase === 0 ? 'welcome' : phase - 1
+}
+
 // Figma A-05a~A-05h 첫 진입 설정을 마친 뒤 한 번 보는 가이드 투어
 function TourPage() {
   const navigate = useNavigate()
   const stageRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Phase>('welcome')
-  const finish = () => navigate(ROUTES.TODAY, { replace: true })
+  const phaseRef = useRef(phase)
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
+  const finishingRef = useRef(false)
+
+  // 끝내면 쌓아 둔 기록을 걷고 오늘로 바꿔 씀. 오늘에서 뒤로 가도 투어로 안 돌아옴
+  const finish = () => {
+    if (!hasTourGuard()) return navigate(ROUTES.TODAY, { replace: true })
+    finishingRef.current = true
+    window.history.back()
+  }
+
+  // 뒤로 키(안드로이드 · 브라우저)는 끝낸 설정 화면 대신 투어 앞 단계로
+  useEffect(() => {
+    if (!hasTourGuard()) pushTourGuard()
+    const handlePop = () => {
+      const prev = prevPhase(phaseRef.current)
+      if (finishingRef.current || prev === null) {
+        navigate(ROUTES.TODAY, { replace: true })
+        return
+      }
+      pushTourGuard()
+      setPhase(prev)
+    }
+    window.addEventListener('popstate', handlePop)
+    return () => window.removeEventListener('popstate', handlePop)
+  }, [navigate])
 
   if (phase === 'welcome') {
     return (
