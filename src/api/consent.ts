@@ -67,7 +67,7 @@ export async function hasCommunityAiCheck() {
   return (await getConsents()).some((item) => item.type === 'COMMUNITY_AI_CHECK' && item.granted)
 }
 
-// 상점 혈당 후기 보태기(PRODUCT_REVIEW). 켜면 상품을 고른 식사의 식후 혈당이 그 상품 후기에 이름 없이 모임. 처음엔 꺼짐
+// 상품 혈당 후기 보태기(PRODUCT_REVIEW). 처음엔 꺼짐
 export async function hasProductReviewConsent() {
   return (await getConsents()).some((item) => item.type === 'PRODUCT_REVIEW' && item.granted)
 }

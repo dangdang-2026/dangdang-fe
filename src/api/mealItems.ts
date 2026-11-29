@@ -247,7 +247,8 @@ export async function applyMealItems(meal: Meal, known: Food[]) {
       (item) =>
         item.name === name &&
         (code === undefined || item.foodCode === code) &&
-        (productId === undefined || item.productId === productId),
+        // 서버가 상품 번호를 안 주면(배포 전) 이름으로만 맞춤
+        (productId === undefined || item.productId == null || item.productId === productId),
     )
     let item: MealItemSummary
     if (index < 0) {

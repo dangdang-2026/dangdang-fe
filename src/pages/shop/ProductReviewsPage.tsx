@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import MorePostsButton from '@/components/community/MorePostsButton'
 import ProductImage from '@/components/shop/ProductImage'
@@ -7,10 +7,10 @@ import ReviewBar from '@/components/shop/ReviewBar'
 import {
   getProduct,
   getProductReviews,
-  type ProductDetail,
   type ProductReviewFilter,
   type ProductReviewPage,
 } from '@/api/shop'
+import { getErrorCode } from '@/api/axios'
 import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { productPath } from '@/utils/shop'
@@ -24,6 +24,9 @@ const FILTERS: { value: ProductReviewFilter; label: string }[] = [
 
 type Items = ProductReviewPage['items']
 
+// 머리 상품 줄에 쓰는 값
+type ProductHead = { name: string; brand: string; imageUrl: string | null }
+
 type ListState = {
   key: string
   summary: ProductReviewPage['summary'] | null
@@ -36,15 +39,15 @@ type ListState = {
 
 // 예: 임신 27주 · 식후 1시간. 주수 · 시점을 모르면 뺌
 function formatReviewLine(item: Items[number]) {
-  const when =
-    item.postMealMinutes === null
-      ? null
-      : item.postMealMinutes % 60 === 0
-        ? `식후 ${item.postMealMinutes / 60}시간`
-        : `식후 ${item.postMealMinutes}분`
-  return [item.pregnancyWeek !== null && `임신 ${item.pregnancyWeek}주`, when]
+  const when = !item.postMealMinutes
+    ? null
+    : item.postMealMinutes % 60 === 0
+      ? `식후 ${item.postMealMinutes / 60}시간`
+      : `식후 ${item.postMealMinutes}분`
+  const line = [item.pregnancyWeek !== null && `임신 ${item.pregnancyWeek}주`, when]
     .filter(Boolean)
     .join(' · ')
+  return line || '식후 혈당'
 }
 
 // Figma 제품 혈당 후기: 상품 · 요약 · 필터 · 최근 기록. 이름 없이 숫자만, 의료 판단 아님
@@ -52,22 +55,33 @@ function ProductReviewsPage() {
   const { id = '' } = useParams()
   const goBack = useGoBack(ROUTES.SHOP)
   const [filter, setFilter] = useState<ProductReviewFilter>('ALL')
-  const [product, setProduct] = useState<{ id: string; detail: ProductDetail } | null>(null)
+  // 상세에서 넘겨준 상품. 바로 열었으면 받아 옴(이때는 최근 본 상품에 남음)
+  const passed = (useLocation().state as { product?: ProductHead } | null)?.product ?? null
+  const [product, setProduct] = useState<
+    { id: string; head: ProductHead } | { id: string; gone: true } | null
+  >(null)
   const [list, setList] = useState<ListState | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
   const key = `${id}|${filter}|${reloadCount}`
 
   useEffect(() => {
+    if (passed) return
     let stale = false
     getProduct(id)
       .then((detail) => {
-        if (!stale) setProduct({ id, detail })
+        if (stale) return
+        setProduct({
+          id,
+          head: { name: detail.name, brand: detail.brand, imageUrl: detail.imageUrls[0] ?? null },
+        })
       })
-      .catch(() => {})
+      .catch((error: unknown) => {
+        if (!stale && getErrorCode(error) === 'SHOP_40401') setProduct({ id, gone: true })
+      })
     return () => {
       stale = true
     }
-  }, [id])
+  }, [id, passed])
 
   useEffect(() => {
     let stale = false
@@ -102,7 +116,9 @@ function ProductReviewsPage() {
   }, [id, filter, key])
 
   const current = list?.key === key ? list : null
-  const detail = product?.id === id ? product.detail : null
+  const loaded = product?.id === id ? product : null
+  const detail = passed ?? (loaded && 'head' in loaded ? loaded.head : null)
+  const gone = !!loaded && 'gone' in loaded
   const summary = current?.summary ?? null
   const counted =
     summary &&
@@ -149,10 +165,7 @@ function ProductReviewsPage() {
 
       {detail && (
         <div className="mt-2 flex items-center gap-3">
-          <ProductImage
-            src={detail.imageUrls[0] ?? null}
-            className="size-12 rounded-xl bg-yellow-50"
-          />
+          <ProductImage src={detail.imageUrl} className="size-12 rounded-xl bg-yellow-50" />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="text-body-2 text-grey-900 truncate font-bold">{detail.name}</span>
             <span className="text-grey-600 text-xs">{detail.brand}</span>
@@ -162,6 +175,8 @@ function ProductReviewsPage() {
           </Link>
         </div>
       )}
+
+      {gone && <p className="text-t7 text-grey-600 mt-2">판매가 끝났거나 없는 상품이에요</p>}
 
       <section className="mt-5 flex flex-col gap-3 rounded-3xl bg-yellow-50 px-5 py-6">
         {counted ? (
@@ -193,7 +208,7 @@ function ProductReviewsPage() {
                   : '혈당 후기를 불러오는 중이에요'}
             </h2>
             {current?.status === 'done' && (
-              <p className="text-t7 text-grey-700">5명 넘게 모이면 숫자를 보여 드려요</p>
+              <p className="text-t7 text-grey-700">5명 이상 모이면 숫자를 보여 드려요</p>
             )}
             {current?.status === 'error' && (
               <button

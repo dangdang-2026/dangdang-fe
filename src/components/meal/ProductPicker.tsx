@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import iconClear from '@/assets/icons/clear.svg'
 import iconSearch from '@/assets/icons/search.svg'
 import ProductImage from '@/components/shop/ProductImage'
 import { getProducts, getRecommendedProducts, type Product } from '@/api/shop'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { formatPrice, formatReviewShort, productFoodName, productPath } from '@/utils/shop'
+import { formatPrice, formatReviewShort, productFoodName } from '@/utils/shop'
 
 const SEARCH_LIMIT = 8
 // 검색 전에 보여 줄 추천 수(Figma 간식 추천 두 개)
@@ -165,10 +164,12 @@ function ProductPicker({ selectedNames, onPick, onClose }: ProductPickerProps) {
             {recommended.map((product) => {
               const review = product.review
               return (
-                <Link
+                // 상점으로 가면 적던 식사가 사라져서, 누르면 이 식사에 바로 고름
+                <button
                   key={product.id}
-                  to={productPath(product.id)}
-                  className="flex items-center gap-3 rounded-xl bg-white p-3"
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left"
+                  onClick={() => onPick(product)}
                 >
                   <ProductImage
                     src={product.imageUrl}
@@ -189,8 +190,8 @@ function ProductPicker({ selectedNames, onPick, onClose }: ProductPickerProps) {
                       </span>
                     )}
                   </span>
-                  <span className="text-t7 text-grey-700 shrink-0">보기 ›</span>
-                </Link>
+                  <span className="text-t7 text-grey-700 shrink-0">고르기</span>
+                </button>
               )
             })}
           </section>

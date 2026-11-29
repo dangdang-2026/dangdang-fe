@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { hasProductReviewConsent, saveProductReviewConsent } from '@/api/consent'
 import Switch from '@/components/common/Switch'
 
-// Figma 제품으로 적기 「내 식후 혈당을 이 제품 후기에 보태기」(상품 혈당 후기 동의). 처음엔 꺼짐
-// title: 마이에선 「상품 혈당 후기에 보태기」처럼 바꿔 씀
+// 상품 혈당 후기 보태기 동의 토글. 처음엔 꺼짐, 마이에선 title만 바꿔 씀
 function ProductReviewToggle({
   title = '내 식후 혈당을 이 제품 후기에 보태기',
 }: {

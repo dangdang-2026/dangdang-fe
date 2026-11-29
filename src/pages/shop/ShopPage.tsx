@@ -292,7 +292,7 @@ function ShopPage() {
               <div className="flex flex-col gap-1 px-5 pb-3.5">
                 <h2 className="text-t4 text-grey-900">산모들이 먹고 기록한 간식</h2>
                 <p className="text-t7 text-grey-600">
-                  식후 혈당 기록이 5명 넘게 모인 제품만 보여요
+                  식후 혈당 기록이 5명 이상 모인 제품만 보여요
                 </p>
               </div>
               <ReviewedRow products={reviewed} />

@@ -224,13 +224,16 @@ function rememberServerFoods(items: MealItemSummary[]) {
   const knownFoods = getKnownFoods()
   const codes = new Set(knownFoods.flatMap((food) => (food.code ? [food.code] : [])))
   const names = new Set(knownFoods.map((food) => food.name))
+  const products = new Set(knownFoods.flatMap((food) => (food.productId ? [food.name] : [])))
   items.forEach((item) => {
-    // 상점 상품은 상세를 받을 필요 없이 이름 · 번호만(단위는 개)
-    if (item.productId && !names.has(item.name)) {
-      useFoodStore
-        .getState()
-        .rememberFood({ name: item.name, unit: '개', productId: String(item.productId) })
-      names.add(item.name)
+    // 상점 상품은 이름 · 번호만(단위는 개). 같은 이름 음식이 있어도 상품으로 남김
+    if (item.productId) {
+      if (!products.has(item.name)) {
+        useFoodStore
+          .getState()
+          .rememberFood({ name: item.name, unit: '개', productId: String(item.productId) })
+        products.add(item.name)
+      }
       return
     }
     const code = item.foodCode

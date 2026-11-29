@@ -208,6 +208,10 @@ function ProductDetailPage() {
   const review = product.review ?? null
   const reviewShort = formatReviewShort(review)
   const reviewsPath = productReviewsPath(product.id)
+  // 후기 화면 머리에 쓸 상품. 다시 받으면 최근 본 상품에 또 남아서 넘겨 줌
+  const reviewsState = {
+    product: { name: product.name, brand: product.brand, imageUrl: product.imageUrls[0] ?? null },
+  }
 
   return (
     // 아래 버튼(96px)에 가리지 않게 여백
@@ -226,6 +230,7 @@ function ProductDetailPage() {
             {reviewShort && (
               <Link
                 to={reviewsPath}
+                state={reviewsState}
                 className="text-body-3 text-primary rounded-md bg-yellow-50 px-2 py-1 font-bold"
               >
                 식후 {reviewShort} ›
@@ -262,17 +267,18 @@ function ProductDetailPage() {
         {review && (
           <Link
             to={reviewsPath}
+            state={reviewsState}
             className="flex flex-col gap-2 rounded-2xl bg-yellow-50 px-4.5 py-4"
           >
             <span className="flex items-center justify-between text-sm">
               <span className="text-primary font-bold">산모 기록으로 본 식후 혈당</span>
               {!review.collecting && review.reviewerCount !== null && (
-                <span className="text-grey-600 text-xs">후기 {review.reviewerCount}개 ›</span>
+                <span className="text-grey-600 text-xs">{review.reviewerCount}명 기록 ›</span>
               )}
             </span>
             {review.collecting || review.reviewerCount === null || review.inTargetCount === null ? (
               <span className="text-body-2 text-grey-800">
-                아직 모으는 중이에요 · 5명 넘게 모이면 보여 드려요
+                아직 모으는 중이에요 · 5명 이상 모이면 보여 드려요
               </span>
             ) : (
               <>
@@ -309,13 +315,16 @@ function ProductDetailPage() {
         >
           <img src={liked ? iconHeartFilled : iconHeart} alt="" width={28} height={28} />
         </button>
-        <button
-          type="button"
-          className="bg-grey-50 text-subtitle-1 text-grey-900 rounded-key h-14 flex-1"
-          onClick={() => navigate(reviewsPath)}
-        >
-          혈당 후기
-        </button>
+        {/* 후기 요약을 주는 서버일 때만(배포 전엔 후기 화면이 없음) */}
+        {review && (
+          <button
+            type="button"
+            className="bg-grey-50 text-subtitle-1 text-grey-900 rounded-key h-14 flex-1"
+            onClick={() => navigate(reviewsPath, { state: reviewsState })}
+          >
+            혈당 후기
+          </button>
+        )}
         <button
           type="button"
           disabled={visiting}
