@@ -49,6 +49,27 @@ function useCard(id: string | undefined) {
   return id && result?.id === id ? result.card : id ? undefined : null
 }
 
+// 카드 이미지 장. 못 불러오면 설명 글(alt)로 대신 보여 줌
+function SlideImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <p className="text-grey-800 flex size-full items-center p-6 text-base leading-relaxed font-medium break-keep">
+        {alt}
+      </p>
+    )
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className="size-full object-cover"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
 // 정정 자세히의 첫 줄이 전/후가 아니면 제목으로 씀
 const isChangeLine = (line: string) => line.startsWith('전 ') || line.startsWith('후 ')
 const correctionTitle = (detail: string) => {
@@ -279,35 +300,53 @@ function NewsDetailPage() {
             setSlide(Math.round(scrollLeft / (clientWidth - 28)))
           }}
         >
-          {card.slides.map((item, index) => (
-            <li
-              key={item.headline}
-              aria-label={`${index + 1} / ${card.slides.length}`}
-              className="rounded-banner flex h-100 w-full shrink-0 snap-center flex-col gap-3.5 bg-yellow-50 p-6"
-            >
-              <p className="flex justify-between text-xs leading-snug">
-                <span className="text-grey-800 font-bold">{item.eyebrow}</span>
-                <span className="text-grey-500 font-medium">
+          {card.slides.map((item, index) =>
+            item.imageUrl ? (
+              // 이미지 장(1080×1350): 그림 안에 글이 다 있어 4:5 칸에 그림만
+              <li
+                key={index}
+                aria-label={`${index + 1} / ${card.slides.length}`}
+                className="rounded-banner relative aspect-4/5 w-full shrink-0 snap-center overflow-hidden bg-yellow-50"
+              >
+                <SlideImage src={item.imageUrl} alt={item.alt ?? item.headline} />
+                <span className="bg-grey-900/50 absolute top-3 right-3 rounded-full px-2 py-0.5 text-xs leading-snug font-medium text-white">
                   {index + 1} / {card.slides.length}
                 </span>
-              </p>
-              {item.source && (
-                <p className="text-grey-700 text-base leading-snug font-bold">{item.source}</p>
-              )}
-              <p className="text-grey-900 text-title-2 leading-snug break-keep">{item.headline}</p>
-              <p className="text-grey-700 text-base leading-snug font-medium break-keep">
-                {item.body}
-              </p>
-              {index < card.slides.length - 1 && (
-                <p className="text-t7 text-grey-500 mt-auto font-medium">넘겨서 다음 카드 보기 →</p>
-              )}
-            </li>
-          ))}
+              </li>
+            ) : (
+              <li
+                key={index}
+                aria-label={`${index + 1} / ${card.slides.length}`}
+                className="rounded-banner flex h-100 w-full shrink-0 snap-center flex-col gap-3.5 bg-yellow-50 p-6"
+              >
+                <p className="flex justify-between text-xs leading-snug">
+                  <span className="text-grey-800 font-bold">{item.eyebrow}</span>
+                  <span className="text-grey-500 font-medium">
+                    {index + 1} / {card.slides.length}
+                  </span>
+                </p>
+                {item.source && (
+                  <p className="text-grey-700 text-base leading-snug font-bold">{item.source}</p>
+                )}
+                <p className="text-grey-900 text-title-2 leading-snug break-keep">
+                  {item.headline}
+                </p>
+                <p className="text-grey-700 text-base leading-snug font-medium break-keep">
+                  {item.body}
+                </p>
+                {index < card.slides.length - 1 && (
+                  <p className="text-t7 text-grey-500 mt-auto font-medium">
+                    넘겨서 다음 카드 보기 →
+                  </p>
+                )}
+              </li>
+            ),
+          )}
         </ul>
         <p aria-hidden className="flex justify-center gap-1.5">
-          {card.slides.map((item, index) => (
+          {card.slides.map((_, index) => (
             <span
-              key={item.headline}
+              key={index}
               className={`h-1.5 rounded-full ${index === slide ? 'bg-primary w-4.5' : 'bg-grey-300 w-1.5'}`}
             />
           ))}

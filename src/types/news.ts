@@ -6,6 +6,9 @@ export type NewsSlide = {
   source?: string
   headline: string
   body: string
+  // 이미지로 만든 장. 그림 안에 글이 다 있어 alt를 화면 읽기 · 못 불러올 때 글로 씀
+  imageUrl?: string
+  alt?: string
 }
 
 export type NewsCard = {
