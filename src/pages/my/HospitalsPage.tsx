@@ -24,6 +24,8 @@ import {
   sameTime,
   saveNextVisit,
   saveSiteVisit,
+  syncQuestions,
+  syncVisitNote,
   syncVisits,
   useVisitStore,
 } from '@/stores/useVisitStore'
@@ -130,7 +132,11 @@ function HospitalsPage() {
     setDeleting(null)
     const undo = deleteHospitalLater(hospital.id, {
       // 서버가 그 병원의 다가오는 일정을 같이 지움. 다른 병원 일정은 그대로라 서버 일정으로 다시 맞춤
-      onDeleted: () => void syncVisits().catch(() => {}),
+      // 지금 진료 일정이 지워졌으면 새로 고른 일정의 질문 · 메모로
+      onDeleted: () =>
+        void syncVisits()
+          .then(() => Promise.all([syncQuestions(), syncVisitNote()]))
+          .catch(() => {}),
       // 서버에선 안 지웠으니 진료 일정은 그대로
       onRestoredPrimary: () => {},
       onFailed: () =>
