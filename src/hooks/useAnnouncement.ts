@@ -21,6 +21,23 @@ export function useAnnouncement(slot: AnnouncementSlot, enabled = true) {
   return enabled ? announcement : null
 }
 
+// 칸에 걸린 카드 전부(당당 소식이 먼저). 못 받으면 빈 목록
+export function useAnnouncements(slot: AnnouncementSlot) {
+  const [items, setItems] = useState<Announcement[]>([])
+  useEffect(() => {
+    let stale = false
+    getAnnouncements(slot)
+      .then((next) => {
+        if (!stale) setItems(next)
+      })
+      .catch(() => {})
+    return () => {
+      stale = true
+    }
+  }, [slot])
+  return items
+}
+
 // 카드 누르면: 당당 소식 카드 → 소식 상세, 앱 경로 → 그 화면, https → 새 창
 export function useOpenAnnouncement() {
   const navigate = useNavigate()

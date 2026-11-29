@@ -1,11 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { createCommunityProfile } from '@/api/communityProfile'
 import iconCardClose from '@/assets/icons/community/card-close.svg'
-import iconCatAll from '@/assets/icons/community/cat-all.svg'
-import iconCatNews from '@/assets/icons/community/cat-news.svg'
-import iconCatPopular from '@/assets/icons/community/cat-popular.svg'
 import iconInfo from '@/assets/icons/community/info.svg'
 import iconNewsCheck from '@/assets/icons/community/news-check.svg'
 import iconNoticeClose from '@/assets/icons/community/notice-close.svg'
@@ -17,21 +14,27 @@ import iconBell from '@/assets/icons/my/bell.svg'
 import Toast from '@/components/common/Toast'
 import CommunityEmpty from '@/components/community/CommunityEmpty'
 import MorePostsButton from '@/components/community/MorePostsButton'
+import AppealSheet from '@/components/community/AppealSheet'
 import NicknameSheet from '@/components/community/NicknameSheet'
-import PostCard from '@/components/community/PostCard'
+import RestrictedSheet from '@/components/community/RestrictedSheet'
+import BoardTabs, { type BoardTab } from '@/components/community/BoardTabs'
+import PostRow from '@/components/community/PostRow'
 import SearchResults from '@/components/community/SearchResults'
 import SortToggle from '@/components/community/SortToggle'
-import { BOARD_ICON, BOARD_LABEL, BOARD_ORDER } from '@/constants/community'
 import { ROUTES, communityBoardPath, communityPostPath } from '@/constants/routes'
 import { useNow } from '@/hooks/useNow'
 import { useOnline } from '@/hooks/useOnline'
 import { usePostList } from '@/hooks/usePostList'
-import { syncCommunityProfile, useCommunityStore } from '@/stores/useCommunityStore'
-import { getAnnouncementLabel, useAnnouncement, useOpenAnnouncement } from '@/hooks/useAnnouncement'
+import {
+  isRestricted,
+  syncBlocks,
+  syncCommunityProfile,
+  syncRestriction,
+  useCommunityStore,
+} from '@/stores/useCommunityStore'
+import { useAnnouncements, useOpenAnnouncement } from '@/hooks/useAnnouncement'
 import type { PostSort } from '@/types/community'
 import { formatShortDate, parseDateKey } from '@/utils/date'
-
-type Category = { key: string; label: string; icon: string; onClick: () => void }
 
 // Figma U-01 커뮤니티 메인 · U-06·U-07 검색 · U-08 불러오지 못함
 function CommunityPage() {
@@ -47,56 +50,57 @@ function CommunityPage() {
   const [sort, setSort] = useState<PostSort>('popular')
   // 메인은 전체 게시판. 검색 중엔 검색 결과가 따로 받음
   const list = usePostList({ sort }, !searching)
+  // 다른 기기에서 안 보기 · 다시 보기를 바꿨을 수 있어 화면을 열 때 다시 받음
+  useEffect(() => {
+    syncBlocks().catch(() => {})
+  }, [])
   const noticeDismissed = useCommunityStore((state) => state.noticeDismissed)
   const dismissNotice = useCommunityStore((state) => state.dismissNotice)
   const dismissedNewsId = useCommunityStore((state) => state.dismissedNewsId)
   const dismissNewsCard = useCommunityStore((state) => state.dismissNewsCard)
-  // 메인에는 서버에 걸린 소식 · 광고 카드 한 장. 닫은 카드만 숨김
-  const announcement = useAnnouncement('COMMUNITY')
+  // Figma U-01 메인엔 당당 소식 카드와 광고 칸을 따로. 닫은 소식 카드만 숨김
+  const announcements = useAnnouncements('COMMUNITY')
+  const announcement = announcements.find((item) => item.kind === 'NEWS') ?? null
+  const ad = announcements.find((item) => item.kind === 'AD') ?? null
   const openAnnouncement = useOpenAnnouncement()
   const nickname = useCommunityStore((state) => state.nickname)
   const setNickname = useCommunityStore((state) => state.setNickname)
   // 닉네임이 없으면 처음 들어올 때 바로 정하기
   const [nicknameOpen, setNicknameOpen] = useState(nickname === null)
   const [toast, setToast] = useState<string | null>(null)
-  const closeToast = useCallback(() => setToast(null), [])
-  const closeNickname = useCallback(() => setNicknameOpen(false), [])
+  // 컴파일러가 setter도 의존성으로 봐서 같이 적음(값은 늘 같아 타이머가 다시 돌지 않음)
+  const closeToast = useCallback(() => setToast(null), [setToast])
+  const closeNickname = useCallback(() => setNicknameOpen(false), [setNicknameOpen])
   // 소식에 연결된 카드 요약. 내려간 카드는 수가 0이라 없는 걸로
   const linkedCard =
     announcement?.card && announcement.card.slideCount > 0 ? announcement.card : null
   const linkedCheckedOn = parseDateKey(linkedCard?.checkedOn ?? null)
 
   // 글쓰기는 닉네임을 정한 뒤에
+  // Figma U-17 이용 제한 중이면 글쓰기 화면 대신 제한 시트. 서버에서 풀렸는지 다시 확인
+  const restriction = useCommunityStore((state) => state.restriction)
+  const [restrictedOpen, setRestrictedOpen] = useState(false)
+  const [appealOpen, setAppealOpen] = useState(false)
   const startWriting = () => {
-    if (nickname) navigate(ROUTES.COMMUNITY_WRITE)
-    else setNicknameOpen(true)
+    if (!nickname) {
+      setNicknameOpen(true)
+      return
+    }
+    if (!isRestricted(restriction)) {
+      navigate(ROUTES.COMMUNITY_WRITE)
+      return
+    }
+    syncRestriction().then(
+      (next) => (isRestricted(next) ? setRestrictedOpen(true) : navigate(ROUTES.COMMUNITY_WRITE)),
+      () => setRestrictedOpen(true),
+    )
   }
-  const categories: Category[] = [
-    {
-      key: 'news',
-      label: '당당 소식',
-      icon: iconCatNews,
-      onClick: () => navigate(ROUTES.COMMUNITY_NEWS),
-    },
-    {
-      key: 'popular',
-      label: '인기',
-      icon: iconCatPopular,
-      onClick: () => navigate(communityBoardPath('popular')),
-    },
-    ...BOARD_ORDER.flatMap((board) => {
-      const icon = BOARD_ICON[board]
-      if (!icon) return []
-      return [
-        {
-          key: board,
-          label: BOARD_LABEL[board],
-          icon,
-          onClick: () => navigate(communityBoardPath(board)),
-        },
-      ]
-    }),
-  ]
+  // 카테고리 줄: 전체는 지금 화면, 당당 소식은 모아보기, 나머지는 게시판
+  const selectTab = (tab: BoardTab) => {
+    if (tab === 'all') return
+    if (tab === 'news') navigate(ROUTES.COMMUNITY_NEWS)
+    else navigate(communityBoardPath(tab))
+  }
 
   return (
     <main className="pt-1.5">
@@ -159,30 +163,7 @@ function CommunityPage() {
         />
       ) : (
         <>
-          <nav
-            aria-label="카테고리"
-            className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pt-1.5 pb-3.5"
-          >
-            <span className="flex w-16 shrink-0 flex-col items-center gap-1.5">
-              <span className="border-primary flex size-13 items-center justify-center rounded-2xl border-2 bg-yellow-100">
-                <img src={iconCatAll} alt="" width={28} height={28} />
-              </span>
-              <span className="text-grey-900 text-xs leading-snug font-bold">전체</span>
-            </span>
-            {categories.map(({ key, label, icon, onClick }) => (
-              <button
-                key={key}
-                type="button"
-                className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-                onClick={onClick}
-              >
-                <span className="flex size-13 items-center justify-center rounded-2xl bg-yellow-50">
-                  <img src={icon} alt="" width={28} height={28} />
-                </span>
-                <span className="text-grey-700 text-xs leading-snug font-medium">{label}</span>
-              </button>
-            ))}
-          </nav>
+          <BoardTabs active="all" onSelect={selectTab} />
 
           {!online || list.status === 'error' ? (
             <CommunityEmpty
@@ -223,16 +204,12 @@ function CommunityPage() {
                       onClick={() => openAnnouncement(announcement)}
                     >
                       <span className="rounded-tag text-caption text-grey-800 flex size-14 shrink-0 items-start bg-white p-2 font-bold">
-                        {announcement.kind === 'AD'
-                          ? 'AD'
-                          : linkedCard
-                            ? `${linkedCard.slideCount}장`
-                            : '소식'}
+                        {linkedCard ? `${linkedCard.slideCount}장` : '소식'}
                       </span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-caption text-grey-800 flex items-center gap-1 font-bold">
                           <img src={iconNewsCheck} alt="" width={12} height={12} />
-                          {getAnnouncementLabel(announcement)}
+                          당당 공식
                         </span>
                         <span className="text-grey-900 truncate text-sm leading-snug font-bold">
                           {announcement.title}
@@ -240,7 +217,7 @@ function CommunityPage() {
                         {linkedCard && (
                           <span className="text-caption text-grey-700 font-normal">
                             {[
-                              `출처 ${linkedCard.sourceCount}`,
+                              `출처 ${linkedCard.sourceCount}곳`,
                               linkedCheckedOn && `확인일 ${formatShortDate(linkedCheckedOn)}`,
                             ]
                               .filter(Boolean)
@@ -260,13 +237,39 @@ function CommunityPage() {
                 </div>
               )}
 
-              <div className="border-grey-50 mt-2 flex justify-end border-t-8 px-5 pt-2.5 pb-1.5">
+              {ad && (
+                <div className="px-5 pt-1 pb-2">
+                  <button
+                    type="button"
+                    className="bg-grey-100 relative block aspect-350/196 w-full overflow-hidden rounded-2xl text-left"
+                    onClick={() => openAnnouncement(ad)}
+                  >
+                    {ad.imageUrl ? (
+                      <img src={ad.imageUrl} alt={ad.title} className="size-full object-cover" />
+                    ) : (
+                      <span className="text-t6 text-grey-700 flex size-full items-center justify-center px-6 text-center font-medium">
+                        {ad.title}
+                      </span>
+                    )}
+                    <span className="text-caption text-grey-700 absolute top-3 left-3 rounded-md bg-white px-2 py-0.5 font-bold">
+                      광고
+                    </span>
+                    {ad.linkUrl && (
+                      <span className="bg-grey-900/70 text-t7 absolute right-3 bottom-3 rounded-full px-3.5 py-2 font-medium text-white">
+                        더 알아보기
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              <div className="border-grey-50 mt-2 flex justify-end border-t-8 px-5 pt-3 pb-1.5">
                 <SortToggle value={sort} onChange={setSort} />
               </div>
-              <ul>
+              <ul className="px-5">
                 {list.posts.map((post) => (
                   <li key={post.id}>
-                    <PostCard
+                    <PostRow
                       post={post}
                       now={now}
                       onClick={() => navigate(communityPostPath(post.id))}
@@ -275,7 +278,11 @@ function CommunityPage() {
                 ))}
               </ul>
               {list.hasNext && (
-                <MorePostsButton loading={list.loadingMore} onClick={list.loadMore} />
+                <MorePostsButton
+                  loading={list.loadingMore}
+                  failed={list.moreFailed}
+                  onClick={list.loadMore}
+                />
               )}
               {list.status !== 'done' || list.posts.length === 0 ? (
                 <p className="text-grey-500 py-12 text-center text-sm leading-normal">
@@ -315,6 +322,33 @@ function CommunityPage() {
           }}
           onPolicy={() => navigate(ROUTES.COMMUNITY_POLICY)}
           onClose={closeNickname}
+        />
+      )}
+      {restrictedOpen && (
+        <RestrictedSheet
+          until={restriction?.until ? new Date(restriction.until) : null}
+          reason={restriction?.reason ?? null}
+          appealed={!!restriction?.appealed}
+          onPolicy={() => navigate(ROUTES.COMMUNITY_POLICY)}
+          onAppeal={() => {
+            setRestrictedOpen(false)
+            setAppealOpen(true)
+          }}
+          onClose={() => setRestrictedOpen(false)}
+        />
+      )}
+      {appealOpen && (
+        <AppealSheet
+          onDone={(message, result) => {
+            setAppealOpen(false)
+            // 제한이 풀렸으면 제한 시트도 닫고(신청 중 닫아 열려 있었어도), 아니면 접수됨이 보이게 제한 시트로
+            setRestrictedOpen(result !== 'lifted')
+            setToast(message)
+          }}
+          onClose={() => {
+            setAppealOpen(false)
+            setRestrictedOpen(true)
+          }}
         />
       )}
       {toast && <Toast message={toast} onClose={closeToast} />}

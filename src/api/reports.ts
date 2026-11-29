@@ -18,10 +18,13 @@ export async function report(
   targetType: 'POST' | 'COMMENT',
   targetId: string,
   reason: ReportReason,
+  // 기타일 때 직접 쓴 이유(서버는 기타만 저장)
+  detail?: string,
 ) {
   await apiClient.post('/reports', {
     targetType,
     targetId: Number(targetId),
     reason: REASON[reason],
+    detail: reason === 'etc' && detail?.trim() ? detail.trim() : undefined,
   })
 }

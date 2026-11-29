@@ -10,7 +10,7 @@ import {
 } from '@/api/blocks'
 import { getMyCommunityProfile } from '@/api/communityProfile'
 import { appealRestriction, getRestriction, type Restriction } from '@/api/restriction'
-import { createComment, deleteComment, getComments } from '@/api/comments'
+import { createComment, deleteComment, getComments, updateComment } from '@/api/comments'
 import { deletePostDraft, savePostDraft, votePoll } from '@/api/posts'
 import { reactComment, reactPost } from '@/api/reactions'
 import { ANONYMOUS_NICKNAME, MY_AUTHOR_ID } from '@/constants/community'
@@ -211,9 +211,11 @@ export const useCommunityStore = create<CommunityState>()(
     }),
     {
       name: 'dangdang-community',
-      // 1: 연동 전 가짜 글을 지움
-      version: 1,
+      // 1: 연동 전 가짜 글을 지움 · 2: 글을 기기에 안 남기게 바꾸며 예전에 남은 글을 지움
+      version: 2,
       migrate: (persisted) => ({ ...(persisted as CommunityState), posts: [] }),
+      // 글은 화면을 열 때마다 서버에서 받아서 기기에 오래 남기지 않음(가려지거나 지운 글이 남지 않게)
+      partialize: (state) => ({ ...state, posts: [] }),
     },
   ),
 )
@@ -247,6 +249,23 @@ export async function loadComments(postId: string) {
 export async function writeComment(postId: string, body: string, parentId?: string) {
   const comment = await createComment(postId, body, parentId)
   useCommunityStore.getState().addComment(postId, comment)
+}
+
+// 서버에서 고친 뒤 글의 댓글 본문만 바꿈. 베스트 · 글쓴이 표시는 목록 값 그대로
+export async function editComment(postId: string, commentId: string, body: string) {
+  const saved = await updateComment(commentId, body)
+  useCommunityStore.setState((state) => ({
+    posts: state.posts.map((post) =>
+      post.id === postId
+        ? {
+            ...post,
+            comments: post.comments.map((item) =>
+              item.id === commentId ? { ...item, body: saved.body } : item,
+            ),
+          }
+        : post,
+    ),
+  }))
 }
 
 // 서버에서 지운 뒤 글에서 뺌. 이미 없는 댓글이어도 지운 걸로
@@ -351,7 +370,10 @@ export async function unblockOnServer(author: BlockedAuthor) {
 
 // 서버 차단 목록으로 맞춤. 연동 전 기기 차단은 가짜 글쓴이라 버림
 export async function syncBlocks() {
+  const before = useCommunityStore.getState().blockedAuthors
   const blocked = await getBlockedProfiles()
+  // 받는 사이 안 보기 · 다시 보기를 했으면 그 응답은 낡아 덮지 않음(다음에 열 때 다시 맞춤)
+  if (useCommunityStore.getState().blockedAuthors !== before) return
   useCommunityStore.setState({ blockedAuthors: blocked })
 }
 

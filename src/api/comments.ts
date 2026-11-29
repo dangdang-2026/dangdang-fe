@@ -37,6 +37,7 @@ function toComment(item: CommentResponse): CommunityComment {
     liked: item.reacted,
     parentId: item.parentId ?? undefined,
     hidden: item.visibility === 'HIDDEN',
+    hiddenReason: item.hiddenReason ?? undefined,
     postAuthor: item.isPostAuthor,
     best: item.isBest,
   }
@@ -58,6 +59,15 @@ export async function createComment(postId: string, body: string, parentId?: str
     { content: body, parentId, isAnonymous: false },
   )
   if (!data.data) throw new Error('댓글 쓰기 응답이 비어 있음')
+  return toComment(data.data)
+}
+
+// 내 댓글 고치기. 남의 댓글 · 가려진 댓글 COMMENT_40401
+export async function updateComment(commentId: string, body: string) {
+  const { data } = await apiClient.patch<BaseResponse<CommentResponse>>(`/comments/${commentId}`, {
+    content: body,
+  })
+  if (!data.data) throw new Error('댓글 고치기 응답이 비어 있음')
   return toComment(data.data)
 }
 

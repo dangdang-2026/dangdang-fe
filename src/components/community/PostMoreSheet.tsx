@@ -12,8 +12,9 @@ type PostMoreSheetProps = {
   onEdit: () => void
   onDelete: () => void
   onReport: () => void
-  onBlock: () => void
-  onCopyLink: () => void
+  // 댓글 더보기는 안 보기 · 링크 복사가 없을 수 있음
+  onBlock?: () => void
+  onCopyLink?: () => void
   onClose: () => void
 }
 
@@ -34,8 +35,8 @@ function PostMoreSheet({
       ]
     : [
         { icon: iconMenuReport, label: '신고하기', danger: true, onClick: onReport },
-        { icon: iconMenuHide, label: '이 사람 글 안 보기', onClick: onBlock },
-        { icon: iconMenuLink, label: '링크 복사', onClick: onCopyLink },
+        ...(onBlock ? [{ icon: iconMenuHide, label: '이 사람 글 안 보기', onClick: onBlock }] : []),
+        ...(onCopyLink ? [{ icon: iconMenuLink, label: '링크 복사', onClick: onCopyLink }] : []),
       ]
 
   return (
