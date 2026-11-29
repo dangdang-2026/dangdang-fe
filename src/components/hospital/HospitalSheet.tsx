@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import iconInfo from '@/assets/icons/info-lg.svg'
 import iconClose from '@/assets/icons/close.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import VisitDateSheet from '@/components/visit/VisitDateSheet'
@@ -141,14 +140,13 @@ function HospitalSheet({
               className={`${chipClass(false)} ${visitAt ? 'flex-2' : 'flex-1'}`}
               onClick={() => setDateSheet(true)}
             >
-              {visitAt ? '날짜 바꾸기' : '날짜 고르기'}
+              {visitAt ? '바꾸기' : '날짜 고르기'}
             </button>
           </div>
         </div>
       )}
 
-      <p className="bg-grey-50 text-t7 text-grey-700 flex items-start gap-2 rounded-xl px-3.5 py-3 leading-relaxed">
-        <img src={iconInfo} alt="" width={18} height={18} className="shrink-0" />
+      <p className="bg-grey-50 text-t7 text-grey-700 rounded-xl px-3.5 py-3 leading-relaxed">
         {manual
           ? '직접 적은 병원이에요. 진료 기록과 리포트는 그대로 남아요.'
           : `주소·전화번호는 건강보험심사평가원 병원정보에서 가져왔어요. ${

@@ -1,6 +1,5 @@
 import { Navigate, useParams } from 'react-router'
 import iconSourceArrow from '@/assets/icons/chat/source-arrow.svg'
-import iconInfoLg from '@/assets/icons/info-lg.svg'
 import iconInfoSm from '@/assets/icons/info-sm.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
@@ -68,8 +67,7 @@ function ResourceSummaryPage() {
           ))}
         </div>
 
-        <div className="bg-grey-50 text-t7 text-grey-700 flex items-start gap-2 rounded-xl px-3.5 py-3 leading-relaxed">
-          <img src={iconInfoLg} alt="" width={18} height={18} className="shrink-0" />
+        <div className="bg-grey-50 text-t7 text-grey-700 rounded-xl px-3.5 py-3 leading-relaxed">
           <p>
             {summary.note}
             <br />

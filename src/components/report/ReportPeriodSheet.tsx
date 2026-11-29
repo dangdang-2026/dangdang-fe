@@ -139,8 +139,13 @@ function ReportPeriodSheet({ today, onCreate, onClose }: ReportPeriodSheetProps)
       )}
 
       <p className="bg-grey-50 text-grey-700 text-t7 rounded-xl px-3.5 py-3 leading-relaxed">
-        기간 안에 기준이 바뀌었으면 기록마다 그때 기준으로 세어요. 평균이나 그래프 없이 기록만
-        담아요.
+        기간 안에 기준이 바뀌었으면
+        <br />
+        기록마다 그때 기준으로 세어요.
+        <br />
+        평균·그래프 없이 목표 밖 횟수와
+        <br />
+        실제 값만 담아요.
       </p>
 
       <button

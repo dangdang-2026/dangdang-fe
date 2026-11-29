@@ -134,7 +134,7 @@ function HospitalSearchPage() {
     keyword && !searchable
       ? '병원 이름을 두 글자 이상 적어 주세요'
       : current?.status === 'loading'
-        ? '병원을 찾고 있어요'
+        ? '건강보험심사평가원에서 병원을 찾고 있어요'
         : results.length > 0
           ? `${current?.totalCount.toLocaleString('ko-KR')}곳을 찾았어요`
           : '건강보험심사평가원에 등록된 병원에서 찾아요'

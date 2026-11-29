@@ -1,6 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import iconInfo from '@/assets/icons/community/info.svg'
 import iconCalendar from '@/assets/icons/postpartum/calendar-sm.svg'
 import iconChevron from '@/assets/icons/postpartum/chevron-sm.svg'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
@@ -230,10 +229,7 @@ function CheckSchedulePage() {
           className="border-grey-200 flex items-center justify-between rounded-xl border px-3.5 py-3"
           onClick={openGuide}
         >
-          <span className="text-body-3 text-grey-700 flex items-center gap-2">
-            <img src={iconInfo} alt="" width={18} height={18} />
-            학회 권고 보기 (참고 정보 · 출처 있음)
-          </span>
+          <span className="text-body-3 text-grey-700">학회 권고 보기 (참고 정보 · 출처 있음)</span>
           <img src={iconChevron} alt="" width={14} height={14} />
         </button>
       </div>

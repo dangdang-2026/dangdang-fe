@@ -36,6 +36,11 @@ function NextVisitCard({ status, onEdit }: NextVisitCardProps) {
       <span className="text-grey-700 text-sm leading-normal font-medium">
         {hospital.name} · 외래
       </span>
+      {status.kind === 'unknown' && (
+        <span className="text-grey-900 mt-1.5 rounded-full bg-white px-3.5 py-2 text-sm leading-normal font-bold">
+          날짜 적기
+        </span>
+      )}
     </button>
   )
 }
