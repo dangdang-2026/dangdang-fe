@@ -14,9 +14,9 @@ import { useOnboardingStore } from '@/stores/useOnboardingStore'
 import { useSplashStore } from '@/stores/useSplashStore'
 import TabLayout from '@/layouts/TabLayout'
 import TodayPage from '@/pages/today/TodayPage'
+import ShopPage from '@/pages/shop/ShopPage'
+import ProductDetailPage from '@/pages/shop/ProductDetailPage'
 import RecordsPage from '@/pages/records/RecordsPage'
-import RecordCalendarPage from '@/pages/records/RecordCalendarPage'
-import StatsPage from '@/pages/records/StatsPage'
 import FoodHistoryPage from '@/pages/records/FoodHistoryPage'
 import VisitPage from '@/pages/visit/VisitPage'
 import ReportPage from '@/pages/visit/ReportPage'
@@ -53,6 +53,9 @@ import MealGuidePage from '@/pages/my/MealGuidePage'
 import MyFoodsPage from '@/pages/my/MyFoodsPage'
 import MealSettingsPage from '@/pages/my/MealSettingsPage'
 import MyPage from '@/pages/my/MyPage'
+import LikedProductsPage from '@/pages/my/LikedProductsPage'
+import RecentProductsPage from '@/pages/my/RecentProductsPage'
+import ProductVisitsPage from '@/pages/my/ProductVisitsPage'
 import NicknamePage from '@/pages/my/NicknamePage'
 import NotificationsPage from '@/pages/my/NotificationsPage'
 import PasswordChangePage from '@/pages/my/PasswordChangePage'
@@ -75,6 +78,7 @@ import PrivacyPolicyPage from '@/pages/legal/PrivacyPolicyPage'
 import SensitiveConsentPage from '@/pages/legal/SensitiveConsentPage'
 import MarketingConsentPage from '@/pages/legal/MarketingConsentPage'
 import PrivacyVersionsPage from '@/pages/legal/PrivacyVersionsPage'
+import TermsVersionsPage from '@/pages/legal/TermsVersionsPage'
 import BlockedPage from '@/pages/my/BlockedPage'
 import ContactPage from '@/pages/my/ContactPage'
 import ServiceTermsPage from '@/pages/legal/ServiceTermsPage'
@@ -150,19 +154,29 @@ function App() {
         <Route path={ROUTES.LEGAL_TRANSFER} element={<TransferNoticePage />} />
         <Route path={ROUTES.LEGAL_MARKETING} element={<MarketingConsentPage />} />
         <Route path={ROUTES.LEGAL_PRIVACY_VERSIONS} element={<PrivacyVersionsPage />} />
+        <Route path={ROUTES.LEGAL_TERMS_VERSIONS} element={<TermsVersionsPage />} />
         <Route element={<OnboardingGate />}>
           <Route path={ROUTES.ONBOARDING_TOUR} element={<TourPage />} />
           <Route element={<TabLayout />}>
             <Route path={ROUTES.TODAY} element={<TodayPage />} />
-            <Route path={ROUTES.RECORDS} element={<RecordsPage />} />
+            <Route path={ROUTES.SHOP} element={<ShopPage />} />
             <Route path={ROUTES.VISIT} element={<VisitPage />} />
             <Route path={ROUTES.COMMUNITY} element={<CommunityPage />} />
             <Route path={ROUTES.COMMUNITY_BOARD} element={<BoardPage />} />
             <Route path={ROUTES.MY} element={<MyPage />} />
           </Route>
           {/* 탭 바 없는 화면 */}
-          <Route path={ROUTES.RECORDS_CALENDAR} element={<RecordCalendarPage />} />
-          <Route path={ROUTES.RECORDS_STATS} element={<StatsPage />} />
+          <Route path={ROUTES.RECORDS} element={<RecordsPage />} />
+          <Route path={ROUTES.SHOP_PRODUCT} element={<ProductDetailPage />} />
+          {/* 예전 달력 · 통계 주소는 기록 화면 안으로 */}
+          <Route
+            path={ROUTES.RECORDS_CALENDAR}
+            element={<Navigate to={{ pathname: ROUTES.RECORDS, search: '?calendar=1' }} replace />}
+          />
+          <Route
+            path={ROUTES.RECORDS_STATS}
+            element={<Navigate to={{ pathname: ROUTES.RECORDS, search: '?tab=stats' }} replace />}
+          />
           <Route path={ROUTES.RECORDS_FOOD_HISTORY} element={<FoodHistoryPage />} />
           <Route path={ROUTES.VISIT_REPORT} element={<ReportPage />} />
           <Route path={ROUTES.VISIT_REPORTS} element={<ReportsPage />} />
@@ -197,6 +211,9 @@ function App() {
           <Route path={ROUTES.MY_COMMUNITY_ACTIVITY} element={<CommunityActivityPage />} />
           <Route path={ROUTES.MY_BLOCKED} element={<BlockedPage />} />
           <Route path={ROUTES.MY_CONTACT} element={<ContactPage />} />
+          <Route path={ROUTES.MY_LIKED} element={<LikedProductsPage />} />
+          <Route path={ROUTES.MY_RECENT} element={<RecentProductsPage />} />
+          <Route path={ROUTES.MY_VISITS} element={<ProductVisitsPage />} />
           <Route path={ROUTES.COMMUNITY_POST} element={<PostDetailPage />} />
           <Route path={ROUTES.COMMUNITY_WRITE} element={<WritePage />} />
           <Route path={ROUTES.COMMUNITY_POLICY} element={<PolicyPage />} />

@@ -2,6 +2,8 @@ import BottomSheet from '@/components/common/BottomSheet'
 import DangdangAvatar from '@/components/common/DangdangAvatar'
 import { getDirectionParticle } from '@/utils/meal'
 
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
 type RestrictedSheetProps = {
   // 풀리는 날. null이면 운영자가 풀 때까지
   until: Date | null
@@ -27,9 +29,10 @@ function RestrictedSheet({
     <BottomSheet label="이용 제한" onClose={onClose}>
       <div className="flex flex-col items-center gap-2 text-center">
         <DangdangAvatar variant="sorry" />
-        <h2 className="text-t4 text-grey-900">
+        {/* Figma U-17 예: 11월 30일(월)까지 */}
+        <h2 className="text-t4 text-grey-900 whitespace-pre-line">
           {until
-            ? `${until.getMonth() + 1}월 ${until.getDate()}일까지 글·댓글을 쓸 수 없어요`
+            ? `${until.getMonth() + 1}월 ${until.getDate()}일(${WEEKDAYS[until.getDay()]})까지\n글·댓글을 쓸 수 없어요`
             : '지금은 글·댓글을 쓸 수 없어요'}
         </h2>
         <p className="text-grey-600 text-sm leading-normal">

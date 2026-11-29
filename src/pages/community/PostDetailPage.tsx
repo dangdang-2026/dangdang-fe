@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import iconCommentChevron from '@/assets/icons/chevron-right.svg'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { deletePost, getPost } from '@/api/posts'
+import { hiddenReasonText } from '@/utils/community'
 import { report } from '@/api/reports'
 import iconBack from '@/assets/icons/back.svg'
 import iconAvatar from '@/assets/icons/community/avatar-lg.svg'
@@ -35,6 +36,7 @@ import {
   blockOnServer,
   canBlock,
   isAnonymousAuthor,
+  editComment,
   eraseComment,
   isRestricted,
   loadComments,
@@ -60,6 +62,12 @@ function usePostDetail(id: string) {
   const cachePosts = useCommunityStore((state) => state.cachePosts)
   const [result, setResult] = useState<{ id: string; state: LoadState } | null>(null)
   const [retry, setRetry] = useState(0)
+  // 댓글을 못 받은 글 id. 안내하고 다시 받기
+  const [commentsFailed, setCommentsFailed] = useState<string | null>(null)
+  const fetchComments = useCallback((postId: string) => {
+    setCommentsFailed(null)
+    loadComments(postId).catch(() => setCommentsFailed(postId))
+  }, [])
   useEffect(() => {
     let stale = false
     getPost(id)
@@ -67,8 +75,8 @@ function usePostDetail(id: string) {
         if (stale) return
         cachePosts([post], true)
         setResult({ id, state: 'done' })
-        // 댓글은 따로 받음. 못 받으면 기기 댓글 그대로
-        if (!post.hidden) loadComments(id).catch(() => {})
+        // 댓글은 따로 받음. 못 받으면 기기 댓글은 그대로 두고 안내
+        if (!post.hidden) fetchComments(id)
       })
       .catch((error) => {
         if (stale) return
@@ -77,9 +85,14 @@ function usePostDetail(id: string) {
     return () => {
       stale = true
     }
-  }, [id, retry, cachePosts])
+  }, [id, retry, cachePosts, fetchComments])
   const reload = useCallback(() => setRetry((count) => count + 1), [])
-  return { state: result?.id === id ? result.state : 'loading', reload }
+  return {
+    state: result?.id === id ? result.state : 'loading',
+    reload,
+    commentsFailed: commentsFailed === id,
+    reloadComments: () => fetchComments(id),
+  }
 }
 
 // 원 댓글 시간순, 답글은 원 댓글 바로 아래
@@ -90,8 +103,16 @@ function orderComments(comments: CommunityComment[]) {
     .flatMap((parent) => [parent, ...byTime.filter((item) => item.parentId === parent.id)])
 }
 
-// 댓글 쓰기 대상. parentId가 없으면 글에 댓글
-type Composing = { parentId?: string; replyTo: string | null }
+// 댓글 쓰기 대상. parentId가 없으면 글에 댓글, editId가 있으면 내 댓글 고치기
+type Composing = {
+  parentId?: string
+  replyTo: string | null
+  editId?: string
+  initialBody?: string
+}
+
+// 신고할 글 · 댓글과 그 글쓴이(신고 뒤 「이 사람 글 안 보기」)
+type ReportTarget = { type: 'POST' | 'COMMENT'; id: string; author: Post['author'] }
 
 // 더보기에서 띄우는 확인창
 type Confirming = 'delete' | 'block'
@@ -112,15 +133,33 @@ function PostDetailPage() {
   const blockedAuthors = useCommunityStore((state) => state.blockedAuthors)
   const removePost = useCommunityStore((state) => state.removePost)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [reportOpen, setReportOpen] = useState(false)
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
+  // 다른 사람 댓글 더보기 · 안 보기로 할 댓글 글쓴이
+  const [commentMore, setCommentMore] = useState<CommunityComment | null>(null)
+  const [blockingAuthor, setBlockingAuthor] = useState<Post['author'] | null>(null)
   // 걱정되는 글 신고 완료 시트
   const [crisisReported, setCrisisReported] = useState(false)
   const [confirming, setConfirming] = useState<Confirming | null>(null)
   const [restrictedOpen, setRestrictedOpen] = useState(false)
   const [composing, setComposing] = useState<Composing | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
-  const closeToast = useCallback(() => setToast(null), [])
+  // 글쓰기에서 경고를 보고도 올렸으면 검토 중일 수 있다는 안내(Figma U-15b)
+  const location = useLocation()
+  const postedToast = (location.state as { toast?: string } | null)?.toast
+  // 문구와 버튼을 한 상태로. 다른 토스트로 바뀌면 버튼도 같이 사라지게
+  const [toastState, setToastState] = useState<{
+    message: string
+    action?: { label: string; onClick: () => void }
+  } | null>(postedToast ? { message: postedToast } : null)
+  const setToast = useCallback(
+    (message: string | null) => setToastState(message ? { message } : null),
+    [],
+  )
+  const closeToast = useCallback(() => setToastState(null), [])
+  // 한 번 보여 준 안내는 기록에서 지움. 새로고침 · 뒤로가기로 다시 오면 또 뜨지 않게
+  useEffect(() => {
+    if (postedToast) navigate(location.pathname, { replace: true, state: null })
+  }, [postedToast, navigate, location.pathname])
   const closeComposer = useCallback(() => setComposing(null), [])
   const closeDelete = useCallback(() => setDeletingId(null), [])
   const closeRestricted = useCallback(() => setRestrictedOpen(false), [])
@@ -131,10 +170,11 @@ function PostDetailPage() {
     setRestrictedOpen(true)
   }, [])
   const closeMore = useCallback(() => setMoreOpen(false), [])
-  const closeReport = useCallback(() => setReportOpen(false), [])
+  const closeReport = useCallback(() => setReportTarget(null), [])
   const closeConfirming = useCallback(() => setConfirming(null), [])
 
   const detail = usePostDetail(id)
+  const { commentsFailed, reloadComments } = detail
 
   // 처음 여는 글을 받는 중 · 없는 글 · 못 받음. 목록에서 본 글은 받는 동안 먼저 보여 줌
   if (!post || detail.state === 'gone') {
@@ -249,8 +289,7 @@ function PostDetailPage() {
             운영정책에 따라 가려진 글이에요
           </h2>
           <p className="text-grey-600 text-sm leading-relaxed whitespace-pre-line">
-            {post.hiddenReason ??
-              '약 이름·용량을 권하는 내용이 있었어요.\n약은 꼭 병원에 물어봐 주세요.'}
+            {hiddenReasonText(post.hiddenReason)}
           </p>
           <button
             type="button"
@@ -288,6 +327,12 @@ function PostDetailPage() {
             <p className="text-grey-800 text-base leading-relaxed whitespace-pre-wrap">
               {post.body}
             </p>
+            {/* Figma U-02c 진료 후기는 경험담 안내 */}
+            {post.board === 'visit' && (
+              <p className="bg-grey-50 text-t7 text-grey-600 rounded-xl px-4 py-3.5 leading-snug">
+                경험담이에요. 내 치료는 주치의와 정해요.
+              </p>
+            )}
             {post.poll && (
               <PollCard
                 options={post.poll}
@@ -332,10 +377,24 @@ function PostDetailPage() {
               댓글 {formatCount(Math.max(post.commentCount, post.comments.length))}개
               <img src={iconCommentChevron} alt="" width={18} height={18} />
             </h2>
+            {commentsFailed && (
+              <div role="alert" className="flex items-center justify-between gap-3">
+                <p className="text-t7 text-red-500">댓글을 불러오지 못했어요</p>
+                <button
+                  type="button"
+                  className="text-t7 border-grey-200 text-grey-700 shrink-0 rounded-full border px-3 py-1.5 font-medium"
+                  onClick={reloadComments}
+                >
+                  다시 불러오기
+                </button>
+              </div>
+            )}
             {post.comments.length === 0 ? (
-              <p className="text-grey-500 py-6 text-center text-sm leading-normal">
-                아직 댓글이 없어요. 첫 댓글을 남겨 주세요.
-              </p>
+              commentsFailed ? null : (
+                <p className="text-grey-500 py-6 text-center text-sm leading-normal">
+                  아직 댓글이 없어요. 첫 댓글을 남겨 주세요.
+                </p>
+              )
             ) : (
               <ul className="flex flex-col gap-5">
                 {comments.map((comment) => (
@@ -353,6 +412,14 @@ function PostDetailPage() {
                             startComment({ parentId: comment.id, replyTo: comment.author.nickname })
                     }
                     onDelete={() => setDeletingId(comment.id)}
+                    onEdit={() =>
+                      startComment({
+                        replyTo: null,
+                        editId: comment.id,
+                        initialBody: comment.body,
+                      })
+                    }
+                    onMore={() => setCommentMore(comment)}
                   />
                 ))}
               </ul>
@@ -361,12 +428,26 @@ function PostDetailPage() {
 
           {composing && me ? (
             <CommentComposer
-              key={composing.parentId ?? 'post'}
+              // 고치기 · 답글 · 댓글을 다른 key로. 같은 댓글을 고치다 답글로 바꾸면 새로 시작
+              key={
+                composing.editId
+                  ? `edit:${composing.editId}`
+                  : composing.parentId
+                    ? `reply:${composing.parentId}`
+                    : 'post'
+              }
               replyTo={composing.replyTo}
               nickname={me.nickname}
+              initialBody={composing.initialBody}
               onSubmit={async (body) => {
                 // 서버에 남기면 닫고, 못 남기면 쓰던 댓글을 두고 안내
                 try {
+                  if (composing.editId) {
+                    await editComment(post.id, composing.editId, body)
+                    setComposing(null)
+                    setToast('댓글을 고쳤어요')
+                    return
+                  }
                   await writeComment(post.id, body, composing.parentId)
                   setComposing(null)
                   setToast(composing.parentId ? '답글을 남겼어요' : '댓글을 남겼어요')
@@ -383,7 +464,9 @@ function PostDetailPage() {
                   setToast(
                     code === 'COMMENT_40401' || code === 'POST_40401'
                       ? '지워진 글이나 댓글이에요'
-                      : '댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요',
+                      : composing.editId
+                        ? '댓글을 고치지 못했어요. 잠시 후 다시 시도해 주세요'
+                        : '댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요',
                   )
                 }
               }}
@@ -471,7 +554,9 @@ function PostDetailPage() {
           mine={mine}
           onEdit={fromMore(() => navigate(`${ROUTES.COMMUNITY_WRITE}?edit=${post.id}`))}
           onDelete={fromMore(() => setConfirming('delete'))}
-          onReport={fromMore(() => setReportOpen(true))}
+          onReport={fromMore(() =>
+            setReportTarget({ type: 'POST', id: post.id, author: post.author }),
+          )}
           onBlock={fromMore(() =>
             // 익명 글도 그 글로 안 볼 수 있음. 탈퇴한 회원은 서버가 막음
             canBlock(post.author) || isAnonymousAuthor(post.author)
@@ -482,23 +567,67 @@ function PostDetailPage() {
           onClose={closeMore}
         />
       )}
-      {reportOpen && (
+      {commentMore && (
+        <PostMoreSheet
+          mine={false}
+          onEdit={() => {}}
+          onDelete={() => {}}
+          onReport={() => {
+            setReportTarget({ type: 'COMMENT', id: commentMore.id, author: commentMore.author })
+            setCommentMore(null)
+          }}
+          // 익명 · 탈퇴한 사람 댓글은 안 보기로 할 수 없음
+          onBlock={
+            canBlock(commentMore.author)
+              ? () => {
+                  setBlockingAuthor(commentMore.author)
+                  setCommentMore(null)
+                }
+              : undefined
+          }
+          onClose={() => setCommentMore(null)}
+        />
+      )}
+      {reportTarget && (
         <ReportSheet
-          onSubmit={(reason) => {
-            setReportOpen(false)
-            report('POST', post.id, reason).then(
+          onSubmit={(reason, detailText) => {
+            const target = reportTarget
+            setReportTarget(null)
+            report(target.type, target.id, reason, detailText).then(
               // 걱정되는 글은 먼저 확인한다는 안내와 상담 전화를 시트로
-              () =>
-                reason === 'crisis'
-                  ? setCrisisReported(true)
-                  : setToast('신고했어요. 운영정책에 따라 확인할게요.'),
+              () => {
+                if (reason === 'crisis') {
+                  setCrisisReported(true)
+                  return
+                }
+                // Figma U-13 신고 완료 토스트에서 바로 그 사람 글 안 보기
+                const blockable =
+                  canBlock(target.author) ||
+                  (target.type === 'POST' && isAnonymousAuthor(target.author))
+                setToastState({
+                  message: '신고했어요. 운영정책에 따라 확인할게요.',
+                  action: blockable
+                    ? {
+                        label: '이 사람 글 안 보기',
+                        onClick: () =>
+                          target.type === 'POST'
+                            ? setConfirming('block')
+                            : setBlockingAuthor(target.author),
+                      }
+                    : undefined,
+                })
+              },
               (error) => {
                 const code = getErrorCode(error)
                 setToast(
                   code === 'REPORT_40001'
-                    ? '내 글은 신고할 수 없어요'
-                    : code === 'POST_40401'
-                      ? '이미 지워진 글이에요'
+                    ? target.type === 'POST'
+                      ? '내 글은 신고할 수 없어요'
+                      : '내 댓글은 신고할 수 없어요'
+                    : code === 'POST_40401' || code === 'COMMENT_40401'
+                      ? target.type === 'POST'
+                        ? '이미 지워진 글이에요'
+                        : '이미 지워진 댓글이에요'
                       : '신고하지 못했어요. 잠시 후 다시 시도해 주세요',
                 )
               },
@@ -557,7 +686,31 @@ function PostDetailPage() {
           onClose={closeConfirming}
         />
       )}
-      {toast && <Toast message={toast} onClose={closeToast} />}
+      {blockingAuthor && (
+        <ConfirmDialog
+          title={`${blockingAuthor.nickname}님 글을 안 볼까요?`}
+          description="이 사람의 글과 댓글이 보이지 않아요. 마이 › 커뮤니티 설정에서 다시 볼 수 있어요."
+          confirmLabel="안 보기"
+          onConfirm={() => {
+            const author = blockingAuthor
+            setBlockingAuthor(null)
+            // 이 글 글쓴이면 글에서 나가고, 다른 댓글 글쓴이면 글에 남아 그 사람 댓글만 빠짐
+            const isPostAuthor = author.id === post.author.id
+            if (isPostAuthor) setLeavingPost(post)
+            blockOnServer(author).then(
+              () => (isPostAuthor ? goBack() : setToast('이 사람 글과 댓글을 안 보기로 했어요')),
+              () => {
+                setLeavingPost(null)
+                setToast('안 보기로 하지 못했어요. 잠시 후 다시 시도해 주세요')
+              },
+            )
+          }}
+          onClose={() => setBlockingAuthor(null)}
+        />
+      )}
+      {toastState && (
+        <Toast message={toastState.message} action={toastState.action} onClose={closeToast} />
+      )}
     </main>
   )
 }

@@ -12,6 +12,8 @@ import iconSourceArrow from '@/assets/icons/community/source-arrow.svg'
 import iconSourceInfo from '@/assets/icons/community/source-info.svg'
 import iconWithdrawn from '@/assets/icons/community/withdrawn.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import iconBack from '@/assets/icons/back.svg'
+import iconSearchHeader from '@/assets/icons/community/search-header.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
 import NewsAskSheet from '@/components/community/NewsAskSheet'
@@ -46,6 +48,15 @@ function useCard(id: string | undefined) {
   }, [id])
   return id && result?.id === id ? result.card : id ? undefined : null
 }
+
+// 정정 자세히의 첫 줄이 전/후가 아니면 제목으로 씀
+const isChangeLine = (line: string) => line.startsWith('전 ') || line.startsWith('후 ')
+const correctionTitle = (detail: string) => {
+  const [first] = detail.split('\n')
+  return first && !isChangeLine(first) && detail.includes('\n') ? first : null
+}
+const correctionLines = (detail: string) =>
+  correctionTitle(detail) ? detail.split('\n').slice(1) : detail.split('\n')
 
 // Figma U-26 당당 소식 카드뉴스 상세 · U-26b 정정된 카드 · U-26c 내려간 카드 · U-28 물어볼 것에 적기
 function NewsDetailPage() {
@@ -145,7 +156,11 @@ function NewsDetailPage() {
       })
       .finally(() => setLikePending(false))
   }
+  // 정정된 카드는 고친 날을 확인일로(Figma U-26b 「확인일 10/25 (정정)」)
   const checkedAt = formatShortDate(card.checkedAt)
+  const sourceCheckedAt = card.correction
+    ? `${formatShortDate(card.correction.on)} (정정)`
+    : checkedAt
 
   const copyLink = async () => {
     try {
@@ -174,23 +189,68 @@ function NewsDetailPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-107.5 bg-white px-5 pt-2 pb-32">
-      <SubPageHeader title="당당 소식" onBack={goBack} />
+      {/* Figma U-26 머리: 뒤로 · 당당 소식 · 검색 */}
+      <header className="relative flex h-14 items-center justify-between">
+        <button type="button" aria-label="뒤로" onClick={goBack}>
+          <img src={iconBack} alt="" width={24} height={24} />
+        </button>
+        <h1 className="text-subtitle-1 text-grey-900 absolute left-1/2 -translate-x-1/2">
+          당당 소식
+        </h1>
+        <button
+          type="button"
+          aria-label="검색"
+          onClick={() => navigate(ROUTES.COMMUNITY, { state: { focusSearch: true } })}
+        >
+          <img src={iconSearchHeader} alt="" width={24} height={24} />
+        </button>
+      </header>
 
       <article className="mt-3 flex flex-col gap-4">
-        {/* 자세히가 있으면 눌러서 보는 띠, 없으면 요약 띠만 */}
+        {/* 자세히가 있으면 띠 아래로 펼쳐 전/후를 보여 줌(Figma U-26b), 없으면 요약 띠만 */}
         {card.correction &&
           (card.correction.detail ? (
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-xl bg-blue-50 py-3 pr-3 pl-3.5 text-left text-sm leading-snug text-blue-700"
-              onClick={() => setCorrectionOpen(true)}
-            >
-              <img src={iconCorrection} alt="" width={16} height={16} />
-              <span className="flex-1 font-bold">
-                {formatShortDate(card.correction.on)} 정정 · {card.correction.summary}
-              </span>
-              <span className="font-medium">고친 내용 ›</span>
-            </button>
+            <>
+              <button
+                type="button"
+                aria-expanded={correctionOpen}
+                className="flex items-center gap-2 rounded-xl bg-blue-50 py-3 pr-3 pl-3.5 text-left text-sm leading-snug text-blue-700"
+                onClick={() => setCorrectionOpen((open) => !open)}
+              >
+                <img src={iconCorrection} alt="" width={16} height={16} />
+                <span className="flex-1 font-bold">
+                  {formatShortDate(card.correction.on)} 정정 · {card.correction.summary}
+                </span>
+                <span className="shrink-0 font-medium">
+                  {correctionOpen ? '고친 내용 접기' : '고친 내용 보기'}
+                </span>
+              </button>
+              {correctionOpen && (
+                <div className="bg-grey-50 -mt-2 flex flex-col gap-2 rounded-xl px-4 py-3.5">
+                  {/* 첫 줄이 「3장에서 고친 내용」처럼 제목이면 그걸 제목으로 */}
+                  <p className="text-t6 text-grey-900 font-bold">
+                    {correctionTitle(card.correction.detail) ?? '고친 내용'}
+                  </p>
+                  {correctionLines(card.correction.detail).map((line, index) => {
+                    // 운영자가 「전 …」 · 「후 …」로 적으면 전은 지운 줄, 후는 굵게
+                    const before = line.startsWith('전 ')
+                    const after = line.startsWith('후 ')
+                    return (
+                      <p key={index} className="text-t7 text-grey-700 flex gap-2 leading-snug">
+                        {(before || after) && (
+                          <span className={`shrink-0 ${after ? 'text-grey-900 font-bold' : ''}`}>
+                            {before ? '전' : '후'}
+                          </span>
+                        )}
+                        <span className={before ? 'text-grey-500 line-through' : ''}>
+                          {before || after ? line.slice(2) : line}
+                        </span>
+                      </p>
+                    )
+                  })}
+                </div>
+              )}
+            </>
           ) : (
             <p className="flex items-center gap-2 rounded-xl bg-blue-50 py-3 pr-3 pl-3.5 text-sm leading-snug text-blue-700">
               <img src={iconCorrection} alt="" width={16} height={16} />
@@ -260,7 +320,7 @@ function NewsDetailPage() {
         >
           <img src={iconSourceInfo} alt="" width={16} height={16} />
           <span className="text-t7 text-grey-700 flex-1 font-medium">
-            출처 {card.sources.length}곳 · 확인일 {checkedAt}
+            출처 {card.sources.length}곳 · 확인일 {sourceCheckedAt}
           </span>
           <img src={iconSourceArrow} alt="" width={14} height={14} />
         </button>
@@ -299,19 +359,6 @@ function NewsDetailPage() {
         </button>
       </div>
 
-      {correctionOpen && card.correction?.detail && (
-        <BottomSheet label="고친 내용" onClose={() => setCorrectionOpen(false)}>
-          <h2 className="text-t4 text-grey-900">{formatShortDate(card.correction.on)} 고친 내용</h2>
-          <p className="text-body-2 text-grey-800 font-normal">{card.correction.detail}</p>
-          <button
-            type="button"
-            className="bg-grey-100 text-grey-800 rounded-key py-4 text-base leading-snug font-bold"
-            onClick={() => setCorrectionOpen(false)}
-          >
-            닫기
-          </button>
-        </BottomSheet>
-      )}
       {sourcesOpen && (
         <BottomSheet label="출처" onClose={closeSources}>
           <h2 className="text-t4 text-grey-900">출처 {card.sources.length}곳</h2>
@@ -320,7 +367,9 @@ function NewsDetailPage() {
               <li key={source}>{source}</li>
             ))}
           </ul>
-          <p className="text-t7 text-grey-500">확인일 {checkedAt} · 바뀌면 다시 확인해 고쳐요</p>
+          <p className="text-t7 text-grey-500">
+            확인일 {sourceCheckedAt} · 바뀌면 다시 확인해 고쳐요
+          </p>
           <button
             type="button"
             className="bg-grey-100 text-grey-800 rounded-key py-4 text-base leading-snug font-bold"
@@ -336,9 +385,10 @@ function NewsDetailPage() {
           onSubmit={(questions) => {
             setAskOpen(false)
             setToast(`진료 탭 물어볼 것에 ${questions.length}개 적었어요`)
-            Promise.all(questions.map((question) => saveQuestion(question))).catch(() =>
-              setToast('물어볼 것을 저장하지 못했어요. 잠시 후 다시 시도해 주세요'),
-            )
+            // 출처 카드 번호를 같이 보내 카드가 내려가면 진료 탭에 알림
+            Promise.all(
+              questions.map((question) => saveQuestion(question, { cardId: card.id })),
+            ).catch(() => setToast('물어볼 것을 저장하지 못했어요. 잠시 후 다시 시도해 주세요'))
           }}
           onClose={closeAsk}
         />

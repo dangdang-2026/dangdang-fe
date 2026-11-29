@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { canServerPush, subscribePush } from '@/api/push'
-import { openReminder, snoozeReminder } from '@/api/reminders'
+import { openReminderLater, snoozeReminder } from '@/api/reminders'
 import EmergencyBlock from '@/components/common/EmergencyBlock'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
 import Toast from '@/components/common/Toast'
@@ -53,6 +53,7 @@ import {
   saveInsulin,
   saveMealStart,
   saveSkipMeal,
+  sendUnsentGlucose,
   useGlucoseStore,
 } from '@/stores/useGlucoseStore'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
@@ -131,7 +132,8 @@ function TodayPage() {
   // 서버 알림을 눌러 들어오면 열람 처리. 실패해도 입력은 그대로
   const reminderId = searchParams.get('reminderId')
   useEffect(() => {
-    if (reminderId) openReminder(reminderId).catch(() => {})
+    // 못 보내면 다음 동기화 때 다시
+    if (reminderId) openReminderLater(reminderId)
   }, [reminderId])
   const hasUnread = useInboxStore((state) => state.items.some((item) => !item.readAt))
   const [writingMeal, setWritingMeal] = useState<Meal | null>(null)
@@ -215,10 +217,13 @@ function TodayPage() {
   const lastCriteria = lastEntered
     ? getCriteriaAt(criteriaVersions, new Date(lastEntered.measuredAt))
     : null
+  // 서버가 붙인 목표(targetValue)가 있으면 그 값, 아직 못 받았으면 기준으로 계산
   const lastTarget =
-    lastEntered && lastCriteria
-      ? getTarget(lastEntered.slot, lastCriteria.targets, lastCriteria.postMealHours)
-      : null
+    lastEntered?.targetValue !== undefined
+      ? lastEntered.targetValue
+      : lastEntered && lastCriteria
+        ? getTarget(lastEntered.slot, lastCriteria.targets, lastCriteria.postMealHours)
+        : null
   const showHighCard =
     justEntered && !!lastEntered && lastTarget !== null && isAboveTarget(lastEntered, lastTarget)
   // 출산 예정일이 가까우면 입원·출산 입구. 입원 중이면 안 보임
@@ -314,13 +319,6 @@ function TodayPage() {
     setPermissionSheet(true)
   }
 
-  // 식사 적기는 오늘 마지막 끼니. 아직 없으면 식사 시작부터
-  const writeLatestMeal = () => {
-    const latest = todayMeals.at(-1)
-    if (latest) setWritingMeal(latest)
-    else setToast('식사 시작을 먼저 눌러 주세요')
-  }
-
   // 하루 정리에서 비어 있는 식후 측정 채우기
   const fillMissed = (meal: Meal, dueAt: Date) => {
     setSheetTarget({
@@ -411,10 +409,11 @@ function TodayPage() {
     }
   }
 
-  // 다시 연결하기. 아직 끊겨 있으면 알려 줌
+  // 다시 연결하기. 아직 끊겨 있으면 알려 주고, 연결됐으면 못 보낸 식사부터 보냄
   const retryConnection = () => {
     recheck()
     if (!navigator.onLine) setToast('아직 인터넷에 연결되지 않았어요')
+    else void sendUnsentGlucose().catch(() => {})
   }
 
   const handleSaved = (record: GlucoseRecord) => {
@@ -463,7 +462,7 @@ function TodayPage() {
         title={hospitalized ? undefined : HEADER_TITLE[heroState.kind]}
         unread={hasUnread}
         onBell={() => navigate(ROUTES.INBOX)}
-        onCalendar={firstDay ? undefined : () => navigate(ROUTES.RECORDS_CALENDAR)}
+        onCalendar={firstDay ? undefined : () => navigate(ROUTES.RECORDS)}
       />
       {!online && (
         <div className="mt-6">
@@ -472,14 +471,32 @@ function TodayPage() {
       )}
       <div className={online ? 'mt-6' : 'mt-3.5'}>
         {hospitalized ? (
-          <HospitalHero
-            variant={measurePaused && !inHospital ? 'paused' : 'hospital'}
-            onResume={() => {
-              ;(measurePaused && !inHospital ? savePaused(false) : saveHospitalized(false))
-                .then(() => setToast('측정 알림을 다시 켰어요'))
-                .catch(() => setToast('알림을 다시 켜지 못했어요. 잠시 후 다시 시도해 주세요'))
-            }}
-          />
+          <>
+            <HospitalHero
+              variant={measurePaused && !inHospital ? 'paused' : 'hospital'}
+              onResume={() => {
+                ;(measurePaused && !inHospital ? savePaused(false) : saveHospitalized(false))
+                  .then(() => setToast('측정 알림을 다시 켰어요'))
+                  .catch(() => setToast('알림을 다시 켜지 못했어요. 잠시 후 다시 시도해 주세요'))
+              }}
+              onDelivered={() => navigate(ROUTES.POSTPARTUM_DELIVERY)}
+            />
+            {/* Figma E-03b 다른 상황으로 알림만 멈췄을 때 마음 상담 줄 */}
+            {measurePaused && !inHospital && (
+              <p className="bg-grey-100 text-t7 text-grey-700 mt-4 rounded-2xl px-4.5 py-4">
+                <span>
+                  마음이 힘들 땐{' '}
+                  <a href="tel:109" className="font-bold underline">
+                    109
+                  </a>
+                  {' · '}
+                  <a href="tel:15770199" className="font-bold underline">
+                    1577-0199
+                  </a>
+                </span>
+              </p>
+            )}
+          </>
         ) : !online && heroState.kind === 'eating' ? (
           // Figma H-12 식사 중 연결이 끊기면 알림 예약 안 됨 안내
           <OfflineHero meal={heroState.meal} dueAt={heroState.dueAt} onRetry={retryConnection} />
@@ -533,7 +550,7 @@ function TodayPage() {
               <QuickActions
                 insulinMode={insulinMode}
                 onInputGlucose={openGlucoseSheet}
-                onWriteMeal={writeLatestMeal}
+                onOpenRecords={() => navigate(ROUTES.RECORDS)}
                 onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
                 onInsulin={() => setInsulinSheet(true)}
                 onContactMemo={() => setMemoSheet(true)}

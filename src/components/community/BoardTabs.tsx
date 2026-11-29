@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
+import iconCatAll from '@/assets/icons/community/cat-all.svg'
+import iconCatNews from '@/assets/icons/community/cat-news.svg'
+import iconCatPopular from '@/assets/icons/community/cat-popular.svg'
 import iconCheckYellow from '@/assets/icons/community/check-yellow.svg'
 import iconCollapse from '@/assets/icons/community/collapse.svg'
 import iconExpand from '@/assets/icons/community/expand.svg'
-import { BOARD_LABEL, BOARD_ORDER } from '@/constants/community'
+import { BOARD_ICON, BOARD_LABEL, BOARD_ORDER } from '@/constants/community'
 import type { BoardKey } from '@/types/community'
 
-// 전체·인기 + 게시판
-export type BoardTab = 'all' | 'popular' | BoardKey
+// 전체 · 당당 소식 · 인기 + 게시판
+export type BoardTab = 'all' | 'news' | 'popular' | BoardKey
 
-const TABS: { key: BoardTab; label: string }[] = [
-  { key: 'all', label: '전체' },
-  { key: 'popular', label: '인기' },
-  ...BOARD_ORDER.map((key) => ({ key, label: BOARD_LABEL[key] })),
+const TABS: { key: BoardTab; label: string; icon?: string }[] = [
+  { key: 'all', label: '전체', icon: iconCatAll },
+  { key: 'news', label: '당당 소식', icon: iconCatNews },
+  { key: 'popular', label: '인기', icon: iconCatPopular },
+  ...BOARD_ORDER.map((key) => ({ key, label: BOARD_LABEL[key], icon: BOARD_ICON[key] })),
 ]
 
 type BoardTabsProps = {
@@ -19,12 +23,12 @@ type BoardTabsProps = {
   onSelect: (tab: BoardTab) => void
 }
 
-// Figma U-21 카테고리 탭 · U-22 전체 펼침 패널
+// Figma U-01 · U-21 아이콘 카테고리 줄 · U-22 전체 펼침. 아이콘 없는 게시판은 펼침에서만
 function BoardTabs({ active, onSelect }: BoardTabsProps) {
   const [expanded, setExpanded] = useState(false)
   const activeRef = useRef<HTMLButtonElement>(null)
 
-  // 고른 탭이 가려지지 않게 가운데로
+  // 고른 칸이 가려지지 않게 가운데로
   useEffect(() => {
     activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [active])
@@ -36,33 +40,45 @@ function BoardTabs({ active, onSelect }: BoardTabsProps) {
 
   return (
     <>
-      <div className="border-grey-100 flex items-center gap-2 border-b pr-3 pl-5">
-        <div className="flex flex-1 [scrollbar-width:none] gap-5 overflow-x-auto">
-          {TABS.map(({ key, label }) => (
+      <div className="flex items-start gap-1 pt-1.5 pr-2 pb-3.5">
+        <nav
+          aria-label="카테고리"
+          className="flex flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto pl-4"
+        >
+          {TABS.filter((tab) => tab.icon).map(({ key, label, icon }) => (
             <button
               key={key}
               ref={key === active ? activeRef : undefined}
               type="button"
               aria-current={key === active ? 'page' : undefined}
-              className={`shrink-0 border-b-2 pt-3 pb-2 text-base leading-snug ${
-                key === active
-                  ? 'text-grey-900 border-grey-900 font-bold'
-                  : 'text-grey-400 border-transparent font-medium'
-              }`}
+              className="flex w-16 shrink-0 flex-col items-center gap-1.5"
               onClick={() => select(key)}
             >
-              {label}
+              <span
+                className={`flex size-13 items-center justify-center rounded-2xl border-2 ${
+                  key === active ? 'border-primary bg-yellow-50' : 'bg-grey-100 border-transparent'
+                }`}
+              >
+                <img src={icon} alt="" width={28} height={28} />
+              </span>
+              <span
+                className={`text-xs leading-snug ${
+                  key === active ? 'text-grey-900 font-bold' : 'text-grey-700 font-medium'
+                }`}
+              >
+                {label}
+              </span>
             </button>
           ))}
-        </div>
+        </nav>
         <button
           type="button"
           aria-label="카테고리 펼치기"
           aria-expanded={expanded}
-          className="border-grey-200 flex h-7.5 w-8.5 shrink-0 items-center justify-center rounded-lg border bg-white"
+          className="flex h-13 w-8 shrink-0 items-center justify-center"
           onClick={() => setExpanded(true)}
         >
-          <img src={iconExpand} alt="" width={16} height={16} />
+          <img src={iconExpand} alt="" width={20} height={20} />
         </button>
       </div>
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
-import { createPost, getPostDraft, precheckPost, updatePost } from '@/api/posts'
+import { hasCommunityAiCheck, saveCommunityAiCheck } from '@/api/consent'
+import { createPost, getPost, getPostDraft, precheckPost, updatePost } from '@/api/posts'
 import iconCaret from '@/assets/icons/community/caret.svg'
 import iconCheckCircle from '@/assets/icons/community/check-circle.svg'
 import iconPhoto from '@/assets/icons/community/photo.svg'
@@ -11,6 +12,7 @@ import BottomSheet from '@/components/common/BottomSheet'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import Toast from '@/components/common/Toast'
 import AppealSheet from '@/components/community/AppealSheet'
+import CommunityAiCheckSheet from '@/components/community/CommunityAiCheckSheet'
 import PollEditor from '@/components/community/PollEditor'
 import PostWarningSheet from '@/components/community/PostWarningSheet'
 import RestrictedSheet from '@/components/community/RestrictedSheet'
@@ -18,6 +20,7 @@ import {
   ANONYMOUS_NICKNAME,
   BOARD_LABEL,
   BOARD_ORDER,
+  MY_AUTHOR_ID,
   POLL_MIN_OPTIONS,
 } from '@/constants/community'
 import { ROUTES, communityPostPath } from '@/constants/routes'
@@ -30,10 +33,17 @@ import {
   syncRestriction,
   useCommunityStore,
 } from '@/stores/useCommunityStore'
-import type { BoardKey, PostDraft } from '@/types/community'
+import type { BoardKey, Post, PostDraft } from '@/types/community'
 import { checkPost, type PostWarning } from '@/utils/postCheck'
 
 const COMING_SOON = '다음 업데이트에서 열려요'
+
+// 경고를 보고도 올린 글은 서버가 운영자 확인함에 넣음(Figma U-15b)
+const POSTED_DESPITE_TOAST: Record<PostWarning['kind'], string> = {
+  dose: '글을 올렸어요. 약·용량 이야기가 있어 검토 중일 수 있어요.',
+  urgent: '글을 올렸어요. 걱정되는 내용이 있어 운영자가 먼저 살펴볼 수 있어요.',
+  hypo: '글을 올렸어요. 걱정되는 내용이 있어 운영자가 먼저 살펴볼 수 있어요.',
+}
 const TITLE_MAX_LENGTH = 40
 const BODY_MAX_LENGTH = 2000
 
@@ -45,19 +55,88 @@ const BODY_PLACEHOLDER = [
 const isBoardKey = (value: string | null): value is BoardKey =>
   BOARD_ORDER.includes(value as BoardKey)
 
-// Figma U-03 글쓰기 · U-16 쓰다가 나가기 · U-17 이용 제한 중. ?edit=글id면 고치기
+// ?edit=글id면 고칠 글을 서버에서 받아 채움. 목록 캐시엔 본문 앞부분만 있고, 새로고침하면 없을 수 있어서
 function WritePage() {
+  const [params] = useSearchParams()
+  const editId = params.get('edit')
+  const goBack = useGoBack(ROUTES.COMMUNITY)
+  const [loaded, setLoaded] = useState<{ id: string; post: Post | null } | null>(null)
+  const [loadTry, setLoadTry] = useState(0)
+
+  useEffect(() => {
+    if (!editId) return
+    let stale = false
+    getPost(editId)
+      .then((post) => {
+        if (!stale) setLoaded({ id: editId, post })
+      })
+      .catch(() => {
+        if (!stale) setLoaded({ id: editId, post: null })
+      })
+    return () => {
+      stale = true
+    }
+  }, [editId, loadTry])
+
+  if (!editId) return <WriteForm />
+  const current = loaded?.id === editId ? loaded : null
+  // 내 글이 아니거나 가려진 글은 고칠 수 없음(가려진 글은 제목 · 본문이 비어 옴)
+  const post = current?.post ?? null
+  if (post && !post.hidden && post.author.id === MY_AUTHOR_ID) {
+    return <WriteForm key={editId} editing={post} />
+  }
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col items-center justify-center gap-4 bg-white px-5">
+      <p className="text-t6 text-grey-700">
+        {post
+          ? '고칠 수 없는 글이에요'
+          : current
+            ? '고칠 글을 불러오지 못했어요'
+            : '고칠 글을 불러오는 중이에요'}
+      </p>
+      {current && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="text-t7 border-grey-200 text-grey-700 rounded-full border px-4 py-2 font-medium"
+            onClick={goBack}
+          >
+            돌아가기
+          </button>
+          {/* 고칠 수 없는 글이면 다시 불러오기 없이 돌아가기만 */}
+          {!post && (
+            <button
+              type="button"
+              className="text-t7 bg-grey-900 rounded-full px-4 py-2 font-medium text-white"
+              onClick={() => {
+                setLoaded(null)
+                setLoadTry((count) => count + 1)
+              }}
+            >
+              다시 불러오기
+            </button>
+          )}
+        </div>
+      )}
+    </main>
+  )
+}
+
+// Figma U-03 글쓰기 · U-16 쓰다가 나가기 · U-17 이용 제한 중. editing이 있으면 고치기
+function WriteForm({ editing }: { editing?: Post }) {
   const navigate = useNavigate()
   const goBack = useGoBack(ROUTES.COMMUNITY)
   const [params] = useSearchParams()
   const me = useMyAuthor()
-  const editing = useCommunityStore((state) =>
-    state.posts.find((post) => post.id === params.get('edit')),
-  )
   const savedDraft = useCommunityStore((state) => state.draft)
   const restriction = useCommunityStore((state) => state.restriction)
   const cachePosts = useCommunityStore((state) => state.cachePosts)
   const clearDraft = useCommunityStore((state) => state.clearDraft)
+  const nickname = useCommunityStore((state) => state.nickname)
+  const aiCheckAsked = useCommunityStore((state) => state.aiCheckAsked)
+  const [aiCheckOpen, setAiCheckOpen] = useState(false)
+  const [aiCheckSaving, setAiCheckSaving] = useState(false)
+  const [aiCheckError, setAiCheckError] = useState<string | null>(null)
 
   // 고치기 > 임시 저장 > 게시판 쿼리 순으로 처음 값
   const [draft, setDraft] = useState<PostDraft>(() => {
@@ -102,6 +181,38 @@ function WritePage() {
     setAppealOpen(false)
     setRestrictedOpen(true)
   }, [])
+
+  // 프로필은 있는데 커뮤니티 AI 확인을 안 했으면 이번 글쓰기 때 한 번만 물음
+  useEffect(() => {
+    if (!nickname || aiCheckAsked) return
+    let stale = false
+    hasCommunityAiCheck()
+      .then((checked) => {
+        if (stale) return
+        // 이미 확인했으면 다시 안 물음. 아니면 시트가 실제로 보일 때 물어본 걸로
+        if (checked) useCommunityStore.getState().markAiCheckAsked()
+        else setAiCheckOpen(true)
+      })
+      .catch(() => {})
+    return () => {
+      stale = true
+    }
+  }, [nickname, aiCheckAsked])
+
+  // 이용 제한 · 이의 신청 시트가 닫혀 확인 시트가 보일 때만 물어본 걸로 남김
+  const aiCheckVisible = aiCheckOpen && !restrictedOpen && !appealOpen
+  useEffect(() => {
+    if (aiCheckVisible) useCommunityStore.getState().markAiCheckAsked()
+  }, [aiCheckVisible])
+
+  const confirmAiCheck = () => {
+    setAiCheckSaving(true)
+    setAiCheckError(null)
+    saveCommunityAiCheck()
+      .then(() => setAiCheckOpen(false))
+      .catch(() => setAiCheckError('확인을 저장하지 못했어요. 닫아도 글은 그대로 쓸 수 있어요'))
+      .finally(() => setAiCheckSaving(false))
+  }
 
   // 들어올 때 서버 이용 제한을 다시 확인. 제한 중이면 시트
   useEffect(() => {
@@ -159,14 +270,20 @@ function WritePage() {
   }
 
   // 서버에 올린 뒤 기기 글로 맞춤. 실패하면 쓰던 글은 그대로 두고 안내
-  const publish = async () => {
+  // posted: 올리기 전 확인 안내를 보고도 그대로 올린 경고. 올린 뒤 글 보기에서 검토 안내
+  const publish = async (posted?: PostWarning) => {
     if (!draft.board || !canSubmit || saving) return
     setSaving(true)
     try {
       if (editing) {
         cachePosts([await updatePost(editing.id, { board: draft.board, title, body })], true)
-        // 글 보기에서 들어왔으니 돌아가면 고친 글이 보임
-        goBack()
+        // 경고를 보고도 고쳤으면 글 보기에서 검토 안내, 아니면 돌아가면 고친 글이 보임
+        if (posted) {
+          navigate(communityPostPath(editing.id), {
+            replace: true,
+            state: { toast: POSTED_DESPITE_TOAST[posted.kind].replace('올렸어요', '고쳤어요') },
+          })
+        } else goBack()
         return
       }
       const post = await createPost({
@@ -178,7 +295,10 @@ function WritePage() {
       })
       cachePosts([post], true)
       clearDraft()
-      navigate(communityPostPath(post.id), { replace: true })
+      navigate(communityPostPath(post.id), {
+        replace: true,
+        state: posted ? { toast: POSTED_DESPITE_TOAST[posted.kind] } : undefined,
+      })
     } catch (error) {
       setSaving(false)
       const code = getErrorCode(error)
@@ -398,13 +518,23 @@ function WritePage() {
           onClose={closeAppeal}
         />
       )}
+      {/* 이용 제한 · 이의 신청 시트가 떠 있으면 닫힌 뒤에 */}
+      {aiCheckVisible && (
+        <CommunityAiCheckSheet
+          saving={aiCheckSaving}
+          error={aiCheckError}
+          onConfirm={confirmAiCheck}
+          onClose={() => setAiCheckOpen(false)}
+        />
+      )}
       {warning && (
         <PostWarningSheet
           warning={warning}
           onBack={() => setWarning(null)}
           onPostAnyway={() => {
+            const posted = warning
             setWarning(null)
-            void publish()
+            void publish(posted)
           }}
         />
       )}
