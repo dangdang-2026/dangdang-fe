@@ -424,6 +424,16 @@ function PostDetailPage() {
                 ))}
               </ul>
             )}
+            {/* 아래 바 「댓글」을 못 찾는 사람을 위해 목록 끝에 입력칸 모양 */}
+            {!composing && (
+              <button
+                type="button"
+                className="bg-grey-50 text-grey-400 rounded-key px-4 py-3 text-left text-sm leading-normal"
+                onClick={() => startComment({ replyTo: null })}
+              >
+                댓글을 남겨 주세요
+              </button>
+            )}
           </section>
 
           {composing && me ? (
