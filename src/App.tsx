@@ -16,6 +16,7 @@ import TabLayout from '@/layouts/TabLayout'
 import TodayPage from '@/pages/today/TodayPage'
 import ShopPage from '@/pages/shop/ShopPage'
 import ProductDetailPage from '@/pages/shop/ProductDetailPage'
+import ProductReviewsPage from '@/pages/shop/ProductReviewsPage'
 import RecordsPage from '@/pages/records/RecordsPage'
 import FoodHistoryPage from '@/pages/records/FoodHistoryPage'
 import VisitPage from '@/pages/visit/VisitPage'
@@ -168,6 +169,7 @@ function App() {
           {/* 탭 바 없는 화면 */}
           <Route path={ROUTES.RECORDS} element={<RecordsPage />} />
           <Route path={ROUTES.SHOP_PRODUCT} element={<ProductDetailPage />} />
+          <Route path={ROUTES.SHOP_PRODUCT_REVIEWS} element={<ProductReviewsPage />} />
           {/* 예전 달력 · 통계 주소는 기록 화면 안으로 */}
           <Route
             path={ROUTES.RECORDS_CALENDAR}

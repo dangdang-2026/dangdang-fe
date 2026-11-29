@@ -22,6 +22,7 @@ export const ROUTES = {
   RECORDS_FOOD_HISTORY: '/records/food-history',
   SHOP: '/shop',
   SHOP_PRODUCT: '/shop/products/:id',
+  SHOP_PRODUCT_REVIEWS: '/shop/products/:id/reviews',
   VISIT: '/visit',
   VISIT_REPORT: '/visit/report',
   VISIT_REPORTS: '/visit/reports',

@@ -14,6 +14,10 @@ import MealGuideSheet from '@/components/meal/MealGuideSheet'
 import MyFoodForm from '@/components/meal/MyFoodForm'
 import NutritionCard from '@/components/meal/NutritionCard'
 import NutritionSourceSheet from '@/components/meal/NutritionSourceSheet'
+import ProductPicker from '@/components/meal/ProductPicker'
+import { productFoodName } from '@/utils/shop'
+import ProductReviewToggle from '@/components/meal/ProductReviewToggle'
+import type { Product } from '@/api/shop'
 import { MEAL_LABEL } from '@/constants/glucose'
 import { foodHistoryPath } from '@/constants/routes'
 import { useFoodSearch, useFoods } from '@/hooks/useFoods'
@@ -86,6 +90,8 @@ function MealContentSheet({
   const gramFirst = useMealSettingsStore((state) => state.portionUnit === 'GRAM')
   const [nutritionEdits, setNutritionEdits] = useState<NutritionEdits>(meal.nutritionEdits ?? {})
   const [searching, setSearching] = useState(!!photoFailed)
+  // 검색: 음식 이름(식약처 · 내 음식) | 제품으로 찾기(상점 상품)
+  const [searchMode, setSearchMode] = useState<'food' | 'product'>('food')
   const [query, setQuery] = useState('')
   // 검색으로 고른 음식도 칩으로 계속 보여 줌
   const [searched, setSearched] = useState<string[]>([])
@@ -177,6 +183,18 @@ function MealContentSheet({
     setQuery('')
     setSearching(false)
   }
+
+  // 상점 상품을 고르면 「브랜드 상품명」 1개로. 서버엔 상품 번호로 보내 후기에 모일 수 있게
+  const pickProduct = (product: Product) => {
+    const name = productFoodName(product)
+    rememberFood({ name, unit: '개', productId: product.id })
+    if (!selected.includes(name)) setSelected((prev) => [...prev, name])
+    setSearched((prev) => (prev.includes(name) ? prev : [...prev, name]))
+    setSearching(false)
+    setSearchMode('food')
+  }
+  // 고른 것 중 상점 상품이 있으면 후기 보태기 켜고 끄기를 보여 줌
+  const hasProduct = selected.some((name) => findFood(name, foods)?.productId)
 
   // 내 음식을 추가하면 고른 음식에 더해 바로 저장
   const handleAddMyFood = (food: MyFood) => {
@@ -293,7 +311,41 @@ function MealContentSheet({
           </div>
         )}
 
-        {searching ? (
+        {searching && (
+          // Figma 제품으로 적기: 음식 이름 | 제품으로 찾기
+          <div role="tablist" className="bg-grey-100 flex rounded-xl p-1">
+            {(['food', 'product'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={searchMode === mode}
+                className={`h-10 flex-1 rounded-lg text-sm leading-snug ${
+                  searchMode === mode
+                    ? 'shadow-segment text-grey-900 bg-white font-bold'
+                    : 'text-grey-600 font-medium'
+                }`}
+                onClick={() => setSearchMode(mode)}
+              >
+                {mode === 'food' ? '음식 이름' : '제품으로 찾기'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {searching && searchMode === 'product' ? (
+          <>
+            <ProductPicker
+              selectedNames={selected}
+              onPick={pickProduct}
+              onClose={() => {
+                setSearching(false)
+                setSearchMode('food')
+              }}
+            />
+            <ProductReviewToggle />
+          </>
+        ) : searching ? (
           <>
             <div className="border-primary rounded-key flex items-center gap-2 border-2 px-3.5 py-3">
               <img src={iconSearch} alt="" width={18} height={18} />
@@ -371,9 +423,10 @@ function MealContentSheet({
                 onClick={() => setSearching(true)}
               >
                 <img src={iconSearchSm} alt="" width={14} height={14} />
-                {aiChips ? '직접 검색' : '이름 검색'}
+                {aiChips ? '직접 검색' : '이름·제품 검색'}
               </button>
             </div>
+            {hasProduct && <ProductReviewToggle />}
             {historyFood && (
               <button
                 type="button"

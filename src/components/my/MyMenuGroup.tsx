@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import iconChevronMd from '@/assets/icons/chevron-md.svg'
 
 export type MyMenuItem = {
@@ -11,10 +12,12 @@ export type MyMenuItem = {
 type MyMenuGroupProps = {
   title: string
   items: MyMenuItem[]
+  // 메뉴 아래 덧붙일 줄(예: 쇼핑 묶음의 후기 보태기 토글)
+  children?: ReactNode
 }
 
 // Figma M-01 메뉴 묶음(내 관리·앱 설정·도움)
-function MyMenuGroup({ title, items }: MyMenuGroupProps) {
+function MyMenuGroup({ title, items, children }: MyMenuGroupProps) {
   return (
     <section className="rounded-banner bg-white pt-3.5 pr-3 pb-1.5 pl-4">
       <h2 className="text-t7 text-grey-500 font-bold">{title}</h2>
@@ -37,6 +40,7 @@ function MyMenuGroup({ title, items }: MyMenuGroupProps) {
           </li>
         ))}
       </ul>
+      {children}
     </section>
   )
 }
