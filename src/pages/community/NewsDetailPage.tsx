@@ -54,19 +54,14 @@ function SlideImage({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
     return (
-      <p className="text-grey-800 flex size-full items-center p-6 text-base leading-relaxed font-medium break-keep">
+      // 긴 설명도 첫 줄부터 읽게 위에서부터, 넘치면 칸 안에서 스크롤. 위 쪽수 표시만큼 띄움
+      <p className="text-grey-800 size-full overflow-y-auto px-6 pt-12 pb-6 text-base leading-relaxed font-medium break-keep">
         {alt}
       </p>
     )
   }
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      className="size-full object-cover"
-      onError={() => setFailed(true)}
-    />
+    <img src={src} alt={alt} className="size-full object-cover" onError={() => setFailed(true)} />
   )
 }
 
@@ -90,7 +85,9 @@ function NewsDetailPage() {
   // 공감 요청이 오가는 동안은 다시 누르지 않게. 공감 · 취소가 엇갈려 서버와 화면이 어긋나지 않게
   const [likePending, setLikePending] = useState(false)
   const [savedNow, setSavedNow] = useState<{ id: string; saved: boolean } | null>(null)
-  const [slide, setSlide] = useState(0)
+  // 보고 있는 장. 다른 카드로 넘어가면 1장부터
+  const [slideAt, setSlideAt] = useState<{ id: string; index: number } | null>(null)
+  const slide = slideAt && slideAt.id === id ? slideAt.index : 0
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [askOpen, setAskOpen] = useState(false)
   const [correctionOpen, setCorrectionOpen] = useState(false)
@@ -297,7 +294,7 @@ function NewsDetailPage() {
           className="-mx-5 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-5"
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget
-            setSlide(Math.round(scrollLeft / (clientWidth - 28)))
+            setSlideAt({ id: id ?? '', index: Math.round(scrollLeft / (clientWidth - 28)) })
           }}
         >
           {card.slides.map((item, index) =>
@@ -308,16 +305,23 @@ function NewsDetailPage() {
                 aria-label={`${index + 1} / ${card.slides.length}`}
                 className="rounded-banner relative aspect-4/5 w-full shrink-0 snap-center overflow-hidden bg-yellow-50"
               >
-                <SlideImage src={item.imageUrl} alt={item.alt ?? item.headline} />
+                <SlideImage src={item.imageUrl} alt={item.alt ?? ''} />
                 <span className="bg-grey-900/50 absolute top-3 right-3 rounded-full px-2 py-0.5 text-xs leading-snug font-medium text-white">
                   {index + 1} / {card.slides.length}
                 </span>
+                {/* 그림엔 넘기라는 안내가 없어 글 장처럼 마지막 장 빼고 띄움 */}
+                {index < card.slides.length - 1 && (
+                  <span className="bg-grey-900/50 text-t7 absolute right-3 bottom-3 rounded-full px-2.5 py-1 font-medium text-white">
+                    넘겨서 다음 카드 보기 →
+                  </span>
+                )}
               </li>
             ) : (
               <li
                 key={index}
                 aria-label={`${index + 1} / ${card.slides.length}`}
-                className="rounded-banner flex h-100 w-full shrink-0 snap-center flex-col gap-3.5 bg-yellow-50 p-6"
+                // 그림 장과 같은 4:5. 섞여 있어도 넘길 때 높이가 같게
+                className="rounded-banner flex aspect-4/5 w-full shrink-0 snap-center flex-col gap-3.5 bg-yellow-50 p-6"
               >
                 <p className="flex justify-between text-xs leading-snug">
                   <span className="text-grey-800 font-bold">{item.eyebrow}</span>
