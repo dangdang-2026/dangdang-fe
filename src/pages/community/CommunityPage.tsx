@@ -341,8 +341,8 @@ function CommunityPage() {
         <AppealSheet
           onDone={(message, result) => {
             setAppealOpen(false)
-            // 제한이 풀렸으면 시트만 닫고, 아니면 접수됨이 보이게 제한 시트로
-            if (result !== 'lifted') setRestrictedOpen(true)
+            // 제한이 풀렸으면 제한 시트도 닫고(신청 중 닫아 열려 있었어도), 아니면 접수됨이 보이게 제한 시트로
+            setRestrictedOpen(result !== 'lifted')
             setToast(message)
           }}
           onClose={() => {

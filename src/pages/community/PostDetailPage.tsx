@@ -428,7 +428,14 @@ function PostDetailPage() {
 
           {composing && me ? (
             <CommentComposer
-              key={composing.editId ?? composing.parentId ?? 'post'}
+              // 고치기 · 답글 · 댓글을 다른 key로. 같은 댓글을 고치다 답글로 바꾸면 새로 시작
+              key={
+                composing.editId
+                  ? `edit:${composing.editId}`
+                  : composing.parentId
+                    ? `reply:${composing.parentId}`
+                    : 'post'
+              }
               replyTo={composing.replyTo}
               nickname={me.nickname}
               initialBody={composing.initialBody}
@@ -687,10 +694,15 @@ function PostDetailPage() {
           onConfirm={() => {
             const author = blockingAuthor
             setBlockingAuthor(null)
-            // 댓글 글쓴이는 글에 남아 그 사람 댓글만 빠짐
+            // 이 글 글쓴이면 글에서 나가고, 다른 댓글 글쓴이면 글에 남아 그 사람 댓글만 빠짐
+            const isPostAuthor = author.id === post.author.id
+            if (isPostAuthor) setLeavingPost(post)
             blockOnServer(author).then(
-              () => setToast('이 사람 글과 댓글을 안 보기로 했어요'),
-              () => setToast('안 보기로 하지 못했어요. 잠시 후 다시 시도해 주세요'),
+              () => (isPostAuthor ? goBack() : setToast('이 사람 글과 댓글을 안 보기로 했어요')),
+              () => {
+                setLeavingPost(null)
+                setToast('안 보기로 하지 못했어요. 잠시 후 다시 시도해 주세요')
+              },
             )
           }}
           onClose={() => setBlockingAuthor(null)}

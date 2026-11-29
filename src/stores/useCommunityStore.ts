@@ -370,7 +370,10 @@ export async function unblockOnServer(author: BlockedAuthor) {
 
 // 서버 차단 목록으로 맞춤. 연동 전 기기 차단은 가짜 글쓴이라 버림
 export async function syncBlocks() {
+  const before = useCommunityStore.getState().blockedAuthors
   const blocked = await getBlockedProfiles()
+  // 받는 사이 안 보기 · 다시 보기를 했으면 그 응답은 낡아 덮지 않음(다음에 열 때 다시 맞춤)
+  if (useCommunityStore.getState().blockedAuthors !== before) return
   useCommunityStore.setState({ blockedAuthors: blocked })
 }
 
