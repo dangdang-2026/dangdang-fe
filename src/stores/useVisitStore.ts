@@ -16,7 +16,7 @@ import {
   type VisitQuestionResponse,
   type VisitResponse,
 } from '@/api/visits'
-import { useHospitalStore } from '@/stores/useHospitalStore'
+import { syncHospitals, useHospitalStore } from '@/stores/useHospitalStore'
 import type { Question } from '@/types/visit'
 import { startOfDay } from '@/utils/date'
 
@@ -237,9 +237,14 @@ function pickLatest(visits: VisitResponse[]) {
 
 // 지금 진료 일정: 지금 일정의 병원(처음이거나 지워졌으면 대표 병원) 일정 중 가장 늦은 것
 // 다른 병원 진료일이 더 늦어도 지금 진료로 바뀌지 않게
-function pickCurrent(visits: VisitResponse[], keepLocal: boolean) {
+async function pickCurrent(visits: VisitResponse[], keepLocal: boolean) {
   const { visitId } = useVisitStore.getState()
   const stored = keepLocal ? visits.find((visit) => String(visit.visitId) === visitId) : undefined
+  // 앱을 켜자마자 진료 탭이면 병원 목록이 아직 없을 수 있어, 대표 병원을 알아야 할 때만 먼저 받음
+  const needsPrimary = !stored && visits.some((visit) => visit.careSiteId !== null)
+  if (needsPrimary && useHospitalStore.getState().hospitals.length === 0) {
+    await syncHospitals().catch(() => {})
+  }
   const careSiteId = stored ? stored.careSiteId : getPrimaryCareSiteId()
   const same = visits.filter(
     (visit) => visit.careSiteId === null || visit.careSiteId === careSiteId,
@@ -311,7 +316,7 @@ async function loadVisits(keepLocal: boolean) {
       visits = await getAllVisits()
     }
   }
-  const current = pickCurrent(visits, keepLocal)
+  const current = await pickCurrent(visits, keepLocal)
   const siteVisits = pickSiteVisits(visits, current)
   const currentSiteId =
     current?.careSiteId != null
