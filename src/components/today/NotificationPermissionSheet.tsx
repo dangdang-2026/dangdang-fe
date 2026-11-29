@@ -26,16 +26,23 @@ const NOTES = [
 
 type NotificationPermissionSheetProps = {
   onAllow: () => void
+  // 「나중에 할게요」를 눌러 알림 없이 기록만
   onSkip: () => void
+  // 바깥 · 뒤로 가기로 닫음. 알림 설정은 그대로
+  onDismiss: () => void
 }
 
 // Figma E-01 첫 식사 시작 때 한 번만: 홈 화면 추가 → 알림 허용 안내. 홈 화면 앱이면 알림 허용만
-function NotificationPermissionSheet({ onAllow, onSkip }: NotificationPermissionSheetProps) {
+function NotificationPermissionSheet({
+  onAllow,
+  onSkip,
+  onDismiss,
+}: NotificationPermissionSheetProps) {
   const installed = isInstalledApp()
   const steps = installed ? [] : STEPS
   const notes = installed ? NOTES.slice(1) : NOTES
   return (
-    <BottomSheet label="알림 허용" onClose={onSkip}>
+    <BottomSheet label="알림 허용" onClose={onDismiss}>
       <div className="flex items-center justify-between">
         {installed ? (
           <div className="flex flex-col gap-1.5">

@@ -662,6 +662,8 @@ function TodayPage() {
         <NotificationPermissionSheet
           onAllow={allowNotification}
           onSkip={() => finishPermission(false)}
+          // 실수로 닫은 건 나중에로 봄. 알림 설정은 그대로, 다음 식사 시작 때 다시 물어봄
+          onDismiss={() => setPermissionSheet(false)}
         />
       )}
       {toast && <Toast message={toast} onClose={closeToast} />}
