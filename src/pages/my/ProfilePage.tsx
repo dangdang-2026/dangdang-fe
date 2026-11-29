@@ -4,7 +4,6 @@ import { startKakaoLogin } from '@/api/auth'
 import { getErrorCode } from '@/api/axios'
 import { getMe, saveDueDate, updateName, type Me } from '@/api/me'
 import iconConnected from '@/assets/icons/my/check-connected.svg'
-import iconInfoSm from '@/assets/icons/info-sm.svg'
 import ConfirmSheet from '@/components/common/ConfirmSheet'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
@@ -220,10 +219,7 @@ function ProfilePage() {
           </Field>
         ))}
 
-        <p className="text-grey-500 flex items-center gap-1.5 text-xs leading-normal">
-          <img src={iconInfoSm} alt="" width={14} height={14} />
-          임신 주수는 출산예정일로 계산해요
-        </p>
+        <p className="text-grey-500 text-xs leading-normal">임신 주수는 출산예정일로 계산해요</p>
       </div>
 
       {/* 산후 모드로 바뀐 뒤엔 되돌리기만 */}

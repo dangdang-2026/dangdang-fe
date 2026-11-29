@@ -149,6 +149,13 @@ function PasswordChangePage() {
             passwordError={sameAsBefore ? '이전과 같은 비밀번호는 쓸 수 없어요.' : null}
             passwordPlaceholder="새로 쓸 비밀번호"
           />
+          <button
+            type="button"
+            className="text-body-3 text-grey-600 self-start"
+            onClick={() => navigate(ROUTES.PASSWORD_FIND)}
+          >
+            비밀번호를 잊었어요 ›
+          </button>
         </div>
 
         <button
