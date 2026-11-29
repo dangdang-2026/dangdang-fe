@@ -20,8 +20,15 @@ export type CardSummaryResponse = {
 
 // 백엔드 CardDetailResponse. 내려간 카드는 슬라이드 · 출처가 빈 목록
 type CardDetailResponse = Omit<CardSummaryResponse, 'createdAt'> & {
-  // eyebrow · source는 예전 카드면 null
-  slides: { title: string; text: string; eyebrow: string | null; source: string | null }[]
+  // 글로 쓴 장(text)이나 이미지 장(imageUrl + alt) 둘 중 하나. eyebrow · source · imageUrl · alt는 예전 카드면 null
+  slides: {
+    title: string
+    text: string | null
+    eyebrow: string | null
+    source: string | null
+    imageUrl?: string | null
+    alt?: string | null
+  }[]
   sources: { title: string; url: string }[]
   // 물어볼 것에 적기 질문. 내려간 카드면 빈 목록, 예전 카드는 null일 수 있음
   questions: string[] | null
@@ -76,7 +83,10 @@ function toNewsCard(item: CardDetailResponse): NewsCard {
       eyebrow: slide.eyebrow || series,
       source: slide.source || undefined,
       headline: slide.title,
-      body: slide.text,
+      body: slide.text ?? '',
+      imageUrl: slide.imageUrl || undefined,
+      // 설명이 비면 장 이름이라도
+      alt: slide.imageUrl ? slide.alt || slide.title : undefined,
     })),
     questions: item.questions?.length
       ? item.questions
