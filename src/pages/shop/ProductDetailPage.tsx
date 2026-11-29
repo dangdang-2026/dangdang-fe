@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type UIEvent } from 'react'
-import { useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 // 사진 위라 기본 회색 뒤로 대신 진한 색
 import iconBack from '@/assets/icons/shop/back-dark.svg'
 import iconHeartFilled from '@/assets/icons/shop/heart-filled.svg'
@@ -8,6 +8,7 @@ import iconShare from '@/assets/icons/shop/share.svg'
 import Toast from '@/components/common/Toast'
 import OutboundNotice from '@/components/shop/OutboundNotice'
 import ProductImage from '@/components/shop/ProductImage'
+import ReviewBar from '@/components/shop/ReviewBar'
 import { getErrorCode } from '@/api/axios'
 import { getProduct, setProductLiked, visitProduct, type ProductDetail } from '@/api/shop'
 import { ROUTES } from '@/constants/routes'
@@ -15,9 +16,11 @@ import { useGoBack } from '@/hooks/useGoBack'
 import {
   formatNutrition,
   formatPrice,
+  formatReviewShort,
   hideOutboundNotice,
   isOutboundNoticeHidden,
   openSellerPage,
+  productReviewsPath,
 } from '@/utils/shop'
 
 type LoadState = { id: string; product: ProductDetail } | { id: string; error: 'gone' | 'fail' }
@@ -59,6 +62,7 @@ function PhotoSlider({ urls }: { urls: string[] }) {
 function ProductDetailPage() {
   const { id = '' } = useParams()
   const goBack = useGoBack(ROUTES.SHOP)
+  const navigate = useNavigate()
   const [state, setState] = useState<LoadState | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
   const [liked, setLiked] = useState<boolean | null>(null)
@@ -200,6 +204,10 @@ function ProductDetailPage() {
     .filter(Boolean)
     .join(' · ')
   const nutrition = product.nutrition && formatNutrition(product.nutrition)
+  // 혈당 후기 요약. 배포 전 서버엔 없어 그땐 안 보임
+  const review = product.review ?? null
+  const reviewShort = formatReviewShort(review)
+  const reviewsPath = productReviewsPath(product.id)
 
   return (
     // 아래 버튼(96px)에 가리지 않게 여백
@@ -208,12 +216,20 @@ function ProductDetailPage() {
       <PhotoSlider urls={product.imageUrls} />
 
       <section className="flex flex-col gap-2.5 px-5 pt-5">
-        {(product.pick || product.affiliate) && (
-          <div className="flex gap-1.5">
+        {(product.pick || product.affiliate || reviewShort) && (
+          <div className="flex flex-wrap gap-1.5">
             {product.pick && (
               <span className="text-body-3 text-grey-800 rounded-md bg-yellow-50 px-2 py-1 font-bold">
                 산모 PICK
               </span>
+            )}
+            {reviewShort && (
+              <Link
+                to={reviewsPath}
+                className="text-body-3 text-primary rounded-md bg-yellow-50 px-2 py-1 font-bold"
+              >
+                식후 {reviewShort} ›
+              </Link>
             )}
             {product.affiliate && (
               <span className="text-body-3 border-grey-200 text-grey-700 rounded-md border px-2 py-1">
@@ -242,6 +258,36 @@ function ProductDetailPage() {
           </div>
         )}
 
+        {/* Figma 상품 상세 「산모 기록으로 본 식후 혈당」 */}
+        {review && (
+          <Link
+            to={reviewsPath}
+            className="flex flex-col gap-2 rounded-2xl bg-yellow-50 px-4.5 py-4"
+          >
+            <span className="flex items-center justify-between text-sm">
+              <span className="text-primary font-bold">산모 기록으로 본 식후 혈당</span>
+              {!review.collecting && review.reviewerCount !== null && (
+                <span className="text-grey-600 text-xs">후기 {review.reviewerCount}개 ›</span>
+              )}
+            </span>
+            {review.collecting || review.reviewerCount === null || review.inTargetCount === null ? (
+              <span className="text-body-2 text-grey-800">
+                아직 모으는 중이에요 · 5명 넘게 모이면 보여 드려요
+              </span>
+            ) : (
+              <>
+                <span className="text-subtitle-1 text-grey-900">
+                  {review.reviewerCount}명 중 {review.inTargetCount}명이 식후 목표 안이었어요
+                </span>
+                <ReviewBar inTarget={review.inTargetCount} total={review.reviewerCount} />
+              </>
+            )}
+            <span className="text-grey-500 text-xs">
+              이름 없이 모은 숫자예요 · 의료 판단이 아니에요
+            </span>
+          </Link>
+        )}
+
         {nutrition && (
           <dl className="flex gap-3 pt-2 text-sm">
             <dt className="text-grey-700 w-18 shrink-0">
@@ -262,6 +308,13 @@ function ProductDetailPage() {
           onClick={toggleLike}
         >
           <img src={liked ? iconHeartFilled : iconHeart} alt="" width={28} height={28} />
+        </button>
+        <button
+          type="button"
+          className="bg-grey-50 text-subtitle-1 text-grey-900 rounded-key h-14 flex-1"
+          onClick={() => navigate(reviewsPath)}
+        >
+          혈당 후기
         </button>
         <button
           type="button"
