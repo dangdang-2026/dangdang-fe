@@ -31,7 +31,7 @@ import VisitCard from '@/components/today/VisitCard'
 import WaitingMeasureCard from '@/components/today/WaitingMeasureCard'
 import MealWriteFlow from '@/components/meal/MealWriteFlow'
 import PostpartumToday from '@/components/postpartum/PostpartumToday'
-import { GLUCOSE_LOW, JUST_SAVED_MS } from '@/constants/glucose'
+import { GLUCOSE_LOW, JUST_SAVED_MS, METER_MESSAGE } from '@/constants/glucose'
 import { MEMO_SAVE_FAILED } from '@/constants/criteria'
 import { ROUTES } from '@/constants/routes'
 import { useFoods } from '@/hooks/useFoods'
@@ -211,7 +211,10 @@ function TodayPage() {
     !!lastEntered &&
     now.getTime() - new Date(lastEntered.enteredAt ?? lastEntered.measuredAt).getTime() <
       JUST_SAVED_MS
-  const showLowBlock = justEntered && !!lastEntered && lastEntered.value < GLUCOSE_LOW
+  // 혈당계 HI · LO는 입력 때와 같은 위급 안내 그대로
+  const lastMeterLimit = justEntered ? (lastEntered?.meterLimit ?? null) : null
+  const showLowBlock =
+    justEntered && !!lastEntered && (!!lastMeterLimit || lastEntered.value < GLUCOSE_LOW)
   // 목표보다 높은 값이면 연락 메모 안내(H-06c). 목표를 안 적었으면 비교하지 않음
   // 잰 날의 기준으로 비교(지난 기록을 채운 경우)
   const lastCriteria = lastEntered
@@ -225,7 +228,11 @@ function TodayPage() {
         ? getTarget(lastEntered.slot, lastCriteria.targets, lastCriteria.postMealHours)
         : null
   const showHighCard =
-    justEntered && !!lastEntered && lastTarget !== null && isAboveTarget(lastEntered, lastTarget)
+    justEntered &&
+    !!lastEntered &&
+    !lastMeterLimit &&
+    lastTarget !== null &&
+    isAboveTarget(lastEntered, lastTarget)
   // 출산 예정일이 가까우면 입원·출산 입구. 입원 중이면 안 보임
   const nearDue = !hospitalized && (getPregnancyAge(dueDate, now)?.weeks ?? 0) >= BIRTH_ENTRY_WEEKS
   // 저녁 이후 놓친 식후 측정은 오늘 기록에 나중에 채우기 줄로
@@ -523,7 +530,10 @@ function TodayPage() {
       {/* 낮은 값을 입력한 직후 30분은 위급 안내 그대로. 입원 중이면 숨김(알림만 멈춘 상태는 보임) */}
       {showLowBlock && (
         <div className="mt-5">
-          <EmergencyBlock onWriteMemo={() => setMemoSheet(true)} />
+          <EmergencyBlock
+            message={lastMeterLimit ? METER_MESSAGE[lastMeterLimit] : undefined}
+            onWriteMemo={() => setMemoSheet(true)}
+          />
         </div>
       )}
       {showHighCard && (
