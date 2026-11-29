@@ -45,6 +45,8 @@ function QuestionsCard({ questions, onAdd, onRemove }: QuestionsCardProps) {
               <button
                 type="button"
                 aria-label={`${question.text} 지우기`}
+                // 누르는 곳만 44px로 넓힘
+                className="-m-3.5 shrink-0 p-3.5"
                 onClick={() => onRemove(question)}
               >
                 <img src={iconRemove} alt="" width={16} height={16} />
