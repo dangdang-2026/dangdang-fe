@@ -188,6 +188,7 @@ function VisitPage() {
         <CriteriaCard
           onChange={() => navigate(ROUTES.VISIT_CRITERIA)}
           onNote={() => navigate(ROUTES.VISIT_NOTE)}
+          onPastNotes={() => navigate(ROUTES.VISIT_NOTES)}
           onHistory={() => navigate(ROUTES.VISIT_CRITERIA_HISTORY)}
         />
       </div>
