@@ -7,14 +7,24 @@ import iconDrink from '@/assets/icons/shop/drink.svg'
 import iconLunchbox from '@/assets/icons/shop/lunchbox.svg'
 import iconPick from '@/assets/icons/shop/pick.svg'
 import iconSnack from '@/assets/icons/shop/snack.svg'
+import iconReview from '@/assets/icons/shop/review.svg'
 import MorePostsButton from '@/components/community/MorePostsButton'
 import ProductCard from '@/components/shop/ProductCard'
 import ProductImage from '@/components/shop/ProductImage'
-import { getProducts, type Product, type ProductCategory, type ProductQuery } from '@/api/shop'
+import {
+  getProducts,
+  getRecommendedProducts,
+  getReviewedProducts,
+  type Product,
+  type ProductCategory,
+  type ProductQuery,
+  type RecommendReason,
+} from '@/api/shop'
+import { useProfileStore } from '@/stores/useProfileStore'
 import { ROUTES } from '@/constants/routes'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useProductList } from '@/hooks/useProductList'
-import { CATEGORY_LABEL, formatPrice, productPath } from '@/utils/shop'
+import { CATEGORY_LABEL, formatPrice, formatReviewShort, productPath } from '@/utils/shop'
 
 // 홈 · 산모 PICK · 카테고리. 주소에 남겨 상품 상세에서 돌아와도 그대로
 type ShopView = 'home' | 'pick' | ProductCategory
@@ -30,6 +40,38 @@ const SHORTCUTS: { view: ShopView; label: string; icon: string }[] = [
 
 // 배너에 보일 산모 PICK 수
 const BANNER_SIZE = 5
+
+// 추천 이유. 효능을 단정하지 않고 고른 기준만(식품 표시광고법)
+const REASON_LABEL: Record<RecommendReason, string> = {
+  REVIEWED_IN_TARGET: '후기에서 목표 안이 많았던 제품',
+  LOW_SUGAR: '1개에 당 5g 이하',
+  LOW_CARB: '1개에 탄수화물 15g 이하',
+}
+
+// 산모들이 먹고 기록한 간식: 옆으로 넘기는 작은 카드
+function ReviewedRow({ products }: { products: Product[] }) {
+  return (
+    <ul className="flex [scrollbar-width:none] gap-2.5 overflow-x-auto px-5">
+      {products.map((product) => (
+        <li key={product.id} className="w-37.5 shrink-0">
+          <Link to={productPath(product.id)} className="flex flex-col gap-1">
+            <ProductImage
+              src={product.imageUrl}
+              className="aspect-square rounded-2xl bg-yellow-50"
+            />
+            {formatReviewShort(product.review) && (
+              <span className="text-primary mt-1.5 self-start rounded-md bg-yellow-50 px-2 py-0.5 text-xs font-bold">
+                {formatReviewShort(product.review)}
+              </span>
+            )}
+            <span className="text-body-2 text-grey-900 truncate">{product.name}</span>
+            <span className="text-grey-600 text-xs">{product.brand}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 const toView = (value: string | null): ShopView =>
   value === 'pick' || CATEGORIES.includes(value as ProductCategory) ? (value as ShopView) : 'home'
@@ -70,6 +112,11 @@ function PickBanner({ products }: { products: Product[] }) {
               <span className="text-grey-700 truncate text-sm">
                 {[product.brand, product.sizeLabel].filter(Boolean).join(' · ')}
               </span>
+              {formatReviewShort(product.review) && (
+                <span className="text-primary text-sm font-bold">
+                  식후 {formatReviewShort(product.review)}
+                </span>
+              )}
             </div>
             <ProductImage
               src={product.imageUrl}
@@ -103,6 +150,11 @@ function ShopPage() {
   const q = query.trim() ? debounced : ''
   const list = useProductList(toQuery(view, q))
   const [picks, setPicks] = useState<Product[]>([])
+  const [reviewed, setReviewed] = useState<Product[]>([])
+  const [recommended, setRecommended] = useState<Awaited<
+    ReturnType<typeof getRecommendedProducts>
+  > | null>(null)
+  const name = useProfileStore((state) => state.name)
 
   // 검색어도 주소에 남김(상세에서 돌아와도 그대로)
   useEffect(() => {
@@ -122,6 +174,17 @@ function ShopPage() {
     getProducts({ pick: true }, 0, BANNER_SIZE)
       .then(({ items }) => {
         if (!stale) setPicks(items)
+      })
+      .catch(() => {})
+    // 후기 · 추천은 못 받으면 그 줄만 안 보임(배포 전 서버엔 없음)
+    getReviewedProducts()
+      .then((items) => {
+        if (!stale) setReviewed(items)
+      })
+      .catch(() => {})
+    getRecommendedProducts()
+      .then((result) => {
+        if (!stale) setRecommended(result)
       })
       .catch(() => {})
     return () => {
@@ -207,7 +270,63 @@ function ShopPage() {
                 {shortcut.label}
               </button>
             ))}
+            {/* 혈당 후기는 아래 「산모들이 먹고 기록한 간식」으로 */}
+            {reviewed.length > 0 && (
+              <button
+                type="button"
+                className="text-body-3 text-grey-900 flex w-14 flex-col items-center gap-2"
+                onClick={() =>
+                  document.getElementById('shop-reviewed')?.scrollIntoView({ behavior: 'smooth' })
+                }
+              >
+                <span className="bg-grey-50 flex h-7 w-14 items-center justify-center rounded-full">
+                  <img src={iconReview} alt="" width={28} height={28} />
+                </span>
+                혈당 후기
+              </button>
+            )}
           </nav>
+
+          {reviewed.length > 0 && (
+            <section id="shop-reviewed" className="pt-9">
+              <div className="flex flex-col gap-1 px-5 pb-3.5">
+                <h2 className="text-t4 text-grey-900">산모들이 먹고 기록한 간식</h2>
+                <p className="text-t7 text-grey-600">
+                  식후 혈당 기록이 5명 넘게 모인 제품만 보여요
+                </p>
+              </div>
+              <ReviewedRow products={reviewed} />
+            </section>
+          )}
+
+          {recommended && recommended.items.length > 0 && (
+            <section className="px-5 pt-9">
+              <div className="flex items-center gap-1.5 pb-1">
+                <h2 className="text-t4 text-grey-900 min-w-0 flex-1 truncate">
+                  {name ? `${name}님을 위한 저당 추천` : '나를 위한 저당 추천'}
+                </h2>
+                <span className="border-grey-200 text-grey-700 shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium">
+                  기록 기반
+                </span>
+                <span className="border-grey-200 text-grey-700 shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium">
+                  제휴
+                </span>
+              </div>
+              <p className="text-t7 text-grey-600 pb-3.5">
+                {recommended.basis.snackReadings > 0
+                  ? `최근 ${recommended.basis.days}일 간식 식후 혈당 ${recommended.basis.snackReadings}번을 보고 골랐어요`
+                  : '간식 기록이 쌓이면 내 기록에 맞춰 골라 드려요'}
+              </p>
+              <ul className="grid grid-cols-2 gap-x-2.5 gap-y-6">
+                {recommended.items.map(({ product, reason }) => (
+                  <li key={product.id} className="flex flex-col gap-1">
+                    <ProductCard product={product} />
+                    <span className="text-grey-500 text-xs">{REASON_LABEL[reason]}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
 

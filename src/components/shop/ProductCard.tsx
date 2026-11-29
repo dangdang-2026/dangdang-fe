@@ -4,7 +4,7 @@ import iconHeartFilled from '@/assets/icons/shop/heart-filled.svg'
 import iconHeart from '@/assets/icons/shop/heart.svg'
 import type { Product } from '@/api/shop'
 import ProductImage from '@/components/shop/ProductImage'
-import { formatPrice, productPath } from '@/utils/shop'
+import { formatPrice, formatReviewShort, productPath } from '@/utils/shop'
 
 type ProductCardProps = {
   product: Product
@@ -17,12 +17,19 @@ type ProductCardProps = {
 // 상품 2열 카드: 사진 · 브랜드 · 이름 · 가격
 function ProductCard({ product, onToggleLike, onRemove }: ProductCardProps) {
   const to = productPath(product.id)
+  const reviewShort = formatReviewShort(product.review)
   return (
     <div className="flex flex-col">
       <div className="relative">
         <Link to={to} tabIndex={-1} aria-hidden>
           <ProductImage src={product.imageUrl} className="bg-grey-100 aspect-square rounded-2xl" />
         </Link>
+        {/* Figma 저당 추천 카드: 사진 위 「목표 안 18/23명」 */}
+        {reviewShort && (
+          <span className="text-primary absolute top-2.5 left-2.5 rounded-md bg-yellow-50 px-2 py-0.5 text-xs font-bold">
+            {reviewShort}
+          </span>
+        )}
         {onToggleLike && (
           <button
             type="button"
@@ -50,6 +57,11 @@ function ProductCard({ product, onToggleLike, onRemove }: ProductCardProps) {
         <span className="text-body-2 text-grey-900 line-clamp-2">{product.name}</span>
         {product.price !== null && (
           <span className="text-grey-900 text-base font-bold">{formatPrice(product.price)}</span>
+        )}
+        {product.review && !product.review.collecting && product.review.reviewerCount !== null && (
+          <span className="text-primary text-xs font-medium">
+            혈당 후기 {product.review.reviewerCount}
+          </span>
         )}
       </Link>
     </div>
