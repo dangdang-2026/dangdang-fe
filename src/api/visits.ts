@@ -56,6 +56,11 @@ export async function updateVisitAt(visitId: string, visitAt: string | null) {
   return data.data
 }
 
+// 진료 일정 삭제. 그 일정의 질문 · 메모도 같이 지워짐
+export async function deleteVisit(visitId: string) {
+  await apiClient.delete(`/visits/${visitId}`)
+}
+
 // 백엔드 VisitQuestionResponse. sortOrder 작은 순 → 먼저 만든 순
 export type VisitQuestionResponse = {
   questionId: number
