@@ -216,7 +216,7 @@ function SignupPage() {
                     icon: iconAlert,
                     text: '카카오로 가입된 이메일이에요.',
                     tone: 'error',
-                    action: { label: '카카오로 로그인', onClick: loginKakao },
+                    action: { label: '카카오 로그인', onClick: loginKakao },
                   }
                 : null
   const emailInvalid = ['empty', 'format', 'taken', 'kakao'].includes(emailStatus?.kind ?? '')
@@ -252,12 +252,13 @@ function SignupPage() {
                 ? { icon: iconAlert, text: '부를 이름을 입력해 주세요', tone: 'error' }
                 : null
             }
+            footer={!nameEmpty && <p className="text-body-3 text-grey-500">실명이 아니어도 돼요</p>}
           >
             <input
               ref={nameRef}
               id="signup-name"
               autoComplete="nickname"
-              placeholder="예: 지수 (실명이 아니어도 돼요)"
+              placeholder="예: 지수"
               maxLength={NAME_MAX}
               value={name}
               aria-invalid={nameEmpty}

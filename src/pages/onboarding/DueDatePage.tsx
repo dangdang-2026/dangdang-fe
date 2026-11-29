@@ -151,14 +151,15 @@ function DueDatePage() {
           className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
           onClick={() => void finish(dueDate)}
         >
-          이 기준으로 시작하기
+          이 날짜로 시작하기
         </button>
       </div>
 
       {sheetOpen && (
         <ProfileDateSheet
-          title="출산예정일"
-          description="병원에서 알려 준 날짜를 골라 주세요."
+          title="출산 예정일"
+          description="병원에서 들은 날짜를 골라 주세요."
+          submitLabel="이 날로 할게요"
           initialDate={date}
           today={today}
           pick="future"

@@ -146,7 +146,8 @@ function PasswordChangePage() {
             }}
             onConfirmChange={setConfirm}
             submitted={submitted}
-            passwordError={sameAsBefore ? '전에 쓰던 비밀번호와 달라야 해요' : null}
+            passwordError={sameAsBefore ? '이전과 같은 비밀번호는 쓸 수 없어요.' : null}
+            passwordPlaceholder="새로 쓸 비밀번호"
           />
         </div>
 
