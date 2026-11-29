@@ -37,6 +37,7 @@ function toComment(item: CommentResponse): CommunityComment {
     liked: item.reacted,
     parentId: item.parentId ?? undefined,
     hidden: item.visibility === 'HIDDEN',
+    hiddenReason: item.hiddenReason ?? undefined,
     postAuthor: item.isPostAuthor,
     best: item.isBest,
   }

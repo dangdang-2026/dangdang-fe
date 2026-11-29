@@ -137,9 +137,6 @@ function PostDetailPage() {
   // 다른 사람 댓글 더보기 · 안 보기로 할 댓글 글쓴이
   const [commentMore, setCommentMore] = useState<CommunityComment | null>(null)
   const [blockingAuthor, setBlockingAuthor] = useState<Post['author'] | null>(null)
-  const [toastAction, setToastAction] = useState<{ label: string; onClick: () => void } | null>(
-    null,
-  )
   // 걱정되는 글 신고 완료 시트
   const [crisisReported, setCrisisReported] = useState(false)
   const [confirming, setConfirming] = useState<Confirming | null>(null)
@@ -147,12 +144,22 @@ function PostDetailPage() {
   const [composing, setComposing] = useState<Composing | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   // 글쓰기에서 경고를 보고도 올렸으면 검토 중일 수 있다는 안내(Figma U-15b)
-  const postedToast = (useLocation().state as { toast?: string } | null)?.toast
-  const [toast, setToast] = useState<string | null>(postedToast ?? null)
-  const closeToast = useCallback(() => {
-    setToast(null)
-    setToastAction(null)
-  }, [])
+  const location = useLocation()
+  const postedToast = (location.state as { toast?: string } | null)?.toast
+  // 문구와 버튼을 한 상태로. 다른 토스트로 바뀌면 버튼도 같이 사라지게
+  const [toastState, setToastState] = useState<{
+    message: string
+    action?: { label: string; onClick: () => void }
+  } | null>(postedToast ? { message: postedToast } : null)
+  const setToast = useCallback(
+    (message: string | null) => setToastState(message ? { message } : null),
+    [],
+  )
+  const closeToast = useCallback(() => setToastState(null), [])
+  // 한 번 보여 준 안내는 기록에서 지움. 새로고침 · 뒤로가기로 다시 오면 또 뜨지 않게
+  useEffect(() => {
+    if (postedToast) navigate(location.pathname, { replace: true, state: null })
+  }, [postedToast, navigate, location.pathname])
   const closeComposer = useCallback(() => setComposing(null), [])
   const closeDelete = useCallback(() => setDeletingId(null), [])
   const closeRestricted = useCallback(() => setRestrictedOpen(false), [])
@@ -450,7 +457,9 @@ function PostDetailPage() {
                   setToast(
                     code === 'COMMENT_40401' || code === 'POST_40401'
                       ? '지워진 글이나 댓글이에요'
-                      : '댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요',
+                      : composing.editId
+                        ? '댓글을 고치지 못했어요. 잠시 후 다시 시도해 주세요'
+                        : '댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요',
                   )
                 }
               }}
@@ -588,8 +597,9 @@ function PostDetailPage() {
                 const blockable =
                   canBlock(target.author) ||
                   (target.type === 'POST' && isAnonymousAuthor(target.author))
-                setToastAction(
-                  blockable
+                setToastState({
+                  message: '신고했어요. 운영정책에 따라 확인할게요.',
+                  action: blockable
                     ? {
                         label: '이 사람 글 안 보기',
                         onClick: () =>
@@ -597,13 +607,11 @@ function PostDetailPage() {
                             ? setConfirming('block')
                             : setBlockingAuthor(target.author),
                       }
-                    : null,
-                )
-                setToast('신고했어요. 운영정책에 따라 확인할게요.')
+                    : undefined,
+                })
               },
               (error) => {
                 const code = getErrorCode(error)
-                setToastAction(null)
                 setToast(
                   code === 'REPORT_40001'
                     ? target.type === 'POST'
@@ -688,7 +696,9 @@ function PostDetailPage() {
           onClose={() => setBlockingAuthor(null)}
         />
       )}
-      {toast && <Toast message={toast} action={toastAction ?? undefined} onClose={closeToast} />}
+      {toastState && (
+        <Toast message={toastState.message} action={toastState.action} onClose={closeToast} />
+      )}
     </main>
   )
 }

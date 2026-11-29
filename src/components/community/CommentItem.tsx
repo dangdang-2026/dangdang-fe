@@ -4,7 +4,7 @@ import iconHeart from '@/assets/icons/community/heart.svg'
 import AuthorBadge from '@/components/community/AuthorBadge'
 import { MY_AUTHOR_ID } from '@/constants/community'
 import type { CommunityComment } from '@/types/community'
-import { formatAuthorWeek, formatRelativeTime } from '@/utils/community'
+import { formatAuthorWeek, formatRelativeTime, hiddenReasonText } from '@/utils/community'
 
 type CommentItemProps = {
   comment: CommunityComment
@@ -42,8 +42,8 @@ function CommentItem({
         <img src={iconAvatar} alt="" width={36} height={36} className="shrink-0 self-start" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-t7 text-grey-500 leading-snug font-medium">운영 정책</p>
-          <p className="bg-grey-50 text-grey-400 rounded-2xl px-3.5 py-3 text-sm leading-normal">
-            약 이름·용량 이야기가 있어서 가려진 댓글이에요. 약은 병원에 물어봐 주세요.
+          <p className="bg-grey-50 text-grey-400 rounded-2xl px-3.5 py-3 text-sm leading-normal whitespace-pre-line">
+            가려진 댓글이에요. {hiddenReasonText(comment.hiddenReason)}
           </p>
         </div>
       </li>

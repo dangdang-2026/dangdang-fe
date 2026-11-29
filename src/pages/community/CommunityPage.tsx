@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { createCommunityProfile } from '@/api/communityProfile'
@@ -68,8 +68,9 @@ function CommunityPage() {
   // 닉네임이 없으면 처음 들어올 때 바로 정하기
   const [nicknameOpen, setNicknameOpen] = useState(nickname === null)
   const [toast, setToast] = useState<string | null>(null)
-  const closeToast = () => setToast(null)
-  const closeNickname = () => setNicknameOpen(false)
+  // 컴파일러가 setter도 의존성으로 봐서 같이 적음(값은 늘 같아 타이머가 다시 돌지 않음)
+  const closeToast = useCallback(() => setToast(null), [setToast])
+  const closeNickname = useCallback(() => setNicknameOpen(false), [setNicknameOpen])
   // 소식에 연결된 카드 요약. 내려간 카드는 수가 0이라 없는 걸로
   const linkedCard =
     announcement?.card && announcement.card.slideCount > 0 ? announcement.card : null

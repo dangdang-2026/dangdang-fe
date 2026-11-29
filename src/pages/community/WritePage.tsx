@@ -20,6 +20,7 @@ import {
   ANONYMOUS_NICKNAME,
   BOARD_LABEL,
   BOARD_ORDER,
+  MY_AUTHOR_ID,
   POLL_MIN_OPTIONS,
 } from '@/constants/community'
 import { ROUTES, communityPostPath } from '@/constants/routes'
@@ -79,11 +80,19 @@ function WritePage() {
 
   if (!editId) return <WriteForm />
   const current = loaded?.id === editId ? loaded : null
-  if (current?.post) return <WriteForm key={editId} editing={current.post} />
+  // 내 글이 아니거나 가려진 글은 고칠 수 없음(가려진 글은 제목 · 본문이 비어 옴)
+  const post = current?.post ?? null
+  if (post && !post.hidden && post.author.id === MY_AUTHOR_ID) {
+    return <WriteForm key={editId} editing={post} />
+  }
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col items-center justify-center gap-4 bg-white px-5">
       <p className="text-t6 text-grey-700">
-        {current ? '고칠 글을 불러오지 못했어요' : '고칠 글을 불러오는 중이에요'}
+        {post
+          ? '고칠 수 없는 글이에요'
+          : current
+            ? '고칠 글을 불러오지 못했어요'
+            : '고칠 글을 불러오는 중이에요'}
       </p>
       {current && (
         <div className="flex gap-2">
@@ -94,16 +103,19 @@ function WritePage() {
           >
             돌아가기
           </button>
-          <button
-            type="button"
-            className="text-t7 bg-grey-900 rounded-full px-4 py-2 font-medium text-white"
-            onClick={() => {
-              setLoaded(null)
-              setLoadTry((count) => count + 1)
-            }}
-          >
-            다시 불러오기
-          </button>
+          {/* 고칠 수 없는 글이면 다시 불러오기 없이 돌아가기만 */}
+          {!post && (
+            <button
+              type="button"
+              className="text-t7 bg-grey-900 rounded-full px-4 py-2 font-medium text-white"
+              onClick={() => {
+                setLoaded(null)
+                setLoadTry((count) => count + 1)
+              }}
+            >
+              다시 불러오기
+            </button>
+          )}
         </div>
       )}
     </main>
@@ -265,8 +277,13 @@ function WriteForm({ editing }: { editing?: Post }) {
     try {
       if (editing) {
         cachePosts([await updatePost(editing.id, { board: draft.board, title, body })], true)
-        // 글 보기에서 들어왔으니 돌아가면 고친 글이 보임
-        goBack()
+        // 경고를 보고도 고쳤으면 글 보기에서 검토 안내, 아니면 돌아가면 고친 글이 보임
+        if (posted) {
+          navigate(communityPostPath(editing.id), {
+            replace: true,
+            state: { toast: POSTED_DESPITE_TOAST[posted.kind].replace('올렸어요', '고쳤어요') },
+          })
+        } else goBack()
         return
       }
       const post = await createPost({

@@ -211,8 +211,8 @@ export const useCommunityStore = create<CommunityState>()(
     }),
     {
       name: 'dangdang-community',
-      // 1: 연동 전 가짜 글을 지움
-      version: 1,
+      // 1: 연동 전 가짜 글을 지움 · 2: 글을 기기에 안 남기게 바꾸며 예전에 남은 글을 지움
+      version: 2,
       migrate: (persisted) => ({ ...(persisted as CommunityState), posts: [] }),
       // 글은 화면을 열 때마다 서버에서 받아서 기기에 오래 남기지 않음(가려지거나 지운 글이 남지 않게)
       partialize: (state) => ({ ...state, posts: [] }),

@@ -23,8 +23,9 @@ export type CommunityComment = {
   liked?: boolean
   // 답글이면 원 댓글 id. 답글의 답글은 없음
   parentId?: string
-  // 운영정책으로 가려진 댓글
+  // 운영정책으로 가려진 댓글 · 가린 사유(서버 ReportReason)
   hidden?: boolean
+  hiddenReason?: string
   // 글쓴이가 단 댓글(「글쓴이」 라벨)
   postAuthor?: boolean
   // 서버가 고른 베스트 댓글. 서버 값이 없으면 공감 수로 고름
