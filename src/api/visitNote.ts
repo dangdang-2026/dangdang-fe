@@ -38,8 +38,11 @@ type ServerField<T> = {
   status: 'FOUND' | 'CHECK_NEEDED' | null
 } | null
 
+// 지금 기준과 비교할 칸만
+type CurrentCriteria = Pick<Criteria, 'postMealHours' | 'measureSlots' | 'targets'>
+
 // 백엔드 VisitNoteExtract. 메모에 없는 칸은 null
-type ServerExtract = {
+export type ServerExtract = {
   measureSlots: ServerField<string[]>
   fastingTarget: ServerField<number>
   postMealTarget: ServerField<number>
@@ -129,7 +132,7 @@ function toSlots(values: string[], current: MeasureSlotKey[]): Converted | null 
 export async function organizeVisitNote(
   visitId: string,
   noteId: string,
-  current: Pick<Criteria, 'postMealHours' | 'measureSlots' | 'targets'>,
+  current: CurrentCriteria,
   nextVisitAt: string | null,
   now = new Date(),
 ): Promise<NoteExtraction> {
@@ -140,7 +143,16 @@ export async function organizeVisitNote(
   )
   const extract = data.data?.aiExtract
   if (!extract) throw new Error('진료 메모 정리 응답이 비어 있음')
+  return toNoteExtraction(extract, current, nextVisitAt, now)
+}
 
+// 서버 정리 결과 → 결과 화면 항목. 정리 직후와 다시 열 때(메모 조회의 aiExtract) 같이 씀
+export function toNoteExtraction(
+  extract: ServerExtract,
+  current: CurrentCriteria,
+  nextVisitAt: string | null,
+  now = new Date(),
+): NoteExtraction {
   const findings = [
     toFinding('measureSlots', extract.measureSlots, (values) =>
       toSlots(values, current.measureSlots),
