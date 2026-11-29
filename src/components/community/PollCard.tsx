@@ -28,7 +28,7 @@ function PollCard({ options, total: totalVotes, votedId, onVote }: PollCardProps
         <span className="text-t6 text-grey-900 font-bold">투표</span>
         <span aria-hidden className="bg-grey-200 h-3 w-px" />
         <span className="text-t7 text-grey-500">
-          {formatCount(total)}명 {votedId ? '참여 · 내가 고른 것' : '참여 중'}
+          {formatCount(total)}명 {votedId ? '참여' : '참여 중'}
         </span>
       </h3>
       <ul className="flex flex-col gap-2.5">
@@ -51,6 +51,9 @@ function PollCard({ options, total: totalVotes, votedId, onVote }: PollCardProps
               >
                 {option.id === votedId && <img src={iconVoteCheck} alt="" width={16} height={16} />}
                 {option.label}
+                {option.id === votedId && (
+                  <span className="text-caption text-grey-600 font-medium">내 선택</span>
+                )}
               </span>
               <span
                 className={`text-t6 relative ${option.id === votedId ? 'text-grey-900 font-bold' : 'text-grey-600 font-medium'}`}

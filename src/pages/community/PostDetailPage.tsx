@@ -438,6 +438,7 @@ function PostDetailPage() {
               }
               replyTo={composing.replyTo}
               nickname={me.nickname}
+              asAuthor={mine}
               initialBody={composing.initialBody}
               onSubmit={async (body) => {
                 // 서버에 남기면 닫고, 못 남기면 쓰던 댓글을 두고 안내

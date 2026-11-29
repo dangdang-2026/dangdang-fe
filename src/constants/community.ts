@@ -25,6 +25,9 @@ export const BOARD_LABEL: Record<BoardKey, string> = {
   question: '질문',
 }
 
+// 카테고리 줄 · 펼침에 보이는 게시판. 자유 · 질문은 예전 글 주소로만
+export const BOARD_TABS: BoardKey[] = ['diet', 'measure', 'visit', 'mind', 'birth']
+
 // 메인 카테고리 줄 아이콘. 없는 게시판은 탭·펼침에서만 보임
 export const BOARD_ICON: Partial<Record<BoardKey, string>> = {
   diet: iconCatDiet,
