@@ -478,7 +478,7 @@ function ChatPage() {
 
       {consentSheet && (
         <ConsentSheet
-          initialRecords={consent?.agreed ?? true}
+          initialRecords={consent?.agreed ?? false}
           onSubmit={chooseConsent}
           onClose={closeConsent}
         />
