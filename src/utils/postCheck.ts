@@ -33,3 +33,11 @@ export function checkPost(text: string): PostWarning | null {
   }
   return null
 }
+
+// 휴대폰 · 지역 번호. 예: 010-1234-5678, 02 123 4567. 앞뒤가 숫자면 혈당 · 날짜로 보고 넘김
+const PHONE = /(?<![\d-])(01[016789]|0[2-6][1-5]?|070)[-.\s]?\d{3,4}[-.\s]?\d{4}(?![\d-])/
+
+// 글에 든 전화번호. 없으면 null
+export function findPhoneNumber(text: string) {
+  return PHONE.exec(text)?.[0] ?? null
+}

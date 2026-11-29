@@ -156,6 +156,12 @@ function HospitalSheet({
             }`}
       </p>
 
+      {/* 이름은 적었는데 진료과를 안 골랐으면 추가가 꺼진 이유 */}
+      {!!name.trim() && !department && (
+        <p className="text-t7 text-grey-600 text-center">
+          진료과를 고르면 {editing ? '저장' : '추가'}할 수 있어요
+        </p>
+      )}
       <button
         type="button"
         disabled={!name.trim() || !department}
