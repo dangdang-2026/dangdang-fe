@@ -241,7 +241,12 @@ function rememberServerFoods(items: MealItemSummary[]) {
     fetchingFoods.add(code)
     foodQueue = foodQueue
       .then(() => getFood(code))
-      .then(({ food }) => useFoodStore.getState().rememberFood({ ...food, name: item.name }))
+      .then(({ food }) => {
+        // 받는 사이 같은 이름 상품을 골랐으면 덮지 않음(rememberFood는 같은 이름을 바꿔 끼움)
+        const picked = useFoodStore.getState().pickedFoods
+        if (picked.some((known) => known.name === item.name && known.productId)) return
+        useFoodStore.getState().rememberFood({ ...food, name: item.name })
+      })
       .catch(() => {})
       .finally(() => fetchingFoods.delete(code))
   })

@@ -4,7 +4,7 @@ import iconHeartFilled from '@/assets/icons/shop/heart-filled.svg'
 import iconHeart from '@/assets/icons/shop/heart.svg'
 import type { Product } from '@/api/shop'
 import ProductImage from '@/components/shop/ProductImage'
-import { formatPrice, formatReviewShort, productPath } from '@/utils/shop'
+import { formatPrice, formatReviewShort, productPath, productReviewsPath } from '@/utils/shop'
 
 type ProductCardProps = {
   product: Product
@@ -58,12 +58,19 @@ function ProductCard({ product, onToggleLike, onRemove }: ProductCardProps) {
         {product.price !== null && (
           <span className="text-grey-900 text-base font-bold">{formatPrice(product.price)}</span>
         )}
-        {product.review && !product.review.collecting && product.review.reviewerCount !== null && (
-          <span className="text-primary text-xs font-medium">
-            혈당 후기 {product.review.reviewerCount}
-          </span>
-        )}
       </Link>
+      {/* 후기 수는 후기 화면으로(상품 링크와 따로) */}
+      {product.review && !product.review.collecting && product.review.reviewerCount !== null && (
+        <Link
+          to={productReviewsPath(product.id)}
+          state={{
+            product: { name: product.name, brand: product.brand, imageUrl: product.imageUrl },
+          }}
+          className="text-primary mt-1 self-start text-xs font-medium"
+        >
+          혈당 후기 {product.review.reviewerCount}
+        </Link>
+      )}
     </div>
   )
 }

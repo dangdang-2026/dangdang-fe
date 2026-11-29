@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import MorePostsButton from '@/components/community/MorePostsButton'
@@ -63,6 +63,8 @@ function ProductReviewsPage() {
   const [list, setList] = useState<ListState | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
   const key = `${id}|${filter}|${reloadCount}`
+  // 첫 장을 받을 때마다 올림. 그 전에 보낸 더 보기 응답은 버림(필터를 바꿨다 돌아와도 섞이지 않게)
+  const generation = useRef(0)
 
   useEffect(() => {
     if (passed) return
@@ -85,6 +87,7 @@ function ProductReviewsPage() {
 
   useEffect(() => {
     let stale = false
+    generation.current += 1
     getProductReviews(id, filter)
       .then((page) => {
         if (stale) return
@@ -135,11 +138,12 @@ function ProductReviewsPage() {
   const loadMore = () => {
     if (!current?.nextCursor || current.loadingMore) return
     const cursor = current.nextCursor
+    const sent = generation.current
     setList({ ...current, loadingMore: true, moreFailed: false })
     getProductReviews(id, filter, cursor)
       .then((page) =>
         setList((prev) =>
-          prev?.key === key
+          prev?.key === key && sent === generation.current
             ? {
                 ...prev,
                 items: [
@@ -154,7 +158,9 @@ function ProductReviewsPage() {
       )
       .catch(() =>
         setList((prev) =>
-          prev?.key === key ? { ...prev, loadingMore: false, moreFailed: true } : prev,
+          prev?.key === key && sent === generation.current
+            ? { ...prev, loadingMore: false, moreFailed: true }
+            : prev,
         ),
       )
   }
