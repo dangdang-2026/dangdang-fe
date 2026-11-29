@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router'
 import { hasServerPush } from '@/api/push'
 import { ROUTES } from '@/constants/routes'
 import { useCriteria } from '@/hooks/useCriteria'
-import { canShowAlertBanner } from '@/hooks/useNotificationStream'
+import { canShowAlertBanner, isAppInView } from '@/hooks/useNotificationStream'
+import { showAlertBanner } from '@/stores/useAlertBannerStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useGlucoseStore } from '@/stores/useGlucoseStore'
 import { useNotificationStore } from '@/stores/useNotificationStore'
@@ -43,7 +44,18 @@ export function snoozeOnDevice(mealId: string) {
   return true
 }
 
-// Figma E-05 측정 알림 · E-05b 첫 알림(식사 시작 시각 줄) · E-05c 다시 알림. 가리기면 수치·끼니 없이
+// Figma E-05b 첫 알림(식사 시작 시각 줄) · E-05c 다시 알림 문구
+function getMeasureText(meal: Meal, hours: number | null, again: boolean, dueAt: Date) {
+  const slot = getSlotLabel('post-meal', meal.type, hours)
+  return again
+    ? { title: '아직 혈당을 안 쟀다면 지금 재 주세요', body: `${slot} · ${formatTime(dueAt)} 측정` }
+    : {
+        title: `${slot}, 잴 시간이에요`,
+        body: `${formatTime(new Date(meal.startedAt))}에 식사를 시작했어요`,
+      }
+}
+
+// Figma E-05 측정 알림. 가리기면 수치·끼니 없이
 async function showMeasureNotification(
   meal: Meal,
   hours: number | null,
@@ -51,14 +63,8 @@ async function showMeasureNotification(
   again: boolean,
   dueAt: Date,
 ) {
-  const slot = getSlotLabel('post-meal', meal.type, hours)
-  const body = hide
-    ? '확인할 일이 있어요'
-    : again
-      ? `아직 혈당을 안 쟀다면 지금 재 주세요
-${slot} · ${formatTime(dueAt)} 측정`
-      : `${slot}, 잴 시간이에요
-${formatTime(new Date(meal.startedAt))}에 식사를 시작했어요`
+  const text = getMeasureText(meal, hours, again, dueAt)
+  const body = hide ? '확인할 일이 있어요' : `${text.title}\n${text.body}`
   const options: NotificationOptions & { actions?: { action: string; title: string }[] } = {
     body,
     tag: `measure-${meal.id}`,
@@ -117,19 +123,28 @@ export function useMeasureReminder() {
             new Date(),
             measureSlots,
           )
-          if (fired.has(key) || still?.meal.id !== meal.id || !canNotify()) return
+          if (fired.has(key) || still?.meal.id !== meal.id) return
           // 서버에 있는 식사이고 실시간 알림이 붙어 있고 화면을 보고 있으면 서버 알림이 배너로 뜨니 기기 알림은 안 띄움
           // 기기 10분 뒤 다시는 서버에 못 맡긴 것이라 그대로 띄움
           const deviceSnooze = key.includes(':snooze:')
           if (!deviceSnooze && !still.meal.pending && canShowAlertBanner()) return
+          // 앱을 보고 있으면 시스템 알림 대신 앱 안 배너(알림 권한 없어도 보임)
+          const inView = isAppInView()
+          if (!inView && !canNotify()) return
           fired.add(key)
-          void showMeasureNotification(
-            meal,
-            postMealHours,
-            hideOnLockScreen,
-            !key.endsWith(':first'),
-            dueAt,
-          )
+          const again = !key.endsWith(':first')
+          if (inView) {
+            showAlertBanner({
+              id: `local-${key}`,
+              type: 'measure',
+              ...getMeasureText(meal, postMealHours, again, dueAt),
+              sentAt: new Date().toISOString(),
+              readAt: null,
+              local: true,
+            })
+            return
+          }
+          void showMeasureNotification(meal, postMealHours, hideOnLockScreen, again, dueAt)
         },
         Math.max(delay, 0),
       )
