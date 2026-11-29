@@ -29,7 +29,7 @@ function OfflineHero({ meal, dueAt, onRetry }: OfflineHeroProps) {
         onClick={onRetry}
       >
         <img src={iconRefresh} alt="" width={20} height={20} />
-        다시 연결하기
+        다시 시도
       </button>
     </section>
   )

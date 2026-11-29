@@ -14,10 +14,10 @@ function BirthEntryCard({ onOpen }: BirthEntryCardProps) {
     >
       <span className="flex flex-1 flex-col gap-0.5 leading-snug">
         <span className="text-grey-900 text-t6 leading-snug font-bold">
-          입원하거나 출산하셨나요?
+          입원·출산 같은 일이 있었나요?
         </span>
         <span className="text-grey-700 text-t7 leading-snug">
-          누르면 측정 알림을 바로 멈출 수 있어요
+          지금 상황을 고르면 측정 알림을 바로 멈춰요
         </span>
       </span>
       <img src={iconChevronRight} alt="" width={18} height={18} />

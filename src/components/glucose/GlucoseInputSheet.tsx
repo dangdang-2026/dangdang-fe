@@ -301,7 +301,6 @@ function GlucoseInputSheet({
                 comparison={comparison}
                 target={goal}
                 low={isLow}
-                hasMemo={!!contactMemo}
                 onSetTarget={() => {
                   onClose()
                   navigate(ROUTES.MY_CRITERIA)
@@ -362,7 +361,11 @@ function GlucoseInputSheet({
         className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
         onClick={() => void handleSave()}
       >
-        {meterMode && meterLimit ? `${meterLimit}로 저장` : '저장'}
+        {meterMode && meterLimit
+          ? `${meterLimit}로 저장`
+          : !meterMode && isInvalid
+            ? '숫자 다시 확인'
+            : '저장'}
       </button>
 
       {/* 혈당 시트 안에서 열어도 화면 기준으로 뜨게 body로 */}

@@ -73,7 +73,8 @@ function TodayRecordSection({
     blank: true,
   }))
   const timeline = [...toTimeline(meals, records, insulins, postMealHours, foods), ...blanks].sort(
-    (a, b) => a.at.getTime() - b.at.getTime(),
+    // 최근 기록이 위로
+    (a, b) => b.at.getTime() - a.at.getTime(),
   )
 
   return (

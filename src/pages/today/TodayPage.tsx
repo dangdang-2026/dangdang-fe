@@ -31,7 +31,7 @@ import VisitCard from '@/components/today/VisitCard'
 import WaitingMeasureCard from '@/components/today/WaitingMeasureCard'
 import MealWriteFlow from '@/components/meal/MealWriteFlow'
 import PostpartumToday from '@/components/postpartum/PostpartumToday'
-import { GLUCOSE_LOW, JUST_SAVED_MS } from '@/constants/glucose'
+import { GLUCOSE_LOW, JUST_SAVED_MS, MEAL_LABEL } from '@/constants/glucose'
 import { MEMO_SAVE_FAILED } from '@/constants/criteria'
 import { ROUTES } from '@/constants/routes'
 import { useFoods } from '@/hooks/useFoods'
@@ -264,12 +264,13 @@ function TodayPage() {
     const saved = await saving
     // 병원 기준에 없는 끼니는 식후 알림 없음
     const hours = measuresAfter(mealType, criteria.measureSlots) ? criteria.postMealHours : null
+    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
     setToast(
       !saved
-        ? '식사 시작을 적었어요 · 연결이 안 돼 알림 예약은 못 했어요'
+        ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
         : hours && !notificationsOff
-          ? `식사 시작을 적었어요 · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
-          : '식사 시작을 적었어요',
+          ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
+          : started,
     )
   }
 
@@ -459,7 +460,12 @@ function TodayPage() {
         pregnancyLabel={formatPregnancyAge(dueDate, now)}
         visitLabel={formatVisitDay(nextVisitAt, now)}
         greeting={firstDay ? '반가워요' : '안녕하세요'}
-        title={hospitalized ? undefined : HEADER_TITLE[heroState.kind]}
+        // 식사 중 오프라인이면 배너가 대신 알려서 인사만
+        title={
+          hospitalized || (!online && heroState.kind === 'eating')
+            ? undefined
+            : HEADER_TITLE[heroState.kind]
+        }
         unread={hasUnread}
         onBell={() => navigate(ROUTES.INBOX)}
         onCalendar={firstDay ? undefined : () => navigate(ROUTES.RECORDS)}
