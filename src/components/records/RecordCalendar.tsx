@@ -75,7 +75,7 @@ function RecordCalendar({ today, initialMonth, onSelect, onCollapse }: RecordCal
   // 이 달에 기록을 시작했으면 시작일 안내
   const startsThisMonth = isSameDay(startOfMonth(start), month)
   const note = startsThisMonth
-    ? `${start.getMonth() + 1}월 ${start.getDate()}일부터 기록했어요.${isCurrentMonth ? '' : ' 그 전 날짜는 기록이 없어요.'}`
+    ? `${start.getMonth() + 1}월 ${start.getDate()}일부터 기록했어요.\n그 전 날짜는 기록이 없어요.`
     : '날짜를 누르면 그날 기록을 볼 수 있어요.'
 
   return (
@@ -177,7 +177,7 @@ function RecordCalendar({ today, initialMonth, onSelect, onCollapse }: RecordCal
         <CalendarToggle expanded onClick={onCollapse} />
       </section>
 
-      <p className="text-t7 text-grey-600 mt-4">{note}</p>
+      <p className="text-t7 text-grey-600 mt-4 whitespace-pre-line">{note}</p>
     </>
   )
 }

@@ -59,6 +59,9 @@ function CheckGuidePage() {
         대한당뇨병학회는 출산 뒤에도 내분비내과의 장기 진료가 필요하다고 안내해요. 다니는 병원에
         다음 검사 시기를 꼭 물어보세요.
       </p>
+      <p className="text-grey-500 mt-3 text-xs leading-normal">
+        2026년 11월 확인 · 지침이 바뀌면 고쳐 둘게요
+      </p>
     </main>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getLatestInsulin, type InsulinInput } from '@/api/insulin'
 import iconCheck from '@/assets/icons/insulin/check.svg'
 import iconClock from '@/assets/icons/insulin/clock.svg'
@@ -6,7 +7,9 @@ import iconMinus from '@/assets/icons/insulin/minus.svg'
 import iconPlus from '@/assets/icons/insulin/plus.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
+import ProfileDateSheet from '@/components/my/ProfileDateSheet'
 import type { InsulinRecord, MealType } from '@/types/glucose'
+import { formatMonthDay, formatTime, startOfDay } from '@/utils/date'
 import {
   INSULIN_KIND_LABEL,
   INSULIN_MEAL_LABEL,
@@ -14,6 +17,8 @@ import {
   formatTakenAt,
   guessMealType,
 } from '@/utils/insulin'
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // 서버가 받는 최대 단위(999.9)보다 작게, 화면에선 100까지
 const UNITS_MAX = 100
@@ -57,8 +62,9 @@ function toUnitsText(value: string) {
 // Figma E-02 인슐린 기록. 단위는 빈칸에서 시작해 처방받은 대로 직접 적음, 권하지 않음
 function InsulinSheet({ record, onSave, onDelete, onClose }: InsulinSheetProps) {
   const [timeSheet, setTimeSheet] = useState(false)
+  const [dateSheet, setDateSheet] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [baseDay] = useState(() => (record ? new Date(record.takenAt) : new Date()))
+  const [baseDay, setBaseDay] = useState(() => (record ? new Date(record.takenAt) : new Date()))
   const [takenAt, setTakenAt] = useState(baseDay)
   const [kind, setKind] = useState<InsulinKindChoice>(
     record?.kind === 'bedtime' ? 'bedtime' : 'meal',
@@ -226,10 +232,30 @@ function InsulinSheet({ record, onSave, onDelete, onClose }: InsulinSheetProps) 
         </p>
       )}
 
+      {/* 고칠 땐 날짜도 바꿀 수 있게 */}
+      {record && (
+        <>
+          <h3 className="text-grey-700 -mb-1 text-sm leading-normal font-bold">날짜</h3>
+          <div className="bg-grey-50 flex items-center gap-2.5 rounded-2xl px-4 py-3.5">
+            <span className="text-body-2 text-grey-800 flex-1">
+              {formatMonthDay(takenAt)} ({WEEKDAYS[takenAt.getDay()]})
+            </span>
+            <button
+              type="button"
+              className="text-grey-800 text-sm leading-normal font-bold"
+              onClick={() => setDateSheet(true)}
+            >
+              바꾸기
+            </button>
+          </div>
+        </>
+      )}
       <h3 className="text-grey-700 -mb-1 text-sm leading-normal font-bold">시각</h3>
       <div className="bg-grey-50 flex items-center gap-2.5 rounded-2xl px-4 py-3.5">
         <img src={iconClock} alt="" width={18} height={18} />
-        <span className="text-body-2 text-grey-800 flex-1">{formatTakenAt(takenAt, now)}</span>
+        <span className="text-body-2 text-grey-800 flex-1">
+          {record ? formatTime(takenAt) : formatTakenAt(takenAt, now)}
+        </span>
         <button
           type="button"
           className="text-grey-800 text-sm leading-normal font-bold"
@@ -254,6 +280,28 @@ function InsulinSheet({ record, onSave, onDelete, onClose }: InsulinSheetProps) 
           onClose={() => setTimeSheet(false)}
         />
       )}
+      {dateSheet &&
+        createPortal(
+          <ProfileDateSheet
+            title="맞은 날짜"
+            description="언제 맞은 인슐린인지 골라 주세요."
+            initialDate={takenAt}
+            today={startOfDay(now)}
+            pick="past"
+            onSave={(date) => {
+              // 같은 시각으로 날짜만 옮김. 지금보다 뒤가 되면 안 옮기고 알림
+              const next = withTime(date, formatTime(takenAt), new Date(), false)
+              setFutureTime(!next)
+              if (next) {
+                setBaseDay(next)
+                setTakenAt(next)
+              }
+              setDateSheet(false)
+            }}
+            onClose={() => setDateSheet(false)}
+          />,
+          document.body,
+        )}
       {futureTime && (
         <p className="-mt-2 text-sm leading-normal text-red-700">
           지금보다 뒤 시각은 고를 수 없어요

@@ -79,6 +79,8 @@ type TimeWheelSheetProps = {
   minuteStep?: number
   // 휠 아래 안내 한 줄. 예: 고를 수 있는 시각 범위
   hint?: string
+  // 완료 아래 취소 버튼
+  cancelable?: boolean
   onDone: (value: string) => void
   onClose: () => void
 }
@@ -89,6 +91,7 @@ function TimeWheelSheet({
   value,
   minuteStep = 1,
   hint,
+  cancelable = false,
   onDone,
   onClose,
 }: TimeWheelSheetProps) {
@@ -132,6 +135,15 @@ function TimeWheelSheet({
       >
         완료
       </button>
+      {cancelable && (
+        <button
+          type="button"
+          className="text-body-2 text-grey-700 -mt-1.5 h-11 font-medium"
+          onClick={onClose}
+        >
+          취소
+        </button>
+      )}
     </BottomSheet>,
     document.body,
   )

@@ -220,7 +220,7 @@ function CheckSchedulePage() {
               </ChoiceChip>
             ))}
             <ChoiceChip selected={remind.length === 0} onClick={() => setRemind([])}>
-              안 받을래요
+              알림 안 받을래요
             </ChoiceChip>
           </div>
         </Section>

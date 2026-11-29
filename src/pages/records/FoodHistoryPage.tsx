@@ -38,6 +38,7 @@ function HistoryRow({ entry, portion, lateMinutes }: HistoryRowProps) {
     portion,
     postMealHours && `식후 ${formatDuration(postMealHours)}`,
     lateMinutes > 0 && `${lateMinutes}분 늦게 측정`,
+    !record && '측정 안 함',
   ].filter(Boolean)
 
   return (
@@ -55,11 +56,7 @@ function HistoryRow({ entry, portion, lateMinutes }: HistoryRowProps) {
           <span className="text-t4 text-grey-900 leading-snug">{formatGlucose(record)}</span>
           <span className="text-grey-600 text-xs leading-snug font-medium">mg/dL</span>
         </span>
-      ) : (
-        <span aria-label="식후 수치 없음" className="text-t4 text-grey-400 shrink-0 leading-snug">
-          —
-        </span>
-      )}
+      ) : null}
     </li>
   )
 }
