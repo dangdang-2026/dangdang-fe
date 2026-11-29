@@ -12,6 +12,7 @@ type ConsentType =
   | 'AI_CHAT_RECORDS'
   | 'OVERSEAS_TRANSFER'
   | 'COMMUNITY_AI_CHECK'
+  | 'PRODUCT_REVIEW'
 
 const CONSENT_TYPE: Record<AgreementKey, ConsentType> = {
   age: 'AGE_14',
@@ -64,6 +65,15 @@ export async function saveCommunityAiCheck() {
 // 커뮤니티 AI 확인을 했는지(예전 문서 버전이면 서버가 false로 줌)
 export async function hasCommunityAiCheck() {
   return (await getConsents()).some((item) => item.type === 'COMMUNITY_AI_CHECK' && item.granted)
+}
+
+// 상점 혈당 후기 보태기(PRODUCT_REVIEW). 켜면 상품을 고른 식사의 식후 혈당이 그 상품 후기에 이름 없이 모임. 처음엔 꺼짐
+export async function hasProductReviewConsent() {
+  return (await getConsents()).some((item) => item.type === 'PRODUCT_REVIEW' && item.granted)
+}
+
+export async function saveProductReviewConsent(granted: boolean) {
+  await apiClient.post('/me/consents', { items: [{ type: 'PRODUCT_REVIEW', granted }] })
 }
 
 // 당당이 동의. 기록 보고 답하기(AI_CHAT_RECORDS, 선택)와 해외로 보내기(OVERSEAS_TRANSFER, 당당이 · 메모 정리에 필수)를 따로. 넘긴 것만 저장

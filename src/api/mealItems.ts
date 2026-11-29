@@ -24,6 +24,8 @@ export type MealItemSummary = {
   itemId: number
   // 직접 적은 음식이면 null
   foodCode: string | null
+  // 상점 상품을 골랐으면 상품 번호. 배포 전 서버엔 없음
+  productId?: number | null
   name: string
   servings: number
   weightG: number | null
@@ -43,6 +45,8 @@ type MealItemResponse = MealItemSummary & { mealUpdatedAt: string }
 
 type MealItemCreate =
   | { foodCode: string; servings: number; weightG?: number }
+  // 상점 상품: 영양값은 서버가 상품 1개 값 × 개수로, 무게는 못 보냄
+  | { productId: number; servings: number }
   | { name: string; servings: number; weightG?: number; nutrition?: MealNutrition }
 
 // 식사에 음식 추가. foodCode · name 중 하나만, 직접 적은 음식만 nutrition
@@ -234,30 +238,36 @@ export async function applyMealItems(meal: Meal, known: Food[]) {
   for (const name of meal.foods ?? []) {
     const food = findFood(name, known)
     const code = food?.code
+    const productId = food?.productId ? Number(food.productId) : undefined
     const servings = getServings(meal, name, known)
     const edit = edits[name]
     // 영양값을 직접 고친 음식은 영양값 저장이 무게를 맡음
     const sendsGrams = name === gramStapleName && !edit
     const index = remaining.findIndex(
-      (item) => item.name === name && (code === undefined || item.foodCode === code),
+      (item) =>
+        item.name === name &&
+        (code === undefined || item.foodCode === code) &&
+        (productId === undefined || item.productId === productId),
     )
     let item: MealItemSummary
     if (index < 0) {
       const added = await addMealItem(
         meal.id,
-        code
-          ? { foodCode: code, servings, weightG: sendsGrams ? meal.stapleGrams : undefined }
-          : {
-              name,
-              servings,
-              weightG: edit?.grams ?? (sendsGrams ? meal.stapleGrams : undefined),
-              nutrition: edit ? toNutrition(edit) : myFoodNutrition(food, servings),
-            },
+        productId
+          ? { productId, servings }
+          : code
+            ? { foodCode: code, servings, weightG: sendsGrams ? meal.stapleGrams : undefined }
+            : {
+                name,
+                servings,
+                weightG: edit?.grams ?? (sendsGrams ? meal.stapleGrams : undefined),
+                nutrition: edit ? toNutrition(edit) : myFoodNutrition(food, servings),
+              },
       )
       updatedAt = added.mealUpdatedAt
       item = added
       // 직접 적은 음식은 추가할 때 영양값까지 넣음
-      if (!code) continue
+      if (!code && !productId) continue
     } else {
       item = remaining.splice(index, 1)[0]
       const changes: { servings?: number; weightG?: number | null } = {}
