@@ -98,7 +98,10 @@ const BIRTH_ENTRY_WEEKS = 37
 const WAITING_KINDS: HeroState['kind'][] = ['eating', 'measure-time', 'overdue']
 
 // 10분 뒤 다시를 맡겼을 때
-const SNOOZED_TOAST = '10분 뒤에 한 번 더 알려 드릴게요'
+const SNOOZE_MS = 10 * 60 * 1000
+// 10분 뒤 실제 시각으로 안내(예: 13:20에 한 번 더 알려 드릴게요)
+const snoozedToast = () =>
+  `${formatTime(new Date(Date.now() + SNOOZE_MS))}에 한 번 더 알려 드릴게요`
 
 function TodayPage() {
   const meals = useGlucoseStore((state) => state.meals)
@@ -186,7 +189,6 @@ function TodayPage() {
   const measurePaused = useProfileStore((state) => state.paused)
   const hospitalized = inHospital || measurePaused
   const deliveryDate = useProfileStore((state) => state.deliveryDate)
-  const insulinMode = useProfileStore((state) => state.careMode === 'insulin')
   const contactMemo = useProfileStore((state) => state.contactMemo)
 
   const { pushReady, markPushReady } = useTodaySync()
@@ -348,16 +350,24 @@ function TodayPage() {
     if (fromMeasureAlert) navigate(ROUTES.TODAY, { replace: true })
   }, [fromMeasureAlert, navigate])
   // 10분 뒤 다시. 서버 알림으로 열었으면 서버가, 아니면 이 기기가 다시 알림
-  const snoozeMeasure = (mealId?: string) => {
+  // 예약이 실제로 잡힌 뒤에만 성공 문구를 띄움
+  const snoozeMeasure = async (mealId?: string) => {
     if (reminderId) {
-      snoozeReminder(reminderId).catch(() => {
-        if (mealId) snoozeOnDevice(mealId)
-      })
-      setToast(SNOOZED_TOAST)
+      try {
+        await snoozeReminder(reminderId)
+      } catch {
+        // 서버가 못 잡으면 이 기기로라도
+        const scheduled = !!mealId && snoozeOnDevice(mealId)
+        setToast(
+          scheduled ? snoozedToast() : '지금은 다시 알림을 잡지 못했어요. 잠시 후 다시 해 주세요',
+        )
+        return
+      }
+      setToast(snoozedToast())
       return
     }
     const scheduled = !!mealId && snoozeOnDevice(mealId)
-    setToast(scheduled ? SNOOZED_TOAST : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
+    setToast(scheduled ? snoozedToast() : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
   }
   const closeMealSheet = useCallback(() => setWritingMeal(null), [])
   const closeToast = useCallback(() => setToast(null), [])
@@ -568,12 +578,11 @@ function TodayPage() {
       {/* 식사 중 · 측정 기다림 · 첫날에도 식전 인슐린 · 혈당을 적을 수 있게 늘 보임 */}
       <div className="mt-5">
         <QuickActions
-          insulinMode={insulinMode}
           onInputGlucose={openGlucoseSheet}
-          onOpenRecords={() => navigate(ROUTES.RECORDS)}
-          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          onStartMeal={handleStartMeal}
           onInsulin={() => setInsulinSheet(true)}
           onContactMemo={() => setMemoSheet(true)}
+          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
         />
       </div>
       {!(waitingMeasure && 'dueAt' in heroState) && (
@@ -610,7 +619,7 @@ function TodayPage() {
           onSnooze={
             reminderId || (sheetTarget.mealId && criteria.postMealHours)
               ? () => {
-                  snoozeMeasure(sheetTarget.mealId)
+                  void snoozeMeasure(sheetTarget.mealId)
                   closeGlucoseSheet()
                 }
               : undefined

@@ -105,6 +105,13 @@ function GlucoseInputSheet({
     !backfillAt &&
     !!target.dueAt &&
     openedAt.getTime() - new Date(target.dueAt).getTime() > ON_TIME_MS
+  // 제시간에 재도 잰 시각을 고칠 수 있게. 늦게 잼이면 피커가 저절로 뜸
+  const [editingTime, setEditingTime] = useState(false)
+  // 고치기로 피커를 열면 첫 시각 칩으로 포커스 옮김
+  const pickerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (editingTime) pickerRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus()
+  }, [editingTime])
   const [digits, setDigits] = useState('')
   // 혈당계에 HI · LO가 떠서 숫자 대신 글자로 적는 중. 고른 글자
   const [meterMode, setMeterMode] = useState(false)
@@ -225,11 +232,23 @@ function GlucoseInputSheet({
               ? '언제 잰 혈당인가요?'
               : getSlotLabel(target.slot, target.mealType, criteria.postMealHours)}
           </h2>
-          <p className="text-grey-800 flex items-center gap-1 rounded-full bg-yellow-50 px-2.5 py-1 text-xs leading-normal font-bold">
-            <img src={iconClock} alt="" width={12} height={12} />
-            {backfillAt && `${formatMonthDay(backfillAt)} · `}
-            {getMeasuredLabel(measuredAt, target.dueAt)}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-grey-800 flex items-center gap-1 rounded-full bg-yellow-50 px-2.5 py-1 text-xs leading-normal font-bold">
+              <img src={iconClock} alt="" width={12} height={12} />
+              {backfillAt && `${formatMonthDay(backfillAt)} · `}
+              {getMeasuredLabel(measuredAt, target.dueAt)}
+            </p>
+            {/* 제시간에 재도 잰 시각 고치기. 식사 시작 하한이 있는 식후만(공복·짐작은 빼고) */}
+            {!backfillAt && !late && !editingTime && !!target.dueAt && (
+              <button
+                type="button"
+                className="text-grey-500 text-xs leading-normal font-medium underline"
+                onClick={() => setEditingTime(true)}
+              >
+                고치기
+              </button>
+            )}
+          </div>
         </div>
         {/* 지난 날 채우기엔 없음 */}
         {onSnooze && !backfillAt && (
@@ -321,7 +340,7 @@ function GlucoseInputSheet({
         <>
           <div className="flex flex-col items-center gap-1.5 py-3.5">
             <p className="flex items-baseline gap-1.5" aria-live="polite">
-              <span className={`text-display ${numberColor}`}>{digits || '0'}</span>
+              <span className={`text-display ${numberColor}`}>{digits || '—'}</span>
               <span className="text-grey-400 text-base leading-normal font-medium">mg/dL</span>
             </p>
             {showResult && (
@@ -360,13 +379,15 @@ function GlucoseInputSheet({
         </>
       )}
 
-      {late && (
-        <MeasuredTimePicker
-          now={openedAt}
-          earliest={getMealStart(target.dueAt, criteria.postMealHours)}
-          value={measuredAt}
-          onChange={setMeasuredAt}
-        />
+      {(late || editingTime) && (
+        <div ref={pickerRef}>
+          <MeasuredTimePicker
+            now={openedAt}
+            earliest={getMealStart(target.dueAt, criteria.postMealHours)}
+            value={measuredAt}
+            onChange={setMeasuredAt}
+          />
+        </div>
       )}
 
       {showResult && (comparison === 'high' || (isLow && goal !== null)) && (

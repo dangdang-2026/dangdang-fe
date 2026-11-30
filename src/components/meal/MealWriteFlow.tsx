@@ -283,8 +283,14 @@ function MealWriteFlow({ meal, onClose, onSaved }: MealWriteFlowProps) {
           onSearch={() => openSearch({ mode: 'single' })}
           nutritionEdits={nutritionEdits}
           onNutritionEditsChange={setNutritionEdits}
-          onSave={(savedPortion) =>
-            saveWithPhotoInfo(selected, savedPortion, { aiCandidates: candidates }, nutritionEdits)
+          onSave={(savedPortion, grams) =>
+            saveWithPhotoInfo(
+              selected,
+              savedPortion,
+              { aiCandidates: candidates },
+              nutritionEdits,
+              grams,
+            )
           }
           onClose={onClose}
         />
@@ -355,6 +361,7 @@ function MealWriteFlow({ meal, onClose, onSaved }: MealWriteFlowProps) {
           photoFailed={step === 'failed'}
           photoAnalysis={analysis && photoUrl ? { ...analysis, photoUrl } : undefined}
           onClose={onClose}
+          onRetake={step === 'failed' ? () => setStep('camera') : undefined}
           onSaved={(names, savedPortion, edits, stapleGrams) =>
             analysis?.status === 'found'
               ? saveWithPhotoInfo(
