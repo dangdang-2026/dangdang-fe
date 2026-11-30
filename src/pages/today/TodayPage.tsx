@@ -389,14 +389,17 @@ function TodayPage() {
       return
     }
     try {
-      await editMealStart(meal.id, startedAt)
+      await editMealStart(meal.id, startedAt, meal.updatedAt)
       setToast(`식사 시작을 ${time}로 고쳤어요`)
     } catch (error) {
-      // 식후 혈당을 잰 시각보다 늦게 고치면 서버가 거절(MEAL_40008)
+      // 식후 혈당을 잰 시각보다 늦게 고치면 서버가 거절(MEAL_40008), 다른 곳에서 먼저 고쳤으면 MEAL_40901
+      const code = getErrorCode(error)
       setToast(
-        getErrorCode(error) === 'MEAL_40008'
+        code === 'MEAL_40008'
           ? '식후 혈당을 잰 시각보다 늦게는 고칠 수 없어요'
-          : '시작 시각을 고치지 못했어요. 잠시 후 다시 시도해 주세요',
+          : code === 'MEAL_40901'
+            ? '다른 곳에서 먼저 고쳤어요. 새로 불러온 기록을 확인해 주세요'
+            : '시작 시각을 고치지 못했어요. 잠시 후 다시 시도해 주세요',
       )
     }
   }

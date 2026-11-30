@@ -130,11 +130,12 @@ function ChatPage() {
   // 서버에 묻고 답을 붙임. 서버에 안 남는 실패(403 · 429 · 연결)는 기기에만 안내
   // userId는 방금 보낸 말풍선. 없으면 이미 화면에 있는 질문을 다시 묻는 것
   // 묻기 시작했으면 true. 이미 기다리는 중이면 false(요청이 겹치지 않게)
-  const reply = (question: string, userId?: string) => {
+  // requestId: 질문 번호. 새 질문은 새 번호, 다시 묻기는 같은 번호로 보내 AI를 두 번 부르지 않게
+  const reply = (question: string, userId?: string, requestId: string = crypto.randomUUID()) => {
     if (!startAsking('답을 찾고 있어요')) return false
     // 같은 질문의 예전 답을 이번 답으로 착각하지 않게 묻기 전 마지막 서버 답 번호
     const botNoBefore = lastServerBotNo(useChatStore.getState().messages)
-    askChat(question)
+    askChat(question, requestId)
       .then((result) => {
         // 새로 보낸 말풍선은 서버 번호로 바꿈. 다시 묻기 · 동의 뒤 묻기는 앞 말풍선이 이미 있어 답만
         if (userId) {
@@ -162,8 +163,16 @@ function ChatPage() {
           })
         } else if (code === 'AI_42901') {
           addMessage({ id: newId(), from: 'bot', kind: 'limit' })
+        } else if (code === 'CHAT_40901') {
+          // 앞 질문 답을 아직 만드는 중. 잠시 뒤 대화를 다시 받아 답이 있으면 붙임
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+          if (await recoverAnswer(question, botNoBefore)) {
+            if (userId) removeMessage(userId)
+            return
+          }
+          addMessage({ id: newId(), from: 'bot', kind: 'fail', question, requestId })
         } else {
-          addMessage({ id: newId(), from: 'bot', kind: 'fail', question })
+          addMessage({ id: newId(), from: 'bot', kind: 'fail', question, requestId })
         }
       })
       .finally(() => {
@@ -395,8 +404,10 @@ function ChatPage() {
                   icon={iconRetry}
                   disabled={!!thinking}
                   onClick={() => {
-                    // 실제로 다시 묻기 시작했을 때만 실패 말풍선을 지움
-                    if (reply(message.question)) removeMessage(message.id)
+                    // 실제로 다시 묻기 시작했을 때만 실패 말풍선을 지움. 같은 번호로 보내 AI 두 번 호출 막음
+                    if (reply(message.question, undefined, message.requestId)) {
+                      removeMessage(message.id)
+                    }
                   }}
                 >
                   다시 물어보기

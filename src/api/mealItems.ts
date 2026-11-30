@@ -60,14 +60,16 @@ async function addMealItem(mealId: string, body: MealItemCreate) {
 }
 
 // 먹은 양 바꾸기. 보낸 칸만 바뀌고, weightG를 null로 보내면 무게를 지우고 인분으로 계산
+// expectedUpdatedAt: 직전 식사 updatedAt. 그사이 다른 곳에서 고쳤으면 409 MEAL_40906
 async function updateMealItem(
   mealId: string,
   itemId: number,
   changes: { servings?: number; weightG?: number | null },
+  expectedUpdatedAt: string,
 ) {
   const { data } = await apiClient.patch<BaseResponse<MealItemResponse>>(
     `/meals/${mealId}/items/${itemId}`,
-    changes,
+    { ...changes, expectedUpdatedAt },
   )
   if (!data.data) throw new Error('식사 항목 수정 응답이 비어 있음')
   return data.data
@@ -278,7 +280,7 @@ export async function applyMealItems(meal: Meal, known: Food[]) {
         changes.weightG = meal.stapleGrams ?? null
       }
       if (Object.keys(changes).length > 0) {
-        const updated = await updateMealItem(meal.id, item.itemId, changes)
+        const updated = await updateMealItem(meal.id, item.itemId, changes, updatedAt)
         updatedAt = updated.mealUpdatedAt
         item = updated
       }
@@ -292,4 +294,6 @@ export async function applyMealItems(meal: Meal, known: Food[]) {
 
   // 수정 시각이 필요 없는 빼기는 마지막에
   for (const item of remaining) await deleteMealItem(meal.id, item.itemId)
+  // 마지막으로 본 식사 버전(빼기만 한 경우엔 직전 값). 다음 수정 기준값으로 씀
+  return updatedAt
 }

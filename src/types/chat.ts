@@ -96,7 +96,7 @@ export type ChatMessage =
       question: string
       reason?: ChatUnknownReason | null
     }
-  | { id: string; from: 'bot'; kind: 'fail'; question: string }
+  | { id: string; from: 'bot'; kind: 'fail'; question: string; requestId?: string }
   // records는 기록 사용 동의, overseas는 국외 이전 동의(403)가 없을 때
   | {
       id: string

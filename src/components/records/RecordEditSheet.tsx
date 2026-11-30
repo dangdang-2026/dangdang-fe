@@ -109,12 +109,17 @@ function RecordEditSheet({
     setSaving(true)
     setSaveError(null)
     try {
-      await editRecord(record.id, {
-        ...(!keepMeterLimit && { value }),
-        measuredAt: nextMeasuredAt.toISOString(),
-        ...(slotChanged && { target }),
-        ...((slotChanged || dayChanged) && meal && { mealId: meal.id }),
-      })
+      await editRecord(
+        record.id,
+        {
+          ...(!keepMeterLimit && { value }),
+          measuredAt: nextMeasuredAt.toISOString(),
+          ...(slotChanged && { target }),
+          ...((slotChanged || dayChanged) && meal && { mealId: meal.id }),
+        },
+        // 시트를 연 시점(충돌 시 다시 받은) 버전
+        record.updatedAt,
+      )
       onSaved()
     } catch (error) {
       const code = getErrorCode(error) ?? ''

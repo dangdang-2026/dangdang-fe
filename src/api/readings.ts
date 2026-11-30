@@ -110,6 +110,7 @@ export function toGlucoseRecord(item: ReadingResponse): GlucoseRecord {
   return {
     ...(item.editedAt === undefined && { editedAt: edited ? item.updatedAt : undefined }),
     ...fromServerReading(item),
+    updatedAt: item.updatedAt,
     // 리포트 '나중 입력'은 기존처럼 측정·입력 시각 차이로 판단
     enteredAt: item.createdAt,
     criteriaId: item.criteriaVersionId,
@@ -144,6 +145,8 @@ export type ReadingChanges = {
   target?: Pick<MeasureTarget, 'slot' | 'mealType'>
   // 식후로 바꾸며 그날 그 끼니 식사에 붙일 때
   mealId?: string
+  // 화면을 열 때 받은 updatedAt. 그사이 다른 곳에서 고쳤으면 409 READING_40903
+  expectedUpdatedAt?: string
 }
 
 // 서버가 다시 판정한 기록을 돌려줌. 동시에 고치면 409 READING_40903, 식사 시작보다 앞이면 400 READING_40005
