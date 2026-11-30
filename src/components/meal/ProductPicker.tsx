@@ -77,7 +77,7 @@ function ProductPicker({ selectedNames, onPick, onClose }: ProductPickerProps) {
           placeholder="제품 이름을 적어 주세요"
           value={query}
           maxLength={100}
-          className="text-t6 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
           onChange={(event) => setQuery(event.target.value)}
         />
         <button

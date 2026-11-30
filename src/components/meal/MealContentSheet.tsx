@@ -250,7 +250,7 @@ function MealContentSheet({
         aria-label={`${staple.name} 그램`}
         placeholder="예) 210"
         value={gramText}
-        className="text-body-2 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent leading-snug outline-none"
+        className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base leading-snug font-medium outline-none"
         onChange={(event) =>
           setGramText(event.target.value.replace(/\D/g, '').slice(0, GRAM_MAX_DIGITS))
         }
@@ -364,7 +364,7 @@ function MealContentSheet({
                 aria-label="음식 이름 검색"
                 placeholder="음식 이름을 적어 주세요"
                 value={query}
-                className="text-t6 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
                 onChange={(event) => setQuery(event.target.value)}
               />
               {/* 비우기. 이미 비었으면 검색 닫기 */}
