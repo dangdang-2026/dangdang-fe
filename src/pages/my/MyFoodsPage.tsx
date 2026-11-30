@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import iconChevronMd from '@/assets/icons/chevron-md.svg'
-import iconPrivate from '@/assets/icons/private.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import ConfirmSheet from '@/components/common/ConfirmSheet'
 import SubPageHeader from '@/components/common/SubPageHeader'
@@ -13,14 +12,16 @@ import { useFoodStore } from '@/stores/useFoodStore'
 import type { MyFood } from '@/types/glucose'
 import { formatPortion, withObjectParticle } from '@/utils/meal'
 
-// 예: 비슷한 음식: 함박스테이크 기준 · 자주 1공기 / 내가 입력한 값 · 250 g
+// 예: 비슷한 음식: 함박스테이크 기준 / 보통 1인분 · 250 g · 영양값 직접 입력
 function describeMyFood(food: MyFood) {
-  const basis = food.similarTo
-    ? `비슷한 음식: ${food.similarTo} 기준`
-    : food.nutrition
-      ? `내가 입력한 값 · ${food.nutrition.grams} g`
-      : '영양 참고값 없음'
-  return food.portion ? `${basis} · 자주 ${formatPortion(food.portion, food.unit)}` : basis
+  const portion = food.portion ? `보통 ${formatPortion(food.portion, food.unit)}` : null
+  if (food.similarTo) {
+    return [`비슷한 음식: ${food.similarTo} 기준`, portion].filter(Boolean).join(' · ')
+  }
+  if (food.nutrition) {
+    return [portion, `${food.nutrition.grams} g`, '영양값 직접 입력'].filter(Boolean).join(' · ')
+  }
+  return [portion, '영양 참고값 없음'].filter(Boolean).join(' · ')
 }
 
 // Figma M-13 내 음식 · M-17 고치기 · M-18 지우기 확인
@@ -78,11 +79,10 @@ function MyFoodsPage() {
           </ul>
         )}
 
-        <p className="bg-grey-50 flex gap-2 rounded-xl px-3.5 py-3">
-          <img src={iconPrivate} alt="" width={18} height={18} className="self-start" />
-          <span className="text-grey-700 text-t7 flex-1 leading-relaxed">
-            내 음식은 나만 볼 수 있어요. 지워도 이미 남긴 끼니 기록은 그대로예요.
-          </span>
+        <p className="bg-grey-50 text-grey-700 text-t7 rounded-xl px-3.5 py-3 leading-relaxed">
+          내 음식은 나만 볼 수 있어요.
+          <br />
+          지워도 이미 남긴 끼니 기록은 그대로예요.
         </p>
       </div>
 

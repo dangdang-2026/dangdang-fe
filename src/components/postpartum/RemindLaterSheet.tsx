@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import BottomSheet from '@/components/common/BottomSheet'
 import ProfileDateSheet from '@/components/my/ProfileDateSheet'
 import ChoiceChip from '@/components/postpartum/ChoiceChip'
+import { ROUTES } from '@/constants/routes'
 import { addDays, formatMonthDay, isSameDay, startOfDay } from '@/utils/date'
 
 type RemindLaterSheetProps = {
@@ -14,6 +16,7 @@ const addMonths = (date: Date, months: number) =>
 
 // Figma E-09 언제 다시 물어볼까요 · E-09b 날짜 고르기
 function RemindLaterSheet({ onConfirm, onClose }: RemindLaterSheetProps) {
+  const navigate = useNavigate()
   const today = startOfDay(new Date())
   const presets = [
     { label: '1주 뒤', date: addDays(today, 7) },
@@ -31,6 +34,13 @@ function RemindLaterSheet({ onConfirm, onClose }: RemindLaterSheetProps) {
           <p className="text-grey-600 text-sm leading-relaxed">
             아직 검사 날짜를 못 들었다면 괜찮아요. 그날 홈에서 다시 여쭤볼게요.
           </p>
+          <button
+            type="button"
+            className="text-body-3 text-grey-700 self-start font-medium underline"
+            onClick={() => navigate(ROUTES.POSTPARTUM_GUIDE)}
+          >
+            검사 시기 참고 정보 보기 ›
+          </button>
         </div>
 
         <div className="flex flex-wrap gap-2">

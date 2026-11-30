@@ -36,7 +36,7 @@ function RecordsCard({ summary }: RecordsCardProps) {
                   day.value === null ? 'text-grey-600' : day.high ? 'text-red-700' : 'text-grey-800'
                 }`}
               >
-                {day.value ?? '—'}
+                {day.value === null ? '—' : day.high ? `▲${day.value}` : day.value}
               </span>
             </li>
           ))}

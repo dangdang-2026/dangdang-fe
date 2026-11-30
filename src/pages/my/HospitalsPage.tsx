@@ -2,14 +2,13 @@ import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import iconCalendar from '@/assets/icons/hospital/calendar.svg'
 import iconPhone from '@/assets/icons/hospital/phone.svg'
-import iconInfo from '@/assets/icons/info-lg.svg'
 import iconChevron from '@/assets/icons/postpartum/chevron-md.svg'
 import iconPlus from '@/assets/icons/postpartum/plus.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
 import HospitalDeleteSheet from '@/components/hospital/HospitalDeleteSheet'
 import HospitalSheet from '@/components/hospital/HospitalSheet'
-import { DEPARTMENTS, DEPARTMENT_CHIP, DEPARTMENT_NOTE } from '@/constants/hospital'
+import { DEPARTMENT_CHIP, DEPARTMENT_NOTE } from '@/constants/hospital'
 import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useVisitHospitalId } from '@/hooks/useVisitHospital'
@@ -223,21 +222,14 @@ function HospitalsPage() {
           병원 · 진료과 추가
         </button>
 
-        <div className="flex gap-1.5">
-          {DEPARTMENTS.map((department) => (
-            <span
-              key={department}
-              className="bg-grey-100 text-grey-700 rounded-md px-2 py-0.5 text-xs leading-snug font-bold"
-            >
-              {department}
-            </span>
-          ))}
-        </div>
-
-        <p className="bg-grey-50 text-t7 text-grey-700 flex items-start gap-2 rounded-xl px-3.5 py-3 leading-relaxed">
-          <img src={iconInfo} alt="" width={18} height={18} className="shrink-0" />
-          어느 과에서 관리하는지는 병원마다 달라요. 출산 뒤에는 내분비내과에서 이어서 볼 수도
-          있어요.
+        <p className="bg-grey-50 text-t7 text-grey-700 rounded-xl px-3.5 py-3 leading-relaxed">
+          산부인과·내분비내과·영양 상담 등
+          <br />
+          다니는 곳을 모두 추가할 수 있어요.
+          <br />
+          어느 과에서 관리하는지는 병원마다 달라요.
+          <br />
+          출산 뒤에는 내분비내과에서 이어서 볼 수도 있어요.
         </p>
       </div>
 

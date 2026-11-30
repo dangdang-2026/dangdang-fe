@@ -20,6 +20,9 @@ type NewPasswordFieldsProps = {
   submitted: boolean
   // 서버가 알려 준 오류. 예: 전에 쓰던 비밀번호
   passwordError?: string | null
+  // 재설정에선 '비밀번호가 서로 달라요', 바꾸기에선 '새로 쓸 비밀번호'
+  mismatchText?: string
+  passwordPlaceholder?: string
 }
 
 const INPUT_CLASS =
@@ -39,6 +42,8 @@ function NewPasswordFields({
   onConfirmChange,
   submitted,
   passwordError,
+  mismatchText = '위에 입력한 비밀번호와 달라요',
+  passwordPlaceholder = '8~64자, 영문·숫자',
 }: NewPasswordFieldsProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -75,7 +80,7 @@ function NewPasswordFields({
   const confirmHelper: FieldHelper | null = confirmEmpty
     ? { icon: iconAlert, text: '비밀번호를 한 번 더 입력해 주세요', tone: 'error' }
     : confirmMismatch
-      ? { icon: iconAlert, text: '위에 입력한 비밀번호와 달라요', tone: 'error' }
+      ? { icon: iconAlert, text: mismatchText, tone: 'error' }
       : confirmMatch
         ? { icon: iconCheck, text: '비밀번호가 같아요', tone: 'success' }
         : null
@@ -98,7 +103,7 @@ function NewPasswordFields({
           id={passwordId}
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
-          placeholder="8~64자, 영문·숫자"
+          placeholder={passwordPlaceholder}
           value={password}
           aria-invalid={passwordInvalid}
           aria-describedby={passwordHelper ? `${passwordId}-helper` : undefined}

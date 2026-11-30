@@ -77,12 +77,24 @@ type TimeWheelSheetProps = {
   value: string
   // 분 휠 간격. 예: 공복 알림은 5분
   minuteStep?: number
+  // 휠 아래 안내 한 줄. 예: 고를 수 있는 시각 범위
+  hint?: string
+  // 완료 아래 취소 버튼
+  cancelable?: boolean
   onDone: (value: string) => void
   onClose: () => void
 }
 
 // Figma D-16 시간 시트: 오전·오후 · 시 · 분 휠. 다른 시트 안에서 열어도 화면 기준으로 뜨게 body로
-function TimeWheelSheet({ title, value, minuteStep = 1, onDone, onClose }: TimeWheelSheetProps) {
+function TimeWheelSheet({
+  title,
+  value,
+  minuteStep = 1,
+  hint,
+  cancelable = false,
+  onDone,
+  onClose,
+}: TimeWheelSheetProps) {
   const minuteItems = Array.from({ length: Math.ceil(60 / minuteStep) }, (_, index) =>
     pad(index * minuteStep),
   )
@@ -115,6 +127,7 @@ function TimeWheelSheet({ title, value, minuteStep = 1, onDone, onClose }: TimeW
           onChange={setMinute}
         />
       </div>
+      {hint && <p className="text-grey-600 text-center text-xs leading-normal">{hint}</p>}
       <button
         type="button"
         className="text-subtitle-1 bg-primary mt-1.5 h-14 rounded-xl leading-none text-white"
@@ -122,6 +135,15 @@ function TimeWheelSheet({ title, value, minuteStep = 1, onDone, onClose }: TimeW
       >
         완료
       </button>
+      {cancelable && (
+        <button
+          type="button"
+          className="text-body-2 text-grey-700 -mt-1.5 h-11 font-medium"
+          onClick={onClose}
+        >
+          취소
+        </button>
+      )}
     </BottomSheet>,
     document.body,
   )

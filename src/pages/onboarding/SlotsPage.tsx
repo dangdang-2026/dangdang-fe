@@ -52,12 +52,15 @@ function SlotsPage() {
         </div>
       )}
 
-      <p className="text-grey-500 mt-6 text-xs leading-normal">
-        공복·자기 전은 식사 시작이 없어서 정한 시각에 알려 드려요. 병원에서 들은 시각이 있으면 바꿔
-        주세요.
-      </p>
+      {slots.includes('fasting') && (
+        <p className="text-grey-500 mt-3 text-xs leading-normal">
+          공복은 일어나서 먹기 전에 재요.
+          <br />
+          보통 일어나는 시각에 알려 드릴게요.
+        </p>
+      )}
       <p className="text-grey-500 mt-6 text-sm leading-normal">
-        아직 모르면 비워 두세요. 식사 시작을 누를 때만 식후 알림이 와요.
+        식후는 식사 시작을 누르면 식후 시간에 맞춰 알려 드려요. 아직 모르면 비워 두세요.
       </p>
 
       <button

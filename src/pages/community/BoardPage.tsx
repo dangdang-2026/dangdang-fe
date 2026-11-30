@@ -131,8 +131,10 @@ function BoardPage() {
       {!online || list.status === 'error' ? (
         <CommunityEmpty
           variant="sorry"
-          title="글을 불러오지 못했어요"
-          description="인터넷 연결을 확인하고 다시 시도해 주세요."
+          title={online ? '글을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
+          description={
+            online ? '잠시 후 다시 시도해 주세요.' : '인터넷 연결을 확인하고 다시 시도해 주세요.'
+          }
           action={{
             icon: iconRefresh,
             label: '다시 불러오기',

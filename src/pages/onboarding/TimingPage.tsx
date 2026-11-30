@@ -129,12 +129,10 @@ function TimingPage() {
             className="mt-1 shrink-0 self-start"
           />
           <p className="flex flex-col gap-1">
-            <span className="text-t7 text-grey-900 font-bold">
-              그동안 식후 측정 알림은 보내지 않아요
-            </span>
+            <span className="text-t7 text-grey-900 font-bold">식후 측정 알림은 보내지 않아요</span>
             <span className="text-t7 text-grey-700">
-              식사 시작은 그대로 기록해요. 몇 시간 뒤에 재야 할지 모르면 알림 시각을 정할 수
-              없어서예요. 병원에서 들으면 마이 › 병원 기준에서 고르면 그때부터 알려 드려요.
+              식사 시작은 그대로 기록해요. 병원에서 들으면 마이 › 병원 기준에서 고를 수 있어요.
+              그때부터 알려 드려요.
             </span>
           </p>
         </div>

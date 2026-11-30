@@ -53,9 +53,9 @@ function IntroPage() {
     <main className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white pb-[max(--spacing(9),env(safe-area-inset-bottom))]">
       <div className="from-intro-from to-intro-to rounded-b-intro status-bar-bleed relative h-111 shrink-0 overflow-hidden bg-linear-196 from-10%">
         <span className="text-grey-900 rounded-banner text-t7 absolute top-52 left-31 flex rotate-8 flex-col items-center bg-yellow-500 px-4 py-3 font-bold">
-          병원 기준대로
+          병원 기준
           <br />
-          알려 드려요
+          그대로 챙겨요
         </span>
         <img
           src={introCharacter}
@@ -86,16 +86,16 @@ function IntroPage() {
           onClick={() => startKakaoLogin()}
         >
           <img src={iconKakao} alt="" width={20} height={20} />
-          카카오로 로그인
+          카카오 로그인
         </button>
         <p className="text-body-3 text-grey-400 flex items-center justify-center gap-1.5">
           <img src={iconMail} alt="" width={16} height={16} />
           <button type="button" onClick={() => navigate(ROUTES.SIGNUP)}>
-            회원가입하기
+            이메일로 회원가입
           </button>
           <span aria-hidden>·</span>
           <button type="button" onClick={() => navigate(ROUTES.LOGIN)}>
-            로그인하기
+            이메일로 로그인
           </button>
         </p>
       </div>

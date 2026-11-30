@@ -133,6 +133,13 @@ function RangeSheet({
             ? '끝나는 날을 골라 주세요'
             : '시작일을 골라 주세요'}
       </button>
+      <button
+        type="button"
+        className="text-body-2 text-grey-700 -mt-1.5 h-11 font-medium"
+        onClick={onClose}
+      >
+        취소
+      </button>
     </BottomSheet>
   )
 }

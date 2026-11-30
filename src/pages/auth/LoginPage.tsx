@@ -363,7 +363,7 @@ ${passwordError.remaining}번 더 틀리면 ${LOGIN_LOCK_MINUTES}분 동안 잠�
         onClick={() => loginKakao()}
       >
         <img src={iconKakao} alt="" width={20} height={20} />
-        카카오로 로그인
+        카카오 로그인
         {lastMethod === 'kakao' && <RecentChip />}
       </button>
 

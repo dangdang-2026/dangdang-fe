@@ -78,6 +78,7 @@ function MeasuredTimePicker({ now, earliest, value, onChange }: MeasuredTimePick
       {wheelOpen && (
         <TimeWheelSheet
           title="잰 시각"
+          hint={`식사 시작 ${formatTime(earliest)}부터 지금 ${formatTime(now)}까지 고를 수 있어요`}
           value={formatTime(value)}
           onDone={(time) => {
             onChange(toMeasuredTime(time, earliest))

@@ -33,7 +33,7 @@ const isInstalled = () =>
 
 const PERMISSION_LABEL: Record<Permission, string> = {
   granted: '알림 권한 허용됨',
-  denied: '알림 권한이 꺼져 있어요 · 설정에서 켜 주세요',
+  denied: '알림 권한이 꺼져 있어요',
   default: '알림 권한을 아직 안 정했어요',
   unsupported: '이 브라우저는 알림을 지원하지 않아요',
 }

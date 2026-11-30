@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { getFoodMeals } from '@/api/foods'
-import iconInfo from '@/assets/icons/info-lg.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import { MEAL_LABEL } from '@/constants/glucose'
 import { ROUTES } from '@/constants/routes'
@@ -38,6 +37,7 @@ function HistoryRow({ entry, portion, lateMinutes }: HistoryRowProps) {
     portion,
     postMealHours && `식후 ${formatDuration(postMealHours)}`,
     lateMinutes > 0 && `${lateMinutes}분 늦게 측정`,
+    !record && '측정 안 함',
   ].filter(Boolean)
 
   return (
@@ -55,11 +55,7 @@ function HistoryRow({ entry, portion, lateMinutes }: HistoryRowProps) {
           <span className="text-t4 text-grey-900 leading-snug">{formatGlucose(record)}</span>
           <span className="text-grey-600 text-xs leading-snug font-medium">mg/dL</span>
         </span>
-      ) : (
-        <span aria-label="식후 수치 없음" className="text-t4 text-grey-400 shrink-0 leading-snug">
-          —
-        </span>
-      )}
+      ) : null}
     </li>
   )
 }
@@ -145,9 +141,10 @@ function FoodHistoryPage() {
         </ul>
       )}
 
-      <p className="bg-grey-50 text-t7 text-grey-700 mt-5 flex items-start gap-2 rounded-xl px-3.5 py-3 leading-relaxed">
-        <img src={iconInfo} alt="" width={18} height={18} className="shrink-0" />
-        같은 음식도 양이나 함께 먹은 음식에 따라 수치가 달라요. 궁금하면 물어볼 것에 적어 두세요.
+      <p className="bg-grey-50 text-t7 text-grey-700 mt-5 rounded-xl px-3.5 py-3 leading-relaxed">
+        같은 음식도 양이나 곁들인 음식에 따라 수치가 달라요.
+        <br />
+        궁금한 점은 물어볼 것에 적어 두세요.
       </p>
     </main>
   )

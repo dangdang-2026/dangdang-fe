@@ -91,13 +91,14 @@ function VisitDateSheet({
         className="text-subtitle-1 bg-grey-100 text-grey-700 h-14 rounded-xl leading-none"
         onClick={onUnknown}
       >
-        아직 몰라요 · 나중에 적을게요
+        {editing ? '진료일 지우기' : '아직 몰라요 · 나중에 적을게요'}
       </button>
 
       {timeSheet && (
         <TimeWheelSheet
-          title="진료 시각"
+          title="진료 시간"
           value={time}
+          minuteStep={5}
           onDone={(next) => {
             setTime(next)
             setTimeSheet(false)
