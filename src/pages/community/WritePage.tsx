@@ -13,6 +13,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog'
 import Toast from '@/components/common/Toast'
 import AppealSheet from '@/components/community/AppealSheet'
 import CommunityAiCheckSheet from '@/components/community/CommunityAiCheckSheet'
+import PhoneWarningSheet from '@/components/community/PhoneWarningSheet'
 import PollEditor from '@/components/community/PollEditor'
 import PostWarningSheet from '@/components/community/PostWarningSheet'
 import RestrictedSheet from '@/components/community/RestrictedSheet'
@@ -34,7 +35,7 @@ import {
   useCommunityStore,
 } from '@/stores/useCommunityStore'
 import type { BoardKey, Post, PostDraft } from '@/types/community'
-import { checkPost, type PostWarning } from '@/utils/postCheck'
+import { checkPost, findPhoneNumber, type PostWarning } from '@/utils/postCheck'
 
 const COMING_SOON = '다음 업데이트에서 열려요'
 
@@ -163,6 +164,8 @@ function WriteForm({ editing }: { editing?: Post }) {
   const [saving, setSaving] = useState(false)
 
   const [warning, setWarning] = useState<PostWarning | null>(null)
+  // 글에 든 전화번호. 올리기 전 한 번 묻기
+  const [phone, setPhone] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [restrictedOpen, setRestrictedOpen] = useState(() => isRestricted(restriction))
   const [toast, setToast] = useState<string | null>(() =>
@@ -314,12 +317,15 @@ function WriteForm({ editing }: { editing?: Post }) {
 
   // 위급한 말·약 용량이 있으면 올리기 전에 한 번 더 확인
   // 서버 AI가 확인하고, 꺼져 있거나 못 닿으면 앱 안 낱말 규칙으로
-  const submit = async () => {
+  // 전화번호가 있으면 먼저 묻고, 그대로 올리면 이어서 확인
+  const submit = async (phoneChecked = false) => {
     if (saving) return
+    const found = phoneChecked ? null : findPhoneNumber(`${title}\n${body}`)
+    if (found) return setPhone(found)
     setSaving(true)
-    const found = await precheckPost(title, body).catch(() => undefined)
+    const checked = await precheckPost(title, body).catch(() => undefined)
     setSaving(false)
-    const warning = found === undefined ? checkPost(`${title}\n${body}`) : found
+    const warning = checked === undefined ? checkPost(`${title}\n${body}`) : checked
     if (warning) setWarning(warning)
     else void publish()
   }
@@ -342,11 +348,17 @@ function WriteForm({ editing }: { editing?: Post }) {
           type="button"
           disabled={!canSubmit || saving}
           className="bg-primary text-grey-900 disabled:bg-grey-100 disabled:text-grey-400 rounded-full px-3.5 py-1.5 text-sm leading-snug font-bold"
-          onClick={submit}
+          onClick={() => void submit()}
         >
           {editing ? '저장' : '등록'}
         </button>
       </header>
+      {/* 글은 다 썼는데 게시판만 안 골랐으면 등록이 꺼진 이유 */}
+      {!draft.board && !!title && !!body && (
+        <p className="bg-grey-50 text-t7 text-grey-600 px-5 py-2">
+          게시판을 고르면 등록할 수 있어요
+        </p>
+      )}
 
       <label className="border-grey-100 flex items-center gap-3 border-b px-5 py-4.5 text-base leading-snug">
         <span className="text-grey-900 shrink-0 font-bold">
@@ -525,6 +537,16 @@ function WriteForm({ editing }: { editing?: Post }) {
           error={aiCheckError}
           onConfirm={confirmAiCheck}
           onClose={() => setAiCheckOpen(false)}
+        />
+      )}
+      {phone && (
+        <PhoneWarningSheet
+          phone={phone}
+          onBack={() => setPhone(null)}
+          onPostAnyway={() => {
+            setPhone(null)
+            void submit(true)
+          }}
         />
       )}
       {warning && (

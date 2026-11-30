@@ -59,7 +59,7 @@ function RangeSheet({
           type="button"
           aria-label="이전 달"
           disabled={month <= startOfMonth(start)}
-          className="disabled:opacity-30"
+          className="-m-3 p-3 disabled:opacity-30"
           onClick={() => setMonth(addMonths(month, -1))}
         >
           <img src={iconNavPrev} alt="" width={18} height={18} />
@@ -71,7 +71,7 @@ function RangeSheet({
           type="button"
           aria-label="다음 달"
           disabled={month >= startOfMonth(today)}
-          className="disabled:opacity-30"
+          className="-m-3 p-3 disabled:opacity-30"
           onClick={() => setMonth(addMonths(month, 1))}
         >
           <img src={iconNavNext} alt="" width={18} height={18} />

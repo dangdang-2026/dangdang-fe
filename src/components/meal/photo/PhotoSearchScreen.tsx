@@ -77,7 +77,7 @@ function PhotoSearchScreen({
           aria-label="음식 이름 검색"
           placeholder="음식 이름을 적어 주세요"
           value={query}
-          className="text-t6 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent leading-snug font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base leading-snug font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
           onChange={(event) => setQuery(event.target.value)}
         />
         {query && (

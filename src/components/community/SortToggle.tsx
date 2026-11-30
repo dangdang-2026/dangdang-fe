@@ -20,11 +20,12 @@ function SortToggle({ value, onChange }: SortToggleProps) {
           <button
             type="button"
             aria-pressed={value === option.value}
-            className={
+            // 글자 크기는 그대로, 누르는 곳만 위아래로 넓힘
+            className={`-my-3 py-3 ${
               value === option.value
                 ? 'text-grey-900 font-bold underline decoration-2 underline-offset-4'
                 : 'text-grey-400 font-medium'
-            }
+            }`}
             onClick={() => onChange(option.value)}
           >
             {option.label}

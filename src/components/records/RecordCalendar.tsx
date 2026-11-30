@@ -86,7 +86,7 @@ function RecordCalendar({ today, initialMonth, onSelect, onCollapse }: RecordCal
             type="button"
             aria-label="이전 달"
             disabled={prevDisabled}
-            className="disabled:invisible"
+            className="-m-3 p-3 disabled:invisible"
             onClick={() => setMonth(addMonths(month, -1))}
           >
             <img src={iconPrev} alt="" width={20} height={20} />
@@ -98,7 +98,7 @@ function RecordCalendar({ today, initialMonth, onSelect, onCollapse }: RecordCal
             type="button"
             aria-label="다음 달"
             disabled={nextDisabled}
-            className="disabled:opacity-30"
+            className="-m-3 p-3 disabled:opacity-30"
             onClick={() => setMonth(addMonths(month, 1))}
           >
             <img src={iconPrev} alt="" width={20} height={20} className="rotate-180" />

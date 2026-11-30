@@ -27,6 +27,7 @@ import {
   removeRecord,
   restoreMeal,
   restoreRecord,
+  saveInsulin,
   saveMealContent,
   useGlucoseStore,
 } from '@/stores/useGlucoseStore'
@@ -185,6 +186,7 @@ function RecordsPage() {
         action: meal.pending
           ? undefined
           : { label: '되돌리기', onClick: () => undo(() => restoreMeal(meal.id)) },
+        duration: meal.pending ? undefined : RECORD_UNDO_TOAST_MS,
       })
     } catch {
       setToast({ message: '기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요' })
@@ -267,8 +269,23 @@ function RecordsPage() {
     if (!deletingInsulin || removing) return
     setRemoving(true)
     try {
+      // 서버에 되돌리기가 없어 같은 값으로 다시 저장. 서버 기록은 식사 · 자기 전만
+      const { kind, mealType, units, takenAt } = deletingInsulin
+      const input: InsulinInput = {
+        kind: kind === 'bedtime' ? 'bedtime' : 'meal',
+        mealType,
+        units,
+        takenAt,
+      }
       await removeInsulin(deletingInsulin.id)
-      setToast({ message: '인슐린 기록을 지웠어요' })
+      setToast({
+        message: '인슐린 기록을 지웠어요',
+        action: {
+          label: '되돌리기',
+          onClick: () => undo(async () => void (await saveInsulin(input))),
+        },
+        duration: RECORD_UNDO_TOAST_MS,
+      })
     } catch (error) {
       insulinFailToast(error, '지우지')
     } finally {
@@ -413,7 +430,11 @@ function RecordsPage() {
               value: `${formatTime(new Date(deletingMeal.startedAt))} · ${deletingMeal.foods?.join(', ') || '내용 없음'}`,
             },
           ]}
-          description={'식사 기록만 지워요. 이 끼니의 혈당 기록은 그대로 남아요.'}
+          description={
+            deletingMeal.pending
+              ? '식사 기록만 지워요. 이 끼니의 혈당 기록은 그대로 남아요.'
+              : '식사 기록만 지워요. 이 끼니의 혈당 기록은 그대로 남아요.\n지운 뒤 5초 동안은 되돌릴 수 있어요.'
+          }
           confirmLabel="지우기"
           danger
           loading={removing}
@@ -446,7 +467,9 @@ function RecordsPage() {
               </p>
             </div>
           }
-          description="지운 기록은 진료 리포트에서도 빠져요."
+          description={
+            '지운 기록은 진료 리포트에서도 빠져요.\n지운 뒤 5초 동안은 되돌릴 수 있어요.'
+          }
           confirmLabel="지우기"
           danger
           loading={removing}
