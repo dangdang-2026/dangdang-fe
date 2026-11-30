@@ -51,10 +51,10 @@ export function startOfWeek(date: Date) {
   return addDays(startOfDay(date), -date.getDay())
 }
 
-// 주간 띠 첫날. 일요일엔 이번 주가 오늘뿐이라 오늘까지 7일(월~일)
+// 주간 띠 첫날. 일요일엔 이번 주가 오늘뿐이라 월요일 시작 7일(월~일)로 묶고, 과거·미래 주도 같은 월요일 시작으로 이어 감
 export function getWeekStripStart(selected: Date, today: Date) {
-  const rollingStart = addDays(startOfDay(today), -6)
-  if (today.getDay() === 0 && selected >= rollingStart && selected <= today) return rollingStart
+  // 월요일 시작 주의 첫날. 일요일은 지난 월요일로
+  if (today.getDay() === 0) return addDays(startOfDay(selected), -((selected.getDay() + 6) % 7))
   return startOfWeek(selected)
 }
 
