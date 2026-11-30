@@ -102,7 +102,7 @@ function CommunitySettingsPage() {
                 ? '글 옆에 임신 주수가 보이지 않아요'
                 : weeks !== undefined
                   ? `글 옆에 ‘임신 ${weeks}주’로 보여요`
-                  : '글 옆에 임신 주수가 보여요'
+                  : '예정일을 적으면 글 옆에 임신 주수가 보여요'
             }
             right={
               <Switch
