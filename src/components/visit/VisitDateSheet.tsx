@@ -89,7 +89,7 @@ function VisitDateSheet({
       <button
         type="button"
         className={`text-subtitle-1 bg-grey-100 h-14 rounded-xl leading-none ${
-          editing ? 'text-red-500' : 'text-grey-700'
+          editing ? 'text-red-700' : 'text-grey-700'
         }`}
         onClick={onUnknown}
       >

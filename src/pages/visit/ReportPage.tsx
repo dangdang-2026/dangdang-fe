@@ -306,15 +306,18 @@ function ReportPage() {
     lows: report.lows.length,
     highs: report.highs.length,
     questions: questions.length,
-    // 원값 표도 사진에 담겨 각 칸 값·표시가 바뀌면 사진을 새로 만들게
+    // 원값 표도 사진에 담겨 날짜·각 칸 값·표시가 바뀌면 사진을 새로 만들게
     days: report.days.map(({ date, cells }) =>
-      REPORT_SLOT_KEYS.map((key) => {
-        const cell = cells[key]
-        if (cell) {
-          return `${formatGlucose(cell.record)}${cell.isOutOfTarget ? '!' : ''}${cell.lateEntry ? '*' : ''}${cell.marks.join(',')}`
-        }
-        return report.missedCells.has(missedCellKey(date, key)) ? '-' : ''
-      }).join('|'),
+      [
+        toDateKey(date),
+        ...REPORT_SLOT_KEYS.map((key) => {
+          const cell = cells[key]
+          if (cell) {
+            return `${formatGlucose(cell.record)}${cell.isOutOfTarget ? '!' : ''}${cell.lateEntry ? '*' : ''}${cell.marks.join(',')}`
+          }
+          return report.missedCells.has(missedCellKey(date, key)) ? '-' : ''
+        }),
+      ].join('|'),
     ),
   })
   useEffect(() => {
