@@ -60,7 +60,7 @@ function SlotsPage() {
         </p>
       )}
       <p className="text-grey-500 mt-6 text-sm leading-normal">
-        식후는 식사 시작을 누를 때 알림이 와요. 아직 모르면 비워 두세요.
+        식후는 식사 시작을 누르면 식후 시간에 맞춰 알려 드려요. 아직 모르면 비워 두세요.
       </p>
 
       <button
