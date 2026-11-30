@@ -18,7 +18,7 @@ function Divider() {
   return <img src={dashedLine} alt="" height={2} className="h-0.5 w-full" />
 }
 
-// Figma C-06 영수증 모양 리포트 요약. 원값 표는 PDF · 인쇄에만 담음
+// Figma C-06 영수증 모양 리포트 요약. 날짜별 원값 표는 화면(ReportDailyTable) · PDF · 인쇄에
 function ReportReceipt({
   report,
   periodLabel,
@@ -35,8 +35,8 @@ function ReportReceipt({
   const details = [
     ['70 미만', report.lows.length ? `${report.lows.length}번` : '없음'],
     ['200 이상', report.highs.length ? `${report.highs.length}번` : '없음'],
-    // 사진은 이 카드만 담아서 원값 표가 있는 곳(PDF · 인쇄)을 알려 줌
-    ['원값 표 · 인슐린', 'PDF · 인쇄에서 확인'],
+    // 원값 표는 아래 화면에 바로. 사진은 이 카드만 담아서 인슐린이 있는 곳(PDF · 인쇄)을 알려 줌
+    ['인슐린', 'PDF · 인쇄에서 확인'],
     ['물어볼 것', `${questionCount}개`],
   ]
 

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import iconBack from '@/assets/icons/back.svg'
 import iconShare from '@/assets/icons/share.svg'
 import Toast from '@/components/common/Toast'
+import ReportDailyTable from '@/components/report/ReportDailyTable'
 import ReportDocument from '@/components/report/ReportDocument'
 import ReportReceipt from '@/components/report/ReportReceipt'
 import ReportShareSheet from '@/components/report/ReportShareSheet'
@@ -419,6 +420,11 @@ function ReportPage() {
             questionCount={questions.length}
             createdAt={now}
           />
+        </div>
+
+        {/* 날짜별 원값 표는 화면에 바로. 공유 사진(receiptRef)·인쇄(ReportDocument)와 중복 안 되게 여기만 */}
+        <div className="relative mt-3">
+          <ReportDailyTable report={report} />
         </div>
 
         <div className="fixed bottom-[max(--spacing(10),env(safe-area-inset-bottom))] left-1/2 w-full max-w-107.5 -translate-x-1/2 px-5">
