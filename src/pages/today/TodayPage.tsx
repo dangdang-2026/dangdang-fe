@@ -98,7 +98,10 @@ const BIRTH_ENTRY_WEEKS = 37
 const WAITING_KINDS: HeroState['kind'][] = ['eating', 'measure-time', 'overdue']
 
 // 10분 뒤 다시를 맡겼을 때
-const SNOOZED_TOAST = '10분 뒤에 한 번 더 알려 드릴게요'
+const SNOOZE_MS = 10 * 60 * 1000
+// 10분 뒤 실제 시각으로 안내(예: 13:20에 한 번 더 알려 드릴게요)
+const snoozedToast = () =>
+  `${formatTime(new Date(Date.now() + SNOOZE_MS))}에 한 번 더 알려 드릴게요`
 
 function TodayPage() {
   const meals = useGlucoseStore((state) => state.meals)
@@ -353,11 +356,11 @@ function TodayPage() {
       snoozeReminder(reminderId).catch(() => {
         if (mealId) snoozeOnDevice(mealId)
       })
-      setToast(SNOOZED_TOAST)
+      setToast(snoozedToast())
       return
     }
     const scheduled = !!mealId && snoozeOnDevice(mealId)
-    setToast(scheduled ? SNOOZED_TOAST : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
+    setToast(scheduled ? snoozedToast() : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
   }
   const closeMealSheet = useCallback(() => setWritingMeal(null), [])
   const closeToast = useCallback(() => setToast(null), [])
