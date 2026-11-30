@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import iconSourceArrow from '@/assets/icons/chat/source-arrow.svg'
 import iconCheckDark from '@/assets/icons/check-dark.svg'
-import iconInfoLg from '@/assets/icons/info-lg.svg'
 import iconInfoSm from '@/assets/icons/info-sm.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
@@ -10,11 +9,18 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { openExternal } from '@/utils/link'
 
 const CHECKLIST = [
-  '임신 중이면 인슐린을 맞지 않아도 지원돼요',
-  '공단에 따로 등록 신청하지 않아도 돼요',
-  '공단에 등록된 판매업소에서 등록된 제품을 사요',
-  '처방전과 세금계산서를 챙겨 두세요',
+  {
+    title: '알아 둘 것',
+    items: [
+      '임신 중이면 인슐린을 맞지 않아도 지원돼요',
+      '공단에 따로 등록 신청하지 않아도 돼요',
+      '공단에 등록된 판매업소에서 등록된 제품을 사요',
+    ],
+  },
+  { title: '할 일', items: ['처방전과 세금계산서를 챙겨 두세요'] },
 ]
+
+const CHECKED_ON = '2026-10-19'
 
 const SOURCE = { label: '국민건강보험공단 요양비 안내', url: 'https://www.nhis.or.kr' }
 
@@ -44,31 +50,36 @@ function SupplySupportPage() {
       </div>
 
       <div className="mt-4 flex flex-col items-start gap-4">
-        <ul className="border-grey-200 w-full overflow-hidden rounded-2xl border">
-          {CHECKLIST.map((item) => {
-            const isChecked = checked.includes(item)
-            return (
-              <li key={item} className="border-grey-100 border-t first:border-t-0">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={isChecked}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
-                  onClick={() => toggle(item)}
-                >
-                  {isChecked ? (
-                    <span className="bg-primary flex size-5.5 shrink-0 items-center justify-center rounded-md">
-                      <img src={iconCheckDark} alt="" width={14} height={14} />
-                    </span>
-                  ) : (
-                    <span className="border-grey-300 size-5.5 shrink-0 rounded-md border-2" />
-                  )}
-                  <span className="text-t6 text-grey-900 flex-1 font-medium">{item}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        {CHECKLIST.map((group) => (
+          <section key={group.title} className="flex w-full flex-col gap-2">
+            <h3 className="text-t6 text-grey-900 font-bold">{group.title}</h3>
+            <ul className="border-grey-200 w-full overflow-hidden rounded-2xl border">
+              {group.items.map((item) => {
+                const isChecked = checked.includes(item)
+                return (
+                  <li key={item} className="border-grey-100 border-t first:border-t-0">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isChecked}
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+                      onClick={() => toggle(item)}
+                    >
+                      {isChecked ? (
+                        <span className="bg-primary flex size-5.5 shrink-0 items-center justify-center rounded-md">
+                          <img src={iconCheckDark} alt="" width={14} height={14} />
+                        </span>
+                      ) : (
+                        <span className="border-grey-300 size-5.5 shrink-0 rounded-md border-2" />
+                      )}
+                      <span className="text-t6 text-grey-900 flex-1 font-medium">{item}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
 
         <button
           type="button"
@@ -82,11 +93,12 @@ function SupplySupportPage() {
           <img src={iconSourceArrow} alt="" width={12} height={12} />
         </button>
 
-        <div className="bg-grey-50 text-t7 text-grey-700 flex w-full items-start gap-2 rounded-xl px-3.5 py-3 leading-relaxed">
-          <img src={iconInfoLg} alt="" width={18} height={18} className="shrink-0" />
+        <div className="bg-grey-50 text-t7 text-grey-700 w-full rounded-xl px-3.5 py-3 leading-relaxed">
           <p>
-            연속혈당측정기는 인슐린을 맞는 임신부만 지원돼요(2024.11부터, 출산 예정일 뒤 15일까지).
-            당당은 청구를 대신하지 않아요.
+            연속혈당측정기는 인슐린을 맞는 임신부만 지원돼요(2024년 11월부터). 출산 예정일 뒤
+            15일까지 받을 수 있어요. 당당은 청구를 대신하지 않아요.
+            <br />
+            확인일 {CHECKED_ON} · 공단 원문을 옮겼어요
           </p>
         </div>
       </div>

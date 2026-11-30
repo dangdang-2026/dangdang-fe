@@ -103,8 +103,12 @@ function InboxPage() {
 
       {groups.length === 0 ? (
         <div className="mt-40 flex flex-col items-center gap-1.5 text-center">
-          <p className="text-t6 text-grey-900 font-bold">받은 알림이 없어요</p>
-          <p className="text-t7 text-grey-600">측정·진료 알림이 오면 여기에 모아 둘게요</p>
+          <p className="text-t6 text-grey-900 font-bold">아직 받은 알림이 없어요</p>
+          <p className="text-t7 text-grey-600">
+            측정 시간이 되면 알림을 보내고
+            <br />
+            여기에도 남겨 둘게요.
+          </p>
         </div>
       ) : (
         <div className="mt-4 flex flex-col gap-6">

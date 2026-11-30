@@ -15,6 +15,15 @@ type ProductSummaryResponse = {
   pick: boolean
   affiliate: boolean
   liked: boolean
+  // 혈당 후기 요약. 5명 미만이면 collecting=true, 숫자 null. 배포 전 서버엔 없음
+  review?: ProductReviewSummary | null
+}
+
+// 백엔드 ProductReviewSummary. 사람이 5명보다 적으면 숫자를 안 줌(누군지 짐작할 수 없게)
+export type ProductReviewSummary = {
+  collecting: boolean
+  reviewerCount: number | null
+  inTargetCount: number | null
 }
 
 // 백엔드 ProductDetailResponse. 판매처 주소는 안 줌(이동 기록 API로 받음)
@@ -78,6 +87,72 @@ export async function visitProduct(id: string) {
   const { data } = await apiClient.post<BaseResponse<{ url: string }>>(`/products/${id}/visits`)
   if (!data.data?.url) throw new Error('판매처 주소 응답이 비어 있음')
   return data.data.url
+}
+
+// 혈당 후기 필터: 전체 · 식후 1시간 · 식후 2시간 · 인슐린 안 씀
+export type ProductReviewFilter = 'ALL' | 'ONE_HOUR' | 'TWO_HOUR' | 'NO_INSULIN'
+
+// 백엔드 ProductReviewPageResponse. 이름 · 날짜 없이 숫자만
+export type ProductReviewPage = {
+  summary: {
+    collecting: boolean
+    reviewerCount: number | null
+    inTargetCount: number | null
+    aboveCount: number | null
+  }
+  items: {
+    id: number
+    pregnancyWeek: number | null
+    postMealMinutes: number | null
+    value: number
+    inTarget: boolean
+    withFoods: string[]
+  }[]
+  nextCursor: string | null
+  hasNext: boolean
+}
+
+// 상품 혈당 후기 한 장. 다른 상품 · 필터의 커서는 SHOP_40001
+export async function getProductReviews(
+  id: string,
+  filter: ProductReviewFilter,
+  cursor?: string,
+): Promise<ProductReviewPage> {
+  const { data } = await apiClient.get<BaseResponse<ProductReviewPage>>(`/products/${id}/reviews`, {
+    params: { filter, cursor, size: PAGE_SIZE },
+  })
+  if (!data.data) throw new Error('혈당 후기 응답이 비어 있음')
+  return data.data
+}
+
+// 산모들이 먹고 기록한 간식: 후기 5명 이상 모인 상품, 사람 많은 순
+export async function getReviewedProducts(size = 10) {
+  const { data } = await apiClient.get<BaseResponse<{ items: ProductSummaryResponse[] }>>(
+    '/products/reviewed',
+    { params: { size } },
+  )
+  return (data.data?.items ?? []).map(toProduct)
+}
+
+// 추천 이유. 문구는 화면에서(효능 단정 금지)
+export type RecommendReason = 'REVIEWED_IN_TARGET' | 'LOW_SUGAR' | 'LOW_CARB'
+
+// 내 기록 기반 저당 추천. basis는 최근 14일 간식 식후 혈당 수 · 그중 목표보다 높았던 수
+export async function getRecommendedProducts(size = 10) {
+  const { data } = await apiClient.get<
+    BaseResponse<{
+      basis: { days: number; snackReadings: number; aboveCount: number }
+      items: { product: ProductSummaryResponse; reason: RecommendReason }[]
+    }>
+  >('/products/recommended', { params: { size } })
+  if (!data.data) throw new Error('저당 추천 응답이 비어 있음')
+  return {
+    basis: data.data.basis,
+    items: data.data.items.map((item) => ({
+      product: toProduct(item.product),
+      reason: item.reason,
+    })),
+  }
 }
 
 // 커서로 받는 내 쇼핑 목록 한 장

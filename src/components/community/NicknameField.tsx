@@ -5,12 +5,12 @@ import iconCheckGreen from '@/assets/icons/community/check-green.svg'
 import iconShuffle from '@/assets/icons/community/shuffle.svg'
 import { NICKNAME_MAX, NICKNAME_MIN, type NicknameCheck } from '@/utils/nickname'
 
-const RULE = `${NICKNAME_MIN}~${NICKNAME_MAX}자, 한글·영문·숫자`
+const RULE = `${NICKNAME_MIN}~${NICKNAME_MAX}자, 한글·영문·숫자·띄어쓰기`
 
 const ERROR_MESSAGE: Record<Exclude<NicknameCheck, 'ok' | 'checking'>, string> = {
   length: `${RULE}로 적어 주세요`,
   chars: `${RULE}만 쓸 수 있어요`,
-  taken: '이미 누가 쓰고 있는 이름이에요. 다른 이름을 적거나 ↻를 눌러 보세요.',
+  taken: '이미 누가 쓰고 있는 이름이에요. 다른 이름을 적거나 추천을 다시 받아 보세요.',
 }
 
 type NicknameFieldProps = {

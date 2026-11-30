@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useBackToClose } from '@/hooks/useBackToClose'
 
 type ConfirmDialogProps = {
   title: string
@@ -25,6 +26,9 @@ function ConfirmDialog({
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
+  // 안드로이드 뒤로 키는 화면 대신 확인창만 닫음
+  useBackToClose(onClose)
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()

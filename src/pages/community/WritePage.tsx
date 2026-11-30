@@ -13,13 +13,14 @@ import ConfirmDialog from '@/components/common/ConfirmDialog'
 import Toast from '@/components/common/Toast'
 import AppealSheet from '@/components/community/AppealSheet'
 import CommunityAiCheckSheet from '@/components/community/CommunityAiCheckSheet'
+import PhoneWarningSheet from '@/components/community/PhoneWarningSheet'
 import PollEditor from '@/components/community/PollEditor'
 import PostWarningSheet from '@/components/community/PostWarningSheet'
 import RestrictedSheet from '@/components/community/RestrictedSheet'
 import {
   ANONYMOUS_NICKNAME,
   BOARD_LABEL,
-  BOARD_ORDER,
+  BOARD_TABS,
   MY_AUTHOR_ID,
   POLL_MIN_OPTIONS,
 } from '@/constants/community'
@@ -34,7 +35,7 @@ import {
   useCommunityStore,
 } from '@/stores/useCommunityStore'
 import type { BoardKey, Post, PostDraft } from '@/types/community'
-import { checkPost, type PostWarning } from '@/utils/postCheck'
+import { checkPost, findPhoneNumber, type PostWarning } from '@/utils/postCheck'
 
 const COMING_SOON = '다음 업데이트에서 열려요'
 
@@ -52,8 +53,9 @@ const BODY_PLACEHOLDER = [
   '같은 길을 걷는 산모끼리, 서로 존중하는 따뜻한 당당 커뮤니티를 함께 만들어 가요.',
 ].join('\n\n')
 
-const isBoardKey = (value: string | null): value is BoardKey =>
-  BOARD_ORDER.includes(value as BoardKey)
+// 새 글은 쓰기 게시판만. 자유 · 질문엔 새 글 안 받음(옛 글 수정은 그대로 둠)
+const isWritableBoard = (value: string | null): value is BoardKey =>
+  BOARD_TABS.includes(value as BoardKey)
 
 // ?edit=글id면 고칠 글을 서버에서 받아 채움. 목록 캐시엔 본문 앞부분만 있고, 새로고침하면 없을 수 있어서
 function WritePage() {
@@ -147,12 +149,12 @@ function WriteForm({ editing }: { editing?: Post }) {
       return { board, title, body, anonymous, poll: null }
     }
     if (savedDraft) {
-      const board = isBoardKey(savedDraft.board) ? savedDraft.board : null
+      const board = isWritableBoard(savedDraft.board) ? savedDraft.board : null
       return { ...savedDraft, board, poll: savedDraft.poll ?? null }
     }
     const board = params.get('board')
     return {
-      board: isBoardKey(board) ? board : null,
+      board: isWritableBoard(board) ? board : null,
       title: '',
       body: '',
       anonymous: false,
@@ -163,6 +165,8 @@ function WriteForm({ editing }: { editing?: Post }) {
   const [saving, setSaving] = useState(false)
 
   const [warning, setWarning] = useState<PostWarning | null>(null)
+  // 글에 든 전화번호. 올리기 전 한 번 묻기
+  const [phone, setPhone] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [restrictedOpen, setRestrictedOpen] = useState(() => isRestricted(restriction))
   const [toast, setToast] = useState<string | null>(() =>
@@ -237,7 +241,7 @@ function WriteForm({ editing }: { editing?: Post }) {
     getPostDraft()
       .then((server) => {
         if (stale || !server || typedRef.current) return
-        setDraft({ ...server, board: isBoardKey(server.board) ? server.board : null })
+        setDraft({ ...server, board: isWritableBoard(server.board) ? server.board : null })
         setToast('임시 저장한 글을 불러왔어요')
       })
       .catch(() => {})
@@ -258,6 +262,9 @@ function WriteForm({ editing }: { editing?: Post }) {
   const dirty = editing
     ? title !== editing.title || body !== editing.body || draft.board !== editing.board
     : !!title || !!body || pollOptions.length > 0
+  // 새 글은 쓰기 게시판만. 옛 자유 · 질문 글을 고칠 땐 현재 게시판도 다시 고를 수 있게 넣음
+  const boardOptions =
+    editing && !BOARD_TABS.includes(editing.board) ? [...BOARD_TABS, editing.board] : BOARD_TABS
 
   const update = (changes: Partial<PostDraft>) => {
     typedRef.current = true
@@ -314,12 +321,15 @@ function WriteForm({ editing }: { editing?: Post }) {
 
   // 위급한 말·약 용량이 있으면 올리기 전에 한 번 더 확인
   // 서버 AI가 확인하고, 꺼져 있거나 못 닿으면 앱 안 낱말 규칙으로
-  const submit = async () => {
+  // 전화번호가 있으면 먼저 묻고, 그대로 올리면 이어서 확인
+  const submit = async (phoneChecked = false) => {
     if (saving) return
+    const found = phoneChecked ? null : findPhoneNumber(`${title}\n${body}`)
+    if (found) return setPhone(found)
     setSaving(true)
-    const found = await precheckPost(title, body).catch(() => undefined)
+    const checked = await precheckPost(title, body).catch(() => undefined)
     setSaving(false)
-    const warning = found === undefined ? checkPost(`${title}\n${body}`) : found
+    const warning = checked === undefined ? checkPost(`${title}\n${body}`) : checked
     if (warning) setWarning(warning)
     else void publish()
   }
@@ -342,11 +352,17 @@ function WriteForm({ editing }: { editing?: Post }) {
           type="button"
           disabled={!canSubmit || saving}
           className="bg-primary text-grey-900 disabled:bg-grey-100 disabled:text-grey-400 rounded-full px-3.5 py-1.5 text-sm leading-snug font-bold"
-          onClick={submit}
+          onClick={() => void submit()}
         >
           {editing ? '저장' : '등록'}
         </button>
       </header>
+      {/* 글은 다 썼는데 게시판만 안 골랐으면 등록이 꺼진 이유 */}
+      {!draft.board && !!title && !!body && (
+        <p className="bg-grey-50 text-t7 text-grey-600 px-5 py-2">
+          게시판을 고르면 등록할 수 있어요
+        </p>
+      )}
 
       <label className="border-grey-100 flex items-center gap-3 border-b px-5 py-4.5 text-base leading-snug">
         <span className="text-grey-900 shrink-0 font-bold">
@@ -439,7 +455,7 @@ function WriteForm({ editing }: { editing?: Post }) {
         <BottomSheet label="게시판 선택" onClose={closeBoard}>
           <h2 className="text-t4 text-grey-900">어느 게시판에 올릴까요?</h2>
           <ul className="grid grid-cols-2 gap-2">
-            {BOARD_ORDER.map((board) => (
+            {boardOptions.map((board) => (
               <li key={board}>
                 <button
                   type="button"
@@ -525,6 +541,16 @@ function WriteForm({ editing }: { editing?: Post }) {
           error={aiCheckError}
           onConfirm={confirmAiCheck}
           onClose={() => setAiCheckOpen(false)}
+        />
+      )}
+      {phone && (
+        <PhoneWarningSheet
+          phone={phone}
+          onBack={() => setPhone(null)}
+          onPostAnyway={() => {
+            setPhone(null)
+            void submit(true)
+          }}
         />
       )}
       {warning && (

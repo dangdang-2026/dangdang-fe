@@ -1,6 +1,7 @@
 import iconDropSm from '@/assets/icons/drop-sm.svg'
 import iconMealSm from '@/assets/icons/meal-sm.svg'
 import iconInsulin from '@/assets/icons/quick/insulin.svg'
+import { GLUCOSE_LOW } from '@/constants/glucose'
 import { useFoods } from '@/hooks/useFoods'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import type { Criteria } from '@/types/criteria'
@@ -33,16 +34,16 @@ type Row =
   | { kind: 'glucose'; at: Date; record: GlucoseRecord }
   | { kind: 'insulin'; at: Date; insulin: InsulinRecord }
 
-// 수정됨·늦게 잼·목표보다 높아요 보조 문구
+// 늦게 잼·목표보다 높아요/낮아요 보조 문구. 수정됨은 시점 옆에
 function getRecordNote(record: GlucoseRecord, allMeals: Meal[], criteria: Criteria) {
   const hours = criteria.postMealHours
   const notes: string[] = []
-  if (record.editedAt) notes.push(`수정됨 · ${formatTime(new Date(record.editedAt))}에 고침`)
   const late = getLateMinutes(record, allMeals, hours)
   if (late > 0) notes.push(`${late}분 늦게 측정`)
   const goal = getTarget(record.slot, criteria.targets, hours)
   const isHigh = isAboveTarget(record, goal)
   if (isHigh) notes.push('목표보다 높아요')
+  else if (record.meterLimit === 'LO' || record.value < GLUCOSE_LOW) notes.push('목표보다 낮아요')
   return { note: notes.join(' · '), isHigh }
 }
 
@@ -135,8 +136,15 @@ function RecordTimeline({
               {time}
               <img src={iconDropSm} alt="" width={16} height={16} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-grey-800 text-sm leading-normal font-bold">
-                  {getSlotLabel(record.slot, record.mealType, criteria.postMealHours)}
+                <span className="flex items-center gap-1.5">
+                  <span className="text-grey-800 text-sm leading-normal font-bold">
+                    {getSlotLabel(record.slot, record.mealType, criteria.postMealHours)}
+                  </span>
+                  {record.editedAt && (
+                    <span className="text-caption text-grey-500 leading-normal font-medium">
+                      수정됨
+                    </span>
+                  )}
                 </span>
                 {note && (
                   <span className="text-caption text-grey-500 leading-normal font-medium">

@@ -6,6 +6,8 @@ import FoodChip from '@/components/meal/FoodChip'
 import RangeSheet from '@/components/stats/RangeSheet'
 import { REPORT_DAYS } from '@/constants/report'
 import { usePrimaryHospital } from '@/hooks/usePrimaryHospital'
+import { useRangeSync } from '@/hooks/useRangeSync'
+import { useRecordCalendar } from '@/hooks/useRecordCalendar'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import { useGlucoseStore } from '@/stores/useGlucoseStore'
 import { useHospitalStore } from '@/stores/useHospitalStore'
@@ -52,11 +54,15 @@ function ReportPeriodSheet({ today, onCreate, onClose }: ReportPeriodSheetProps)
   const chosen = choices.find((item) => item.id !== null && item.id === picked) ?? choices[0]
   const hospital = chosen.name
 
-  // 가장 오래된 기록 날짜. 없으면 오늘
-  const firstRecordDay = records.reduce((earliest, record) => {
-    const day = startOfDay(new Date(record.measuredAt))
-    return day < earliest ? day : earliest
-  }, today)
+  // 가장 오래된 기록 날짜. 기기엔 최근 31일만 있어 서버 첫 기록일과 비교. 둘 다 없으면 오늘
+  const serverFirst = useRecordCalendar(today)?.firstRecordDate ?? null
+  const firstRecordDay = records.reduce(
+    (earliest, record) => {
+      const day = startOfDay(new Date(record.measuredAt))
+      return day < earliest ? day : earliest
+    },
+    serverFirst && serverFirst < today ? startOfDay(serverFirst) : today,
+  )
   // 임신 시작일(예정일 280일 전)부터. 그보다 늦게 기록을 시작했으면 첫 기록부터
   const due = parseDateKey(dueDate)
   const pregnancyStart = due ? addDays(due, -FULL_TERM_DAYS) : null
@@ -75,6 +81,8 @@ function ReportPeriodSheet({ today, onCreate, onClose }: ReportPeriodSheetProps)
     return { from: addDays(today, -(REPORT_DAYS - 1)), to: today }
   })()
 
+  // 고른 기간 기록을 서버와 맞춰 잰 횟수를 셈(31일보다 지난 날 포함)
+  useRangeSync(range?.from ?? today, range?.to ?? today)
   const measured = range
     ? records.filter((record) => {
         const at = new Date(record.measuredAt)
@@ -139,8 +147,13 @@ function ReportPeriodSheet({ today, onCreate, onClose }: ReportPeriodSheetProps)
       )}
 
       <p className="bg-grey-50 text-grey-700 text-t7 rounded-xl px-3.5 py-3 leading-relaxed">
-        기간 안에 기준이 바뀌었으면 기록마다 그때 기준으로 세어요. 평균이나 그래프 없이 기록만
-        담아요.
+        기간 안에 기준이 바뀌었으면
+        <br />
+        기록마다 그때 기준으로 세어요.
+        <br />
+        평균·그래프 없이 목표 밖 횟수와
+        <br />
+        실제 값만 담아요.
       </p>
 
       <button

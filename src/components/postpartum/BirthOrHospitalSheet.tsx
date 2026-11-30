@@ -36,7 +36,7 @@ function BirthOrHospitalSheet({ onNext, onClose }: BirthOrHospitalSheetProps) {
         <img src={sheetCharacter} alt="" width={64} height={64} />
       </div>
       <p className="text-t6 text-grey-600">
-        고르면 측정·인슐린 알림을 바로 멈출게요.
+        고르면 측정·인슐린 알림을 멈춰요.
         <br />
         지금까지의 기록은 그대로 남아요.
       </p>

@@ -5,6 +5,7 @@ import { ROUTES, communityNewsPath } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { getCards, getSavedCards } from '@/api/cards'
 import type { NewsSummary } from '@/types/news'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 type Tab = 'all' | 'saved'
 
@@ -69,15 +70,20 @@ function NewsListPage() {
         </div>
         <p className="text-t7 text-grey-500">모든 카드에 공식 출처와 확인일이 있어요.</p>
 
-        {cards.length === 0 ? (
+        {cards.length === 0 && all === undefined ? (
+          <SkeletonList label="소식을 불러오는 중이에요" card />
+        ) : cards.length === 0 ? (
           <p className="text-grey-500 py-16 text-center text-sm leading-normal">
-            {all === undefined
-              ? '소식을 불러오는 중이에요'
-              : all === null
-                ? '소식을 불러오지 못했어요. 잠시 후 다시 열어 주세요'
-                : tab === 'all'
-                  ? '아직 올라온 소식이 없어요'
-                  : '카드에서 저장을 누르면 여기에 모여요'}
+            {all === null ? (
+              '소식을 불러오지 못했어요. 잠시 후 다시 열어 주세요'
+            ) : tab === 'all' ? (
+              '아직 올라온 소식이 없어요'
+            ) : (
+              <>
+                <span className="text-grey-900 block font-bold">저장한 카드가 없어요</span>
+                카드에서 「저장」을 누르면 여기에 모여요.
+              </>
+            )}
           </p>
         ) : (
           <section className="flex flex-col gap-2.5">
@@ -97,7 +103,7 @@ function NewsListPage() {
                     {/* 내려간 카드는 수가 0이라 확인일로 */}
                     <span className="text-grey-600 text-xs leading-snug">
                       {card.slideCount > 0
-                        ? `출처 ${card.sourceCount} · ${card.slideCount}장`
+                        ? `출처 ${card.sourceCount}곳 · ${card.slideCount}장`
                         : `확인일 ${formatShortDate(card.checkedAt)}`}
                     </span>
                   </button>

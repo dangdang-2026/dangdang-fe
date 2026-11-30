@@ -114,9 +114,10 @@ function RiskCard({ text, actions, dose, risk }: RiskCardProps) {
 
   const type: RiskType = risk?.type ?? (actions.includes('CALL_109') ? 'MIND' : 'URGENT')
   const legacy = type === 'HYPO' ? HYPO_DEFAULT : LEGACY[type === 'MIND' ? 'MIND' : 'URGENT']
-  // 예전 줄: 병원 번호가 없으면 병원 연락 대신 바로 연락하라고
+  // 예전 줄: 병원 번호가 없으면 병원 연락 대신 119 먼저
   const title =
-    risk?.title || (type === 'URGENT' && !hospital.phone ? '지금 바로 연락해 주세요' : legacy.title)
+    risk?.title ||
+    (type === 'URGENT' && !hospital.phone ? '지금은 119에 먼저 연락해 주세요' : legacy.title)
   const warning = risk?.warning || legacy.warning
   // 서버가 준 순서대로. 예전 줄은 버튼 목록이 비어 있을 수 있어 예전처럼 정해진 버튼(119는 늘)
   const order: ChatCallAction[] = risk

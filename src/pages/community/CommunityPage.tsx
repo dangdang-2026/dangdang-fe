@@ -35,6 +35,7 @@ import {
 import { useAnnouncements, useOpenAnnouncement } from '@/hooks/useAnnouncement'
 import type { PostSort } from '@/types/community'
 import { formatShortDate, parseDateKey } from '@/utils/date'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 // Figma U-01 커뮤니티 메인 · U-06·U-07 검색 · U-08 불러오지 못함
 function CommunityPage() {
@@ -168,8 +169,12 @@ function CommunityPage() {
           {!online || list.status === 'error' ? (
             <CommunityEmpty
               variant="sorry"
-              title="글을 불러오지 못했어요"
-              description="인터넷 연결을 확인하고 다시 시도해 주세요."
+              title={online ? '글을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
+              description={
+                online
+                  ? '잠시 후 다시 시도해 주세요.'
+                  : '인터넷 연결을 확인하고 다시 시도해 주세요.'
+              }
               action={{
                 icon: iconRefresh,
                 label: '다시 불러오기',
@@ -284,13 +289,11 @@ function CommunityPage() {
                   onClick={list.loadMore}
                 />
               )}
-              {list.status !== 'done' || list.posts.length === 0 ? (
+              {list.status === 'loading' ? (
+                <SkeletonList label="글을 불러오는 중이에요" card className="py-2" />
+              ) : list.status !== 'done' || list.posts.length === 0 ? (
                 <p className="text-grey-500 py-12 text-center text-sm leading-normal">
-                  {list.status === 'loading'
-                    ? '글을 불러오는 중이에요'
-                    : sort === 'popular'
-                      ? '오늘 인기 글이 아직 없어요'
-                      : '아직 올라온 글이 없어요'}
+                  {sort === 'popular' ? '오늘 인기 글이 아직 없어요' : '아직 올라온 글이 없어요'}
                 </p>
               ) : null}
             </>

@@ -4,7 +4,7 @@ import iconHospital from '@/assets/icons/hospital.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
 import MonthCalendar from '@/components/visit/MonthCalendar'
-import { usePrimaryHospital } from '@/hooks/usePrimaryHospital'
+import { useVisitHospital } from '@/hooks/useVisitHospital'
 import { formatMeridiemTime, formatTime, startOfDay } from '@/utils/date'
 
 // 시각을 정하지 않았을 때 기본 진료 시각
@@ -13,7 +13,7 @@ const DEFAULT_TIME = '10:30'
 type VisitDateSheetProps = {
   // 처음 묻기(C-01) / 고치기(C-18)
   editing?: boolean
-  // 다른 병원 진료일을 고를 때. 없으면 대표 병원
+  // 다른 병원 진료일을 고를 때. 없으면 지금 진료 일정의 병원
   hospitalName?: string
   initialAt: Date | null
   today: Date
@@ -32,7 +32,7 @@ function VisitDateSheet({
   onUnknown,
   onClose,
 }: VisitDateSheetProps) {
-  const hospital = usePrimaryHospital()
+  const hospital = useVisitHospital()
   const [date, setDate] = useState<Date | null>(initialAt ? startOfDay(initialAt) : null)
   const [time, setTime] = useState(initialAt ? formatTime(initialAt) : DEFAULT_TIME)
   const [timeSheet, setTimeSheet] = useState(false)
@@ -71,7 +71,7 @@ function VisitDateSheet({
           <img src={iconClockDark} alt="" width={14} height={14} />
           {timeLabel}
         </button>
-        {/* 병원 등록 연동 전이라 표시만 */}
+        {/* 고를 수는 없고 표시만 */}
         <span className="bg-grey-100 text-grey-700 flex items-center gap-1 rounded-full px-3.5 py-2 text-sm leading-normal font-bold">
           <img src={iconHospital} alt="" width={14} height={14} />
           {hospitalName ?? hospital.name}
@@ -91,13 +91,14 @@ function VisitDateSheet({
         className="text-subtitle-1 bg-grey-100 text-grey-700 h-14 rounded-xl leading-none"
         onClick={onUnknown}
       >
-        아직 몰라요 · 나중에 적을게요
+        {editing ? '진료일 지우기' : '아직 몰라요 · 나중에 적을게요'}
       </button>
 
       {timeSheet && (
         <TimeWheelSheet
-          title="진료 시각"
+          title="진료 시간"
           value={time}
+          minuteStep={5}
           onDone={(next) => {
             setTime(next)
             setTimeSheet(false)

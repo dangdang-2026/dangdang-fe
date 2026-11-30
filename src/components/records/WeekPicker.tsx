@@ -3,7 +3,7 @@ import iconNavPrev from '@/assets/icons/nav-prev.svg'
 import dotGrey from '@/assets/icons/dot-grey.svg'
 import dotPrimary from '@/assets/icons/dot-primary.svg'
 import CalendarToggle from '@/components/records/CalendarToggle'
-import { addDays, formatWeekLabel, isSameDay, startOfWeek } from '@/utils/date'
+import { addDays, formatWeekLabel, getWeekStripStart, isSameDay } from '@/utils/date'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -19,9 +19,9 @@ type WeekPickerProps = {
 
 // Figma D-01 주간 날짜 선택. 오늘 이후는 고를 수 없음
 function WeekPicker({ selected, today, hasRecord, onSelect, onExpand }: WeekPickerProps) {
-  const weekStart = startOfWeek(selected)
+  const weekStart = getWeekStripStart(selected, today)
   const days = WEEKDAYS.map((_, index) => addDays(weekStart, index))
-  const isCurrentWeek = isSameDay(weekStart, startOfWeek(today))
+  const isCurrentWeek = days.some((day) => isSameDay(day, today))
 
   // 주를 옮기면 같은 요일, 오늘을 넘으면 오늘
   const moveWeek = (offset: number) => {
@@ -50,7 +50,7 @@ function WeekPicker({ selected, today, hasRecord, onSelect, onExpand }: WeekPick
       </div>
 
       <ul className="flex justify-between">
-        {days.map((day, index) => {
+        {days.map((day) => {
           const isSelected = isSameDay(day, selected)
           const isFuture = day > today
           // Figma D-01 점은 오늘만 주황. 고른 날은 동그라미로 표시
@@ -64,7 +64,7 @@ function WeekPicker({ selected, today, hasRecord, onSelect, onExpand }: WeekPick
           return (
             <li key={day.toISOString()} className="flex flex-col items-center gap-1.5">
               <span className="text-grey-500 text-xs leading-normal font-medium">
-                {WEEKDAYS[index]}
+                {WEEKDAYS[day.getDay()]}
               </span>
               <button
                 type="button"

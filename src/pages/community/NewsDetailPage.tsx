@@ -49,6 +49,22 @@ function useCard(id: string | undefined) {
   return id && result?.id === id ? result.card : id ? undefined : null
 }
 
+// 카드 이미지 장. 못 불러오면 설명 글(alt)로 대신 보여 줌
+function SlideImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      // 긴 설명도 첫 줄부터 읽게 위에서부터, 넘치면 칸 안에서 스크롤. 위 쪽수 표시만큼 띄움
+      <p className="text-grey-800 size-full overflow-y-auto px-6 pt-12 pb-6 text-base leading-relaxed font-medium break-keep">
+        {alt}
+      </p>
+    )
+  }
+  return (
+    <img src={src} alt={alt} className="size-full object-cover" onError={() => setFailed(true)} />
+  )
+}
+
 // 정정 자세히의 첫 줄이 전/후가 아니면 제목으로 씀
 const isChangeLine = (line: string) => line.startsWith('전 ') || line.startsWith('후 ')
 const correctionTitle = (detail: string) => {
@@ -69,7 +85,9 @@ function NewsDetailPage() {
   // 공감 요청이 오가는 동안은 다시 누르지 않게. 공감 · 취소가 엇갈려 서버와 화면이 어긋나지 않게
   const [likePending, setLikePending] = useState(false)
   const [savedNow, setSavedNow] = useState<{ id: string; saved: boolean } | null>(null)
-  const [slide, setSlide] = useState(0)
+  // 보고 있는 장. 다른 카드로 넘어가면 1장부터
+  const [slideAt, setSlideAt] = useState<{ id: string; index: number } | null>(null)
+  const slide = slideAt && slideAt.id === id ? slideAt.index : 0
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [askOpen, setAskOpen] = useState(false)
   const [correctionOpen, setCorrectionOpen] = useState(false)
@@ -276,38 +294,63 @@ function NewsDetailPage() {
           className="-mx-5 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-5"
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget
-            setSlide(Math.round(scrollLeft / (clientWidth - 28)))
+            setSlideAt({ id: id ?? '', index: Math.round(scrollLeft / (clientWidth - 28)) })
           }}
         >
-          {card.slides.map((item, index) => (
-            <li
-              key={item.headline}
-              aria-label={`${index + 1} / ${card.slides.length}`}
-              className="rounded-banner flex h-100 w-full shrink-0 snap-center flex-col gap-3.5 bg-yellow-50 p-6"
-            >
-              <p className="flex justify-between text-xs leading-snug">
-                <span className="text-grey-800 font-bold">{item.eyebrow}</span>
-                <span className="text-grey-500 font-medium">
+          {card.slides.map((item, index) =>
+            item.imageUrl ? (
+              // 이미지 장(1080×1350): 그림 안에 글이 다 있어 4:5 칸에 그림만
+              <li
+                key={index}
+                aria-label={`${index + 1} / ${card.slides.length}`}
+                className="rounded-banner relative aspect-4/5 w-full shrink-0 snap-center overflow-hidden bg-yellow-50"
+              >
+                <SlideImage src={item.imageUrl} alt={item.alt ?? ''} />
+                <span className="bg-grey-900/50 absolute top-3 right-3 rounded-full px-2 py-0.5 text-xs leading-snug font-medium text-white">
                   {index + 1} / {card.slides.length}
                 </span>
-              </p>
-              {item.source && (
-                <p className="text-grey-700 text-base leading-snug font-bold">{item.source}</p>
-              )}
-              <p className="text-grey-900 text-title-2 leading-snug break-keep">{item.headline}</p>
-              <p className="text-grey-700 text-base leading-snug font-medium break-keep">
-                {item.body}
-              </p>
-              {index < card.slides.length - 1 && (
-                <p className="text-t7 text-grey-500 mt-auto font-medium">넘겨서 다음 카드 보기 →</p>
-              )}
-            </li>
-          ))}
+                {/* 그림엔 넘기라는 안내가 없어 글 장처럼 마지막 장 빼고 띄움 */}
+                {index < card.slides.length - 1 && (
+                  <span className="bg-grey-900/50 text-t7 absolute right-3 bottom-3 rounded-full px-2.5 py-1 font-medium text-white">
+                    넘겨서 다음 카드 보기 →
+                  </span>
+                )}
+              </li>
+            ) : (
+              <li
+                key={index}
+                aria-label={`${index + 1} / ${card.slides.length}`}
+                // 그림 장과 같은 4:5. 섞여 있어도 넘길 때 높이가 같게
+                className="rounded-banner flex aspect-4/5 w-full shrink-0 snap-center flex-col gap-3.5 bg-yellow-50 p-6"
+              >
+                <p className="flex justify-between text-xs leading-snug">
+                  <span className="text-grey-800 font-bold">{item.eyebrow}</span>
+                  <span className="text-grey-500 font-medium">
+                    {index + 1} / {card.slides.length}
+                  </span>
+                </p>
+                {item.source && (
+                  <p className="text-grey-700 text-base leading-snug font-bold">{item.source}</p>
+                )}
+                <p className="text-grey-900 text-title-2 leading-snug break-keep">
+                  {item.headline}
+                </p>
+                <p className="text-grey-700 text-base leading-snug font-medium break-keep">
+                  {item.body}
+                </p>
+                {index < card.slides.length - 1 && (
+                  <p className="text-t7 text-grey-500 mt-auto font-medium">
+                    넘겨서 다음 카드 보기 →
+                  </p>
+                )}
+              </li>
+            ),
+          )}
         </ul>
         <p aria-hidden className="flex justify-center gap-1.5">
-          {card.slides.map((item, index) => (
+          {card.slides.map((_, index) => (
             <span
-              key={item.headline}
+              key={index}
               className={`h-1.5 rounded-full ${index === slide ? 'bg-primary w-4.5' : 'bg-grey-300 w-1.5'}`}
             />
           ))}

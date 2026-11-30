@@ -1,4 +1,5 @@
 import { apiClient, type BaseResponse } from '@/api/axios'
+import type { ServerExtract } from '@/api/visitNote'
 
 // 백엔드 VisitResponse. 날짜 미정이면 visitAt null
 export type VisitResponse = {
@@ -56,6 +57,11 @@ export async function updateVisitAt(visitId: string, visitAt: string | null) {
   return data.data
 }
 
+// 진료 일정 삭제. 그 일정의 질문 · 메모도 같이 지워짐
+export async function deleteVisit(visitId: string) {
+  await apiClient.delete(`/visits/${visitId}`)
+}
+
 // 백엔드 VisitQuestionResponse. sortOrder 작은 순 → 먼저 만든 순
 export type VisitQuestionResponse = {
   questionId: number
@@ -109,6 +115,8 @@ export async function deleteVisitQuestion(visitId: string, questionId: string) {
 export type VisitNoteResponse = {
   noteId: number
   content: string
+  // AI 정리 결과. 정리한 적 없거나 정리 뒤 메모를 고쳤으면 null, 예전 서버면 없음
+  aiExtract?: ServerExtract | null
   createdAt: string
   updatedAt: string
 }
@@ -119,6 +127,36 @@ export async function getVisitNotes(visitId: string) {
     `/visits/${visitId}/notes`,
   )
   return data.data ?? []
+}
+
+// 백엔드 VisitDetailResponse 중 메모 한 개 보기에 쓰는 칸
+type VisitDetailResponse = VisitResponse & { notes: VisitNoteResponse[] }
+
+// 진료 일정 하나와 그 메모(먼저 쓴 순)
+export async function getVisitDetail(visitId: string) {
+  const { data } = await apiClient.get<BaseResponse<VisitDetailResponse>>(`/visits/${visitId}`)
+  if (!data.data) throw new Error('진료 일정 응답이 비어 있음')
+  return data.data
+}
+
+// 진료 메모 모아 보기 한 줄
+export type VisitNoteEntry = { visit: VisitResponse; note: VisitNoteResponse }
+
+// 진료마다 메모를 받는 서버라 한 번에 몇 개씩만 동시에 요청
+const NOTE_FETCH_BATCH = 5
+
+// 모든 진료 일정의 메모. 진료일 늦은 순, 날짜 미정은 메모 쓴 때로 섞음
+export async function getAllVisitNotes() {
+  const visits = await getAllVisits()
+  const entries: VisitNoteEntry[] = []
+  for (let start = 0; start < visits.length; start += NOTE_FETCH_BATCH) {
+    const batch = visits.slice(start, start + NOTE_FETCH_BATCH)
+    const notes = await Promise.all(batch.map((visit) => getVisitNotes(String(visit.visitId))))
+    batch.forEach((visit, index) => notes[index].forEach((note) => entries.push({ visit, note })))
+  }
+  const sortKey = ({ visit, note }: VisitNoteEntry) =>
+    new Date(visit.visitAt ?? note.createdAt).getTime()
+  return entries.sort((a, b) => sortKey(b) - sortKey(a) || b.note.noteId - a.note.noteId)
 }
 
 // 진료 메모 등록(5000자). 적은 그대로 저장, AI 정리는 안 돌림

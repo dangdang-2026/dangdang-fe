@@ -23,6 +23,7 @@ import { useOnline } from '@/hooks/useOnline'
 import { usePostList } from '@/hooks/usePostList'
 import type { PostAudience } from '@/api/posts'
 import type { BoardKey, PostSort } from '@/types/community'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 // 게시판 「전체」 필터. 글쓴이의 지금 임신 상태 기준(서버 audience)
 const AUDIENCE_OPTIONS: { value: PostAudience; label: string }[] = [
@@ -130,8 +131,10 @@ function BoardPage() {
       {!online || list.status === 'error' ? (
         <CommunityEmpty
           variant="sorry"
-          title="글을 불러오지 못했어요"
-          description="인터넷 연결을 확인하고 다시 시도해 주세요."
+          title={online ? '글을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
+          description={
+            online ? '잠시 후 다시 시도해 주세요.' : '인터넷 연결을 확인하고 다시 시도해 주세요.'
+          }
           action={{
             icon: iconRefresh,
             label: '다시 불러오기',
@@ -185,9 +188,7 @@ function BoardPage() {
           )}
 
           {list.status === 'loading' && (
-            <p className="text-grey-500 py-12 text-center text-sm leading-normal">
-              글을 불러오는 중이에요
-            </p>
+            <SkeletonList label="글을 불러오는 중이에요" card className="py-2" />
           )}
           {list.status === 'done' && boardPosts.length === 0 && (
             <CommunityEmpty

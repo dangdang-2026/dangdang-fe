@@ -62,8 +62,12 @@ export function formatNutritionBasis({ food, portion, grams }: NutritionItem) {
   return grams ? `${grams} g` : formatPortion(portion ?? 'one', food.unit)
 }
 
+// 같은 이름이면 상점 상품을 먼저(내 음식과 이름이 겹쳐도 상품으로 저장 · 후기에 모이게)
 export function findFood(name: string, foods: Food[]) {
-  return foods.find((food) => food.name === name)
+  return (
+    foods.find((food) => food.name === name && food.productId) ??
+    foods.find((food) => food.name === name)
+  )
 }
 
 // 고른 음식 중 처음 나오는 주식

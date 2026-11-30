@@ -70,3 +70,26 @@ export async function openSellerPage(getUrl: () => Promise<string>) {
 }
 
 export const productPath = (id: string) => ROUTES.SHOP_PRODUCT.replace(':id', id)
+
+// 식사에 적을 「브랜드 상품명」. 서버 식사 항목 이름과 같게
+export const productFoodName = (product: { brand: string; name: string }) =>
+  `${product.brand} ${product.name}`
+
+export const productReviewsPath = (id: string) => ROUTES.SHOP_PRODUCT_REVIEWS.replace(':id', id)
+
+// 예: 목표 안 18/23명. 모으는 중(5명 미만)이거나 서버가 안 주면 null
+export function formatReviewShort(
+  review:
+    | { collecting: boolean; reviewerCount: number | null; inTargetCount: number | null }
+    | null
+    | undefined,
+) {
+  if (
+    !review ||
+    review.collecting ||
+    review.reviewerCount === null ||
+    review.inTargetCount === null
+  )
+    return null
+  return `목표 안 ${review.inTargetCount}/${review.reviewerCount}명`
+}

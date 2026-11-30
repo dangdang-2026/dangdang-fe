@@ -128,6 +128,9 @@ function NutritionCard({ items, edits, onEditsChange, onShowSource }: NutritionC
               </div>
             ))}
           </dl>
+          <p className="text-grey-600 text-xs leading-normal">
+            음식점·조리법에 따라 실제와 달라요.
+          </p>
           {edit ? (
             <div className="flex flex-wrap gap-2">
               <button type="button" className={OUTLINE_BUTTON} onClick={() => setEditing(true)}>

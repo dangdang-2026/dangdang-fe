@@ -4,7 +4,7 @@ import { useHospitalStore } from '@/stores/useHospitalStore'
 import { useGlucoseStore } from '@/stores/useGlucoseStore'
 import { useProfileStore } from '@/stores/useProfileStore'
 import { getCriteriaAt } from '@/utils/criteria'
-import { formatMonthDay } from '@/utils/date'
+import { formatMonthDay, formatShortDate } from '@/utils/date'
 import { formatPregnancyRange } from '@/utils/pregnancy'
 import { buildReport, formatCriteria, type ReportMissed, type ServerReport } from '@/utils/report'
 
@@ -54,14 +54,17 @@ export function useReportContent({
 
   const report = buildReport({ records, meals, from, to, versions, missed, server })
   const pregnancy = formatPregnancyRange(dueDate, from, to)
-  const periodLabel = `${formatMonthDay(from)} – ${formatMonthDay(to)}${pregnancy ? ` · ${pregnancy}` : ''}`
-  const title = hideName || !name ? '혈당 기록' : `${name} 님 혈당 기록`
+  const periodLabel = `${formatMonthDay(from)} – ${formatMonthDay(to)}${pregnancy ? ` · ${pregnancy}` : ''} · ${hospital.name} 진료용`
+  // 이름을 가리면 ○○○ 님
+  const title = hideName ? '○○○ 님 혈당 기록' : name ? `${name} 님 혈당 기록` : '혈당 기록'
   // 기준 줄은 마지막 날 기준
-  const { targets, postMealHours } = getCriteriaAt(versions, to)
+  const { targets, postMealHours, appliedFrom, version } = getCriteriaAt(versions, to)
   const criteria = formatCriteria(targets, postMealHours)
+  // 첫 기준은 가입 전부터라 받은 날짜를 안 붙임
+  const receivedOn = version === 1 ? '' : `${formatShortDate(new Date(appliedFrom))} `
   const criteriaLines = [
-    criteria ? `기준: ${criteria}` : '기준: 적은 목표가 없어 비교하지 않았어요',
-    `${hospital.name} 안내 · 본인 입력`,
+    criteria ? `병원 기준 ${criteria} (mg/dL)` : '병원 기준: 적은 목표가 없어 비교하지 않았어요',
+    `${receivedOn}${hospital.name} 안내 · 본인 입력`,
   ]
 
   return { report, title, periodLabel, criteriaLines, hospital }

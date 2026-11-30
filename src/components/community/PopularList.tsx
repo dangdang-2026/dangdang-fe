@@ -8,6 +8,7 @@ import PostRow from '@/components/community/PostRow'
 import { usePostList } from '@/hooks/usePostList'
 import type { Post } from '@/types/community'
 import { POPULAR_PERIOD, type PopularPeriod } from '@/utils/community'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 const PERIOD_OPTIONS = (Object.keys(POPULAR_PERIOD) as PopularPeriod[]).map((value) => ({
   value,
@@ -68,13 +69,14 @@ function PopularList({ now, onOpen, onPolicy }: PopularListProps) {
           action={{ icon: iconRefresh, label: '다시 불러오기', onClick: list.reload }}
         />
       ) : (
-        items.length === 0 && (
+        items.length === 0 &&
+        (list.status === 'loading' ? (
+          <SkeletonList label="글을 불러오는 중이에요" card className="py-2" />
+        ) : (
           <p className="text-grey-500 py-12 text-center text-sm leading-normal">
-            {list.status === 'loading'
-              ? '글을 불러오는 중이에요'
-              : `${POPULAR_PERIOD[period].label} 인기 글이 아직 없어요`}
+            {`${POPULAR_PERIOD[period].label} 인기 글이 아직 없어요`}
           </p>
-        )
+        ))
       )}
     </>
   )

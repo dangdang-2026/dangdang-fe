@@ -4,7 +4,6 @@ import { getErrorCode, isRetryableError } from '@/api/axios'
 import {
   createInsulinLog,
   deleteInsulinLog,
-  getInsulinLogs,
   updateInsulinLog,
   type InsulinInput,
 } from '@/api/insulin'
@@ -13,7 +12,6 @@ import { applyMealItems, toMealContent, type MealItemSummary } from '@/api/mealI
 import {
   createMeal,
   deleteMeal,
-  getAllMeals,
   restoreMeal as restoreMealApi,
   skipMealMeasure,
   updateMealStart,
@@ -22,7 +20,6 @@ import {
 import {
   createReading,
   deleteReading,
-  getAllReadings,
   linkReadingToMeal,
   restoreReading,
   updateReading,
@@ -65,9 +62,9 @@ type GlucoseState = {
   // 지운 기록. 화면·리포트에선 빼고 기록용으로만 보관
   deletedRecords: (GlucoseRecord & { deletedAt: string })[]
   insulins: InsulinRecord[]
-  // 이 기기에서 기록을 전부 받아 둔 계정. 같은 계정이면 앱 켤 때 최근 기간만 받음
+  // 이 기기에서 기록을 받아 둔 계정. 계정이 바뀌면 앞 계정 인슐린을 비움
   syncedUserId: number | null
-  // 인슐린을 전부 받아 둔 계정. 혈당 · 식사와 따로, 실패하면 다음에 다시 전부
+  // 인슐린을 받아 둔 계정. 예전 버전 저장값 호환용으로 남김
   insulinSyncedUserId: number | null
 }
 
@@ -224,13 +221,29 @@ function rememberServerFoods(items: MealItemSummary[]) {
   const knownFoods = getKnownFoods()
   const codes = new Set(knownFoods.flatMap((food) => (food.code ? [food.code] : [])))
   const names = new Set(knownFoods.map((food) => food.name))
+  const products = new Set(knownFoods.flatMap((food) => (food.productId ? [food.name] : [])))
   items.forEach((item) => {
+    // 상점 상품은 이름 · 번호만(단위는 개). 같은 이름 음식이 있어도 상품으로 남김
+    if (item.productId) {
+      if (!products.has(item.name)) {
+        useFoodStore
+          .getState()
+          .rememberFood({ name: item.name, unit: '개', productId: String(item.productId) })
+        products.add(item.name)
+      }
+      return
+    }
     const code = item.foodCode
     if (!code || codes.has(code) || names.has(item.name) || fetchingFoods.has(code)) return
     fetchingFoods.add(code)
     foodQueue = foodQueue
       .then(() => getFood(code))
-      .then(({ food }) => useFoodStore.getState().rememberFood({ ...food, name: item.name }))
+      .then(({ food }) => {
+        // 받는 사이 같은 이름 상품을 골랐으면 덮지 않음(rememberFood는 같은 이름을 바꿔 끼움)
+        const picked = useFoodStore.getState().pickedFoods
+        if (picked.some((known) => known.name === item.name && known.productId)) return
+        useFoodStore.getState().rememberFood({ ...food, name: item.name })
+      })
       .catch(() => {})
       .finally(() => fetchingFoods.delete(code))
   })
@@ -311,24 +324,6 @@ export function saveMealStart(type: MealType, now = new Date()) {
   })
   startingMeals.set(type, job)
   return job
-}
-
-// 못 보낸 식사를 먼저 보내고 서버 식사로 바꿈. 음식·양·건너뜀처럼 기기에만 있는 정보는 같은 식사에 다시 붙임
-export async function syncMeals() {
-  await sendPendingMeals()
-  const server = await getAllMeals()
-  useGlucoseStore.setState((state) => {
-    const local = new Map(state.meals.map((meal) => [meal.id, meal]))
-    const synced = server.map((meal) => mergeServerMeal(meal, local.get(meal.id)))
-    // 또 못 보낸 식사는 기기에 남겨 다음에 다시 보냄
-    const stillPending = state.meals.filter((meal) => meal.pending)
-    return {
-      meals: [...synced, ...stillPending].sort(
-        (a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime(),
-      ),
-    }
-  })
-  await pushUnsentItems()
 }
 
 // 못 보낸 식사를 서버로. 실패한 식사는 pending 그대로
@@ -434,18 +429,6 @@ function mergeInsulins(
   ].sort((a, b) => toTime(a.takenAt) - toTime(b.takenAt))
 }
 
-// 서버 인슐린 전부로 바꿈. 서버 연동 전 기기에만 있던 기록 · 요청 중 새로 적은 건 남김
-async function syncAllInsulins() {
-  const known = new Set(useGlucoseStore.getState().insulins.map((insulin) => insulin.id))
-  const startedAt = Date.now()
-  const server = await getInsulinLogs(new Date(ALL_FROM_YEAR, 0, 1), new Date())
-  useGlucoseStore.setState((state) => ({
-    insulins: mergeInsulins(state.insulins, server, () => true, known, startedAt),
-  }))
-}
-
-// 서버가 받는 가장 이른 해(2000년)
-const ALL_FROM_YEAR = 2000
 // 앱 켤 때 받는 최근 기간. 서버 기간 조회 상한(31일)
 export const RANGE_MAX_DAYS = 31
 
@@ -454,34 +437,18 @@ export function syncRange(from: Date, to: Date) {
   return syncServerRange(() => getRecords(from, to))
 }
 
-// 앱 켤 때 · 로그인 뒤. 이 기기에서 이 계정을 처음 받으면(계정이 바뀌어도) 전부, 그 뒤로는 최근 31일만
+// 앱 켤 때 · 로그인 뒤. 처음 받는 계정도 최근 31일만, 더 지난 날은 그 날을 볼 때 받음
 export async function syncGlucose(userId: number) {
-  const { syncedUserId, insulinSyncedUserId } = useGlucoseStore.getState()
-  if (syncedUserId !== userId) {
-    // 다른 계정 인슐린은 바로 비움. 다른 계정 식사 · 혈당은 로그인 때(claimDevice) 비움
-    if (syncedUserId !== null) useGlucoseStore.setState({ insulins: [], insulinSyncedUserId: null })
-    // 인슐린이 실패해도 혈당 · 식사는 받아 둔 것으로
-    await Promise.all([syncMeals(), syncRecords(), syncInsulinsOnce(userId)])
-    useGlucoseStore.setState({ syncedUserId: userId })
-    return
+  const { syncedUserId } = useGlucoseStore.getState()
+  // 다른 계정 인슐린은 바로 비움. 다른 계정 식사 · 혈당은 로그인 때(claimDevice) 비움
+  if (syncedUserId !== null && syncedUserId !== userId) {
+    useGlucoseStore.setState({ insulins: [], insulinSyncedUserId: null })
   }
-  // 인슐린을 아직 전부 못 받았으면 다시 시도
-  const insulinJob = insulinSyncedUserId === userId ? undefined : syncInsulinsOnce(userId)
   await sendPendingMeals()
   const today = startOfDay(new Date())
   await syncRange(addDays(today, -(RANGE_MAX_DAYS - 1)), today)
+  useGlucoseStore.setState({ syncedUserId: userId, insulinSyncedUserId: userId })
   await pushUnsentItems()
-  await insulinJob
-}
-
-// 인슐린 전부 받기. 성공했을 때만 받아 둔 계정으로 기록
-async function syncInsulinsOnce(userId: number) {
-  try {
-    await syncAllInsulins()
-    useGlucoseStore.setState({ insulinSyncedUserId: userId })
-  } catch {
-    // 다음에 앱 켤 때 다시 전부 받음
-  }
 }
 
 // 서버에 등록한 뒤 기기에 반영. 서버에 있는 식사면 끼니도 서버에 연결, 못 보낸 식사면 기기에서만
@@ -508,27 +475,6 @@ export async function saveRecord(
   const current = useGlucoseStore.getState().meals.find((item) => item.id === mealId)
   if (record.unlinked && current && !current.pending) void linkUnlinkedRecords()
   return record
-}
-
-// 서버 기록으로 바꿈. 처음 값은 기기에서, 끼니 연결은 서버에 없을 때만 기기 값으로
-export async function syncRecords() {
-  const server = await getAllReadings()
-  useGlucoseStore.setState((state) => {
-    const local = new Map(state.records.map((record) => [record.id, record]))
-    return {
-      records: server.map((record) => {
-        const prev = local.get(record.id)
-        if (!prev) return record
-        return {
-          ...record,
-          mealId: record.mealId ?? prev.mealId,
-          mealType: record.mealType ?? prev.mealType,
-          original: prev.original,
-          unlinked: record.mealId ? undefined : prev.unlinked,
-        }
-      }),
-    }
-  })
 }
 
 // 서버에 인슐린을 저장한 뒤 기기에도 추가

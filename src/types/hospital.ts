@@ -15,6 +15,7 @@ export type HospitalInfo = {
 export type Hospital = HospitalInfo & {
   id: string
   department: Department
-  // 대표 병원은 useVisitStore의 다음 진료일을 씀
+  // 진료 일정 연동 전에 기기에만 적은 진료일. 다음 동기화 때 서버 일정으로 옮기고 비움
+  // 화면엔 useVisitStore의 nextVisitAt · siteVisits를 씀
   nextVisitAt: string | null
 }

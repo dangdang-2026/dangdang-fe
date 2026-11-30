@@ -40,7 +40,7 @@ function MonthCalendar({ selected, today, pick = 'future', onSelect }: MonthCale
           type="button"
           aria-label="이전 달"
           disabled={pick === 'future' && isCurrentMonth}
-          className="disabled:opacity-30"
+          className="-m-3 p-3 disabled:opacity-30"
           onClick={() => moveMonth(-1)}
         >
           <img src={iconNavPrev} alt="" width={18} height={18} />
@@ -52,7 +52,7 @@ function MonthCalendar({ selected, today, pick = 'future', onSelect }: MonthCale
           type="button"
           aria-label="다음 달"
           disabled={pick === 'past' && isCurrentMonth}
-          className="disabled:opacity-30"
+          className="-m-3 p-3 disabled:opacity-30"
           onClick={() => moveMonth(1)}
         >
           <img src={iconNavNext} alt="" width={18} height={18} />

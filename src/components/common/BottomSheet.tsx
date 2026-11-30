@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useBackToClose } from '@/hooks/useBackToClose'
 
 type BottomSheetProps = {
   label: string
@@ -18,6 +19,9 @@ function BottomSheet({ label, onClose, children }: BottomSheetProps) {
   useEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
+
+  // 안드로이드 뒤로 키는 화면 대신 시트만 닫음
+  useBackToClose(onClose)
 
   const sheetRef = useRef<HTMLElement>(null)
   // 시트를 연 버튼. 안쪽 입력칸이 먼저 포커스를 받기 전에 기억

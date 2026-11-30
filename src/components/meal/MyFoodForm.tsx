@@ -82,7 +82,7 @@ function MyFoodForm({ initialName, editing, onBack, onAdd, onDelete }: MyFoodFor
         <input
           type="text"
           value={name}
-          className="bg-grey-50 text-t6 text-grey-900 rounded-key px-3.5 py-3 font-medium outline-none"
+          className="bg-grey-50 text-grey-900 rounded-key px-3.5 py-3 text-base font-medium outline-none"
           onChange={(event) => setName(event.target.value)}
         />
       </label>
@@ -123,7 +123,7 @@ function MyFoodForm({ initialName, editing, onBack, onAdd, onDelete }: MyFoodFor
               aria-label="비슷한 음식 검색"
               placeholder="비슷한 음식 이름"
               value={query}
-              className="bg-grey-50 text-t6 text-grey-900 placeholder:text-grey-400 rounded-key px-3.5 py-3 font-medium outline-none"
+              className="bg-grey-50 text-grey-900 placeholder:text-grey-400 rounded-key px-3.5 py-3 text-base font-medium outline-none"
               onChange={(event) => setQuery(event.target.value)}
             />
             {searchResults.length > 0 && (

@@ -7,6 +7,8 @@ type CommentComposerProps = {
   // 예: 익명 산모님께 답글. 없으면 글에 댓글
   replyTo: string | null
   nickname: string
+  // 내 글에 남기면 ‘글쓴이’로 보임
+  asAuthor?: boolean
   // 내 댓글 고치기면 그 본문으로 시작
   initialBody?: string
   // 서버에 남기는 동안 버튼을 잠금
@@ -18,6 +20,7 @@ type CommentComposerProps = {
 function CommentComposer({
   replyTo,
   nickname,
+  asAuthor = false,
   initialBody,
   onSubmit,
   onClose,
@@ -39,7 +42,7 @@ function CommentComposer({
         <p className="text-grey-500 text-xs leading-snug">
           {editing
             ? '댓글 고치기'
-            : `${replyTo ? `${replyTo}님께 답글` : '댓글'} · ${nickname}로 남겨요`}
+            : `${replyTo ? `${replyTo}님께 답글` : '댓글'} · ${asAuthor ? '내 글이라 ‘글쓴이’' : nickname}로 남겨요`}
         </p>
         <button type="button" aria-label="댓글 쓰기 닫기" onClick={onClose}>
           <img src={iconClose} alt="" width={16} height={16} />

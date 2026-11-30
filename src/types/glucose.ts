@@ -36,6 +36,8 @@ export type Portion = 'half' | 'one' | 'one-half'
 export type Food = {
   // 식약처 식품코드. 서버 음식만 있음
   code?: string
+  // 상점 상품을 골랐으면 상품 번호. 이름은 「브랜드 상품명」, 단위는 개
+  productId?: string
   name: string
   unit: string
   // 밥·면처럼 식후 혈당에 영향이 큰 주식. 이것만 양을 받음

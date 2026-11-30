@@ -5,7 +5,7 @@ import iconCatPopular from '@/assets/icons/community/cat-popular.svg'
 import iconCheckYellow from '@/assets/icons/community/check-yellow.svg'
 import iconCollapse from '@/assets/icons/community/collapse.svg'
 import iconExpand from '@/assets/icons/community/expand.svg'
-import { BOARD_ICON, BOARD_LABEL, BOARD_ORDER } from '@/constants/community'
+import { BOARD_ICON, BOARD_LABEL, BOARD_TABS } from '@/constants/community'
 import type { BoardKey } from '@/types/community'
 
 // 전체 · 당당 소식 · 인기 + 게시판
@@ -15,7 +15,7 @@ const TABS: { key: BoardTab; label: string; icon?: string }[] = [
   { key: 'all', label: '전체', icon: iconCatAll },
   { key: 'news', label: '당당 소식', icon: iconCatNews },
   { key: 'popular', label: '인기', icon: iconCatPopular },
-  ...BOARD_ORDER.map((key) => ({ key, label: BOARD_LABEL[key], icon: BOARD_ICON[key] })),
+  ...BOARD_TABS.map((key) => ({ key, label: BOARD_LABEL[key], icon: BOARD_ICON[key] })),
 ]
 
 type BoardTabsProps = {

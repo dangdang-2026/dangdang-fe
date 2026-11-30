@@ -1,5 +1,6 @@
 import { Navigate, Routes, Route, useLocation } from 'react-router'
 import AlertBanner from '@/components/common/AlertBanner'
+import ErrorBoundary from '@/components/common/ErrorBoundary'
 import SplashScreen from '@/components/onboarding/SplashScreen'
 import { ROUTES } from '@/constants/routes'
 import { SPLASH_TOTAL_MS } from '@/constants/splashMotion'
@@ -16,6 +17,7 @@ import TabLayout from '@/layouts/TabLayout'
 import TodayPage from '@/pages/today/TodayPage'
 import ShopPage from '@/pages/shop/ShopPage'
 import ProductDetailPage from '@/pages/shop/ProductDetailPage'
+import ProductReviewsPage from '@/pages/shop/ProductReviewsPage'
 import RecordsPage from '@/pages/records/RecordsPage'
 import FoodHistoryPage from '@/pages/records/FoodHistoryPage'
 import VisitPage from '@/pages/visit/VisitPage'
@@ -25,6 +27,8 @@ import CriteriaPage from '@/pages/visit/CriteriaPage'
 import CriteriaHistoryPage from '@/pages/visit/CriteriaHistoryPage'
 import VisitNotePage from '@/pages/visit/VisitNotePage'
 import VisitNoteResultPage from '@/pages/visit/VisitNoteResultPage'
+import VisitNoteDetailPage from '@/pages/visit/VisitNoteDetailPage'
+import VisitNotesPage from '@/pages/visit/VisitNotesPage'
 import ResourcesPage from '@/pages/visit/ResourcesPage'
 import ResourceSummaryPage from '@/pages/visit/ResourceSummaryPage'
 import SupplySupportPage from '@/pages/visit/SupplySupportPage'
@@ -110,6 +114,7 @@ function App() {
   const loggedIn = useAuthStore((state) => !!state.account)
   const announcement = useAnnouncement('SPLASH', splash && completed && loggedIn)
   const openAnnouncement = useOpenAnnouncement()
+  const { pathname } = useLocation()
 
   return (
     <>
@@ -133,95 +138,103 @@ function App() {
           onSkip={() => hideSplash()}
         />
       )}
-      <Routes>
-        <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-        <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
-        <Route path={ROUTES.PASSWORD_FIND} element={<PasswordFindPage />} />
-        <Route path={ROUTES.PASSWORD_RESET} element={<PasswordResetPage />} />
-        <Route path={ROUTES.KAKAO_CALLBACK} element={<KakaoCallbackPage />} />
-        <Route path={ROUTES.TODAY_LINK} element={<TodayLinkRedirect />} />
-        {/* 첫 진입 설정 */}
-        <Route path={ROUTES.ONBOARDING} element={<IntroPage />} />
-        <Route path={ROUTES.ONBOARDING_TERMS} element={<TermsAgreePage />} />
-        <Route path={ROUTES.ONBOARDING_TIMING} element={<TimingPage />} />
-        <Route path={ROUTES.ONBOARDING_SLOTS} element={<SlotsPage />} />
-        <Route path={ROUTES.ONBOARDING_DUE_DATE} element={<DueDatePage />} />
-        <Route path={ROUTES.ONBOARDING_HOME_SCREEN} element={<HomeScreenPage />} />
-        {/* 약관 문서는 가입 전에도 봄 */}
-        <Route path={ROUTES.LEGAL_PRIVACY} element={<PrivacyPolicyPage />} />
-        <Route path={ROUTES.LEGAL_TERMS} element={<ServiceTermsPage />} />
-        <Route path={ROUTES.LEGAL_SENSITIVE} element={<SensitiveConsentPage />} />
-        <Route path={ROUTES.LEGAL_TRANSFER} element={<TransferNoticePage />} />
-        <Route path={ROUTES.LEGAL_MARKETING} element={<MarketingConsentPage />} />
-        <Route path={ROUTES.LEGAL_PRIVACY_VERSIONS} element={<PrivacyVersionsPage />} />
-        <Route path={ROUTES.LEGAL_TERMS_VERSIONS} element={<TermsVersionsPage />} />
-        <Route element={<OnboardingGate />}>
-          <Route path={ROUTES.ONBOARDING_TOUR} element={<TourPage />} />
-          <Route element={<TabLayout />}>
-            <Route path={ROUTES.TODAY} element={<TodayPage />} />
-            <Route path={ROUTES.SHOP} element={<ShopPage />} />
-            <Route path={ROUTES.VISIT} element={<VisitPage />} />
-            <Route path={ROUTES.COMMUNITY} element={<CommunityPage />} />
-            <Route path={ROUTES.COMMUNITY_BOARD} element={<BoardPage />} />
-            <Route path={ROUTES.MY} element={<MyPage />} />
+      {/* 화면 오류는 다른 화면으로 가면 풀림 */}
+      <ErrorBoundary resetKey={pathname}>
+        <Routes>
+          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+          <Route path={ROUTES.PASSWORD_FIND} element={<PasswordFindPage />} />
+          <Route path={ROUTES.PASSWORD_RESET} element={<PasswordResetPage />} />
+          <Route path={ROUTES.KAKAO_CALLBACK} element={<KakaoCallbackPage />} />
+          <Route path={ROUTES.TODAY_LINK} element={<TodayLinkRedirect />} />
+          {/* 첫 진입 설정 */}
+          <Route path={ROUTES.ONBOARDING} element={<IntroPage />} />
+          <Route path={ROUTES.ONBOARDING_TERMS} element={<TermsAgreePage />} />
+          <Route path={ROUTES.ONBOARDING_TIMING} element={<TimingPage />} />
+          <Route path={ROUTES.ONBOARDING_SLOTS} element={<SlotsPage />} />
+          <Route path={ROUTES.ONBOARDING_DUE_DATE} element={<DueDatePage />} />
+          <Route path={ROUTES.ONBOARDING_HOME_SCREEN} element={<HomeScreenPage />} />
+          {/* 약관 문서는 가입 전에도 봄 */}
+          <Route path={ROUTES.LEGAL_PRIVACY} element={<PrivacyPolicyPage />} />
+          <Route path={ROUTES.LEGAL_TERMS} element={<ServiceTermsPage />} />
+          <Route path={ROUTES.LEGAL_SENSITIVE} element={<SensitiveConsentPage />} />
+          <Route path={ROUTES.LEGAL_TRANSFER} element={<TransferNoticePage />} />
+          <Route path={ROUTES.LEGAL_MARKETING} element={<MarketingConsentPage />} />
+          <Route path={ROUTES.LEGAL_PRIVACY_VERSIONS} element={<PrivacyVersionsPage />} />
+          <Route path={ROUTES.LEGAL_TERMS_VERSIONS} element={<TermsVersionsPage />} />
+          <Route element={<OnboardingGate />}>
+            <Route path={ROUTES.ONBOARDING_TOUR} element={<TourPage />} />
+            <Route element={<TabLayout />}>
+              <Route path={ROUTES.TODAY} element={<TodayPage />} />
+              <Route path={ROUTES.SHOP} element={<ShopPage />} />
+              <Route path={ROUTES.VISIT} element={<VisitPage />} />
+              <Route path={ROUTES.COMMUNITY} element={<CommunityPage />} />
+              <Route path={ROUTES.COMMUNITY_BOARD} element={<BoardPage />} />
+              <Route path={ROUTES.MY} element={<MyPage />} />
+            </Route>
+            {/* 탭 바 없는 화면 */}
+            <Route path={ROUTES.RECORDS} element={<RecordsPage />} />
+            <Route path={ROUTES.SHOP_PRODUCT} element={<ProductDetailPage />} />
+            <Route path={ROUTES.SHOP_PRODUCT_REVIEWS} element={<ProductReviewsPage />} />
+            {/* 예전 달력 · 통계 주소는 기록 화면 안으로 */}
+            <Route
+              path={ROUTES.RECORDS_CALENDAR}
+              element={
+                <Navigate to={{ pathname: ROUTES.RECORDS, search: '?calendar=1' }} replace />
+              }
+            />
+            <Route
+              path={ROUTES.RECORDS_STATS}
+              element={<Navigate to={{ pathname: ROUTES.RECORDS, search: '?tab=stats' }} replace />}
+            />
+            <Route path={ROUTES.RECORDS_FOOD_HISTORY} element={<FoodHistoryPage />} />
+            <Route path={ROUTES.VISIT_REPORT} element={<ReportPage />} />
+            <Route path={ROUTES.VISIT_REPORTS} element={<ReportsPage />} />
+            <Route path={ROUTES.VISIT_CRITERIA} element={<CriteriaPage />} />
+            <Route path={ROUTES.VISIT_CRITERIA_HISTORY} element={<CriteriaHistoryPage />} />
+            <Route path={ROUTES.VISIT_NOTE} element={<VisitNotePage />} />
+            <Route path={ROUTES.VISIT_NOTE_RESULT} element={<VisitNoteResultPage />} />
+            <Route path={ROUTES.VISIT_NOTES} element={<VisitNotesPage />} />
+            <Route path={ROUTES.VISIT_NOTE_DETAIL} element={<VisitNoteDetailPage />} />
+            <Route path={ROUTES.VISIT_RESOURCES} element={<ResourcesPage />} />
+            <Route path={ROUTES.VISIT_RESOURCE_SUMMARY} element={<ResourceSummaryPage />} />
+            <Route path={ROUTES.VISIT_SUPPLY_SUPPORT} element={<SupplySupportPage />} />
+            <Route path={ROUTES.INBOX} element={<InboxPage />} />
+            <Route path={ROUTES.MY_PROFILE} element={<ProfilePage />} />
+            <Route path={ROUTES.MY_CRITERIA} element={<MyCriteriaPage />} />
+            <Route path={ROUTES.MY_MEAL_GUIDE} element={<MealGuidePage />} />
+            <Route path={ROUTES.MY_NOTIFICATIONS} element={<NotificationsPage />} />
+            <Route path={ROUTES.MY_FOODS} element={<MyFoodsPage />} />
+            <Route path={ROUTES.MY_MEAL_SETTINGS} element={<MealSettingsPage />} />
+            <Route path={ROUTES.MY_TERMS} element={<TermsPage />} />
+            <Route path={ROUTES.MY_PASSWORD} element={<PasswordChangePage />} />
+            <Route path={ROUTES.MY_DATA} element={<DataPage />} />
+            <Route path={ROUTES.MY_AI} element={<AiSettingsPage />} />
+            <Route path={ROUTES.MY_HOSPITALS} element={<HospitalsPage />} />
+            <Route path={ROUTES.MY_HOSPITAL_SEARCH} element={<HospitalSearchPage />} />
+            <Route path={ROUTES.POSTPARTUM_DELIVERY} element={<DeliveryPage />} />
+            <Route path={ROUTES.POSTPARTUM_CHECK} element={<CheckSchedulePage />} />
+            <Route path={ROUTES.POSTPARTUM_CHECK_RESULT} element={<CheckResultPage />} />
+            <Route path={ROUTES.POSTPARTUM_GUIDE} element={<CheckGuidePage />} />
+            <Route path={ROUTES.POSTPARTUM_GRADUATION} element={<GraduationPage />} />
+            <Route path={ROUTES.ASK} element={<ChatPage />} />
+            <Route path={ROUTES.MY_COMMUNITY} element={<CommunitySettingsPage />} />
+            <Route path={ROUTES.MY_NICKNAME} element={<NicknamePage />} />
+            <Route path={ROUTES.MY_COMMUNITY_ACTIVITY} element={<CommunityActivityPage />} />
+            <Route path={ROUTES.MY_BLOCKED} element={<BlockedPage />} />
+            <Route path={ROUTES.MY_CONTACT} element={<ContactPage />} />
+            <Route path={ROUTES.MY_LIKED} element={<LikedProductsPage />} />
+            <Route path={ROUTES.MY_RECENT} element={<RecentProductsPage />} />
+            <Route path={ROUTES.MY_VISITS} element={<ProductVisitsPage />} />
+            <Route path={ROUTES.COMMUNITY_POST} element={<PostDetailPage />} />
+            <Route path={ROUTES.COMMUNITY_WRITE} element={<WritePage />} />
+            <Route path={ROUTES.COMMUNITY_POLICY} element={<PolicyPage />} />
+            <Route path={ROUTES.COMMUNITY_NEWS} element={<NewsListPage />} />
+            <Route path={ROUTES.COMMUNITY_NEWS_DETAIL} element={<NewsDetailPage />} />
           </Route>
-          {/* 탭 바 없는 화면 */}
-          <Route path={ROUTES.RECORDS} element={<RecordsPage />} />
-          <Route path={ROUTES.SHOP_PRODUCT} element={<ProductDetailPage />} />
-          {/* 예전 달력 · 통계 주소는 기록 화면 안으로 */}
-          <Route
-            path={ROUTES.RECORDS_CALENDAR}
-            element={<Navigate to={{ pathname: ROUTES.RECORDS, search: '?calendar=1' }} replace />}
-          />
-          <Route
-            path={ROUTES.RECORDS_STATS}
-            element={<Navigate to={{ pathname: ROUTES.RECORDS, search: '?tab=stats' }} replace />}
-          />
-          <Route path={ROUTES.RECORDS_FOOD_HISTORY} element={<FoodHistoryPage />} />
-          <Route path={ROUTES.VISIT_REPORT} element={<ReportPage />} />
-          <Route path={ROUTES.VISIT_REPORTS} element={<ReportsPage />} />
-          <Route path={ROUTES.VISIT_CRITERIA} element={<CriteriaPage />} />
-          <Route path={ROUTES.VISIT_CRITERIA_HISTORY} element={<CriteriaHistoryPage />} />
-          <Route path={ROUTES.VISIT_NOTE} element={<VisitNotePage />} />
-          <Route path={ROUTES.VISIT_NOTE_RESULT} element={<VisitNoteResultPage />} />
-          <Route path={ROUTES.VISIT_RESOURCES} element={<ResourcesPage />} />
-          <Route path={ROUTES.VISIT_RESOURCE_SUMMARY} element={<ResourceSummaryPage />} />
-          <Route path={ROUTES.VISIT_SUPPLY_SUPPORT} element={<SupplySupportPage />} />
-          <Route path={ROUTES.INBOX} element={<InboxPage />} />
-          <Route path={ROUTES.MY_PROFILE} element={<ProfilePage />} />
-          <Route path={ROUTES.MY_CRITERIA} element={<MyCriteriaPage />} />
-          <Route path={ROUTES.MY_MEAL_GUIDE} element={<MealGuidePage />} />
-          <Route path={ROUTES.MY_NOTIFICATIONS} element={<NotificationsPage />} />
-          <Route path={ROUTES.MY_FOODS} element={<MyFoodsPage />} />
-          <Route path={ROUTES.MY_MEAL_SETTINGS} element={<MealSettingsPage />} />
-          <Route path={ROUTES.MY_TERMS} element={<TermsPage />} />
-          <Route path={ROUTES.MY_PASSWORD} element={<PasswordChangePage />} />
-          <Route path={ROUTES.MY_DATA} element={<DataPage />} />
-          <Route path={ROUTES.MY_AI} element={<AiSettingsPage />} />
-          <Route path={ROUTES.MY_HOSPITALS} element={<HospitalsPage />} />
-          <Route path={ROUTES.MY_HOSPITAL_SEARCH} element={<HospitalSearchPage />} />
-          <Route path={ROUTES.POSTPARTUM_DELIVERY} element={<DeliveryPage />} />
-          <Route path={ROUTES.POSTPARTUM_CHECK} element={<CheckSchedulePage />} />
-          <Route path={ROUTES.POSTPARTUM_CHECK_RESULT} element={<CheckResultPage />} />
-          <Route path={ROUTES.POSTPARTUM_GUIDE} element={<CheckGuidePage />} />
-          <Route path={ROUTES.POSTPARTUM_GRADUATION} element={<GraduationPage />} />
-          <Route path={ROUTES.ASK} element={<ChatPage />} />
-          <Route path={ROUTES.MY_COMMUNITY} element={<CommunitySettingsPage />} />
-          <Route path={ROUTES.MY_NICKNAME} element={<NicknamePage />} />
-          <Route path={ROUTES.MY_COMMUNITY_ACTIVITY} element={<CommunityActivityPage />} />
-          <Route path={ROUTES.MY_BLOCKED} element={<BlockedPage />} />
-          <Route path={ROUTES.MY_CONTACT} element={<ContactPage />} />
-          <Route path={ROUTES.MY_LIKED} element={<LikedProductsPage />} />
-          <Route path={ROUTES.MY_RECENT} element={<RecentProductsPage />} />
-          <Route path={ROUTES.MY_VISITS} element={<ProductVisitsPage />} />
-          <Route path={ROUTES.COMMUNITY_POST} element={<PostDetailPage />} />
-          <Route path={ROUTES.COMMUNITY_WRITE} element={<WritePage />} />
-          <Route path={ROUTES.COMMUNITY_POLICY} element={<PolicyPage />} />
-          <Route path={ROUTES.COMMUNITY_NEWS} element={<NewsListPage />} />
-          <Route path={ROUTES.COMMUNITY_NEWS_DETAIL} element={<NewsDetailPage />} />
-        </Route>
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </ErrorBoundary>
     </>
   )
 }

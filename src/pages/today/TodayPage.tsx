@@ -31,7 +31,7 @@ import VisitCard from '@/components/today/VisitCard'
 import WaitingMeasureCard from '@/components/today/WaitingMeasureCard'
 import MealWriteFlow from '@/components/meal/MealWriteFlow'
 import PostpartumToday from '@/components/postpartum/PostpartumToday'
-import { GLUCOSE_LOW, JUST_SAVED_MS } from '@/constants/glucose'
+import { GLUCOSE_LOW, JUST_SAVED_MS, MEAL_LABEL, METER_MESSAGE } from '@/constants/glucose'
 import { MEMO_SAVE_FAILED } from '@/constants/criteria'
 import { ROUTES } from '@/constants/routes'
 import { useFoods } from '@/hooks/useFoods'
@@ -211,7 +211,10 @@ function TodayPage() {
     !!lastEntered &&
     now.getTime() - new Date(lastEntered.enteredAt ?? lastEntered.measuredAt).getTime() <
       JUST_SAVED_MS
-  const showLowBlock = justEntered && !!lastEntered && lastEntered.value < GLUCOSE_LOW
+  // 혈당계 HI · LO는 입력 때와 같은 위급 안내 그대로
+  const lastMeterLimit = justEntered ? (lastEntered?.meterLimit ?? null) : null
+  const showLowBlock =
+    justEntered && !!lastEntered && (!!lastMeterLimit || lastEntered.value < GLUCOSE_LOW)
   // 목표보다 높은 값이면 연락 메모 안내(H-06c). 목표를 안 적었으면 비교하지 않음
   // 잰 날의 기준으로 비교(지난 기록을 채운 경우)
   const lastCriteria = lastEntered
@@ -225,7 +228,11 @@ function TodayPage() {
         ? getTarget(lastEntered.slot, lastCriteria.targets, lastCriteria.postMealHours)
         : null
   const showHighCard =
-    justEntered && !!lastEntered && lastTarget !== null && isAboveTarget(lastEntered, lastTarget)
+    justEntered &&
+    !!lastEntered &&
+    !lastMeterLimit &&
+    lastTarget !== null &&
+    isAboveTarget(lastEntered, lastTarget)
   // 출산 예정일이 가까우면 입원·출산 입구. 입원 중이면 안 보임
   const nearDue = !hospitalized && (getPregnancyAge(dueDate, now)?.weeks ?? 0) >= BIRTH_ENTRY_WEEKS
   // 저녁 이후 놓친 식후 측정은 오늘 기록에 나중에 채우기 줄로
@@ -264,12 +271,13 @@ function TodayPage() {
     const saved = await saving
     // 병원 기준에 없는 끼니는 식후 알림 없음
     const hours = measuresAfter(mealType, criteria.measureSlots) ? criteria.postMealHours : null
+    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
     setToast(
       !saved
-        ? '식사 시작을 적었어요 · 연결이 안 돼 알림 예약은 못 했어요'
+        ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
         : hours && !notificationsOff
-          ? `식사 시작을 적었어요 · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
-          : '식사 시작을 적었어요',
+          ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
+          : started,
     )
   }
 
@@ -439,7 +447,8 @@ function TodayPage() {
   // 출산일을 적었으면 산후 홈
   if (deliveryDate) {
     return (
-      <main className="px-5 pt-4.5">
+      // 떠 있는 당당이 버튼이 마지막 줄을 가리지 않게 아래 여백
+      <main className="px-5 pt-4.5 pb-20">
         <PostpartumToday name={name} deliveryDate={deliveryDate} now={now} />
         {undoOffer ? (
           <Toast message="산후 관리로 바꿨어요" action={undoAction} onClose={closeUndoOffer} />
@@ -451,7 +460,8 @@ function TodayPage() {
   }
 
   return (
-    <main className="px-5 pt-4.5">
+    // 떠 있는 당당이 버튼이 마지막 줄을 가리지 않게 아래 여백
+    <main className="px-5 pt-4.5 pb-20">
       <WarmBackground />
       <TodayHeader
         name={name}
@@ -459,14 +469,19 @@ function TodayPage() {
         pregnancyLabel={formatPregnancyAge(dueDate, now)}
         visitLabel={formatVisitDay(nextVisitAt, now)}
         greeting={firstDay ? '반가워요' : '안녕하세요'}
-        title={hospitalized ? undefined : HEADER_TITLE[heroState.kind]}
+        // 식사 중 오프라인이면 배너가 대신 알려서 인사만
+        title={
+          hospitalized || (!online && heroState.kind === 'eating')
+            ? undefined
+            : HEADER_TITLE[heroState.kind]
+        }
         unread={hasUnread}
         onBell={() => navigate(ROUTES.INBOX)}
         onCalendar={firstDay ? undefined : () => navigate(ROUTES.RECORDS)}
       />
       {!online && (
         <div className="mt-6">
-          <OfflineBanner />
+          <OfflineBanner unscheduled={todayMeals.some((meal) => meal.pending)} />
         </div>
       )}
       <div className={online ? 'mt-6' : 'mt-3.5'}>
@@ -497,8 +512,8 @@ function TodayPage() {
               </p>
             )}
           </>
-        ) : !online && heroState.kind === 'eating' ? (
-          // Figma H-12 식사 중 연결이 끊기면 알림 예약 안 됨 안내
+        ) : !online && heroState.kind === 'eating' && heroState.meal.pending ? (
+          // Figma H-12 서버에 못 보낸 식사 중 연결이 끊기면 알림 예약 안 됨 안내
           <OfflineHero meal={heroState.meal} dueAt={heroState.dueAt} onRetry={retryConnection} />
         ) : (
           <HeroCard
@@ -523,7 +538,10 @@ function TodayPage() {
       {/* 낮은 값을 입력한 직후 30분은 위급 안내 그대로. 입원 중이면 숨김(알림만 멈춘 상태는 보임) */}
       {showLowBlock && (
         <div className="mt-5">
-          <EmergencyBlock onWriteMemo={() => setMemoSheet(true)} />
+          <EmergencyBlock
+            message={lastMeterLimit ? METER_MESSAGE[lastMeterLimit] : undefined}
+            onWriteMemo={() => setMemoSheet(true)}
+          />
         </div>
       )}
       {showHighCard && (
@@ -536,27 +554,27 @@ function TodayPage() {
           <BirthEntryCard onOpen={() => setBirthSheet(true)} />
         </div>
       )}
-      {waitingMeasure && 'dueAt' in heroState ? (
+      {waitingMeasure && 'dueAt' in heroState && (
         <div className="mt-5">
           <WaitingMeasureCard
             label={getSlotLabel('post-meal', heroState.meal.type, criteria.postMealHours)}
             dueAt={heroState.dueAt}
           />
         </div>
-      ) : (
+      )}
+      {/* 식사 중 · 측정 기다림 · 첫날에도 식전 인슐린 · 혈당을 적을 수 있게 늘 보임 */}
+      <div className="mt-5">
+        <QuickActions
+          insulinMode={insulinMode}
+          onInputGlucose={openGlucoseSheet}
+          onOpenRecords={() => navigate(ROUTES.RECORDS)}
+          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          onInsulin={() => setInsulinSheet(true)}
+          onContactMemo={() => setMemoSheet(true)}
+        />
+      </div>
+      {!(waitingMeasure && 'dueAt' in heroState) && (
         <>
-          {!firstDay && (
-            <div className="mt-5">
-              <QuickActions
-                insulinMode={insulinMode}
-                onInputGlucose={openGlucoseSheet}
-                onOpenRecords={() => navigate(ROUTES.RECORDS)}
-                onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
-                onInsulin={() => setInsulinSheet(true)}
-                onContactMemo={() => setMemoSheet(true)}
-              />
-            </div>
-          )}
           {visitCard && !criteriaUpdated && (
             <div className="mt-4.5">
               <VisitCard card={visitCard} questionCount={questionCount} onOpen={openVisitCard} />
@@ -662,6 +680,8 @@ function TodayPage() {
         <NotificationPermissionSheet
           onAllow={allowNotification}
           onSkip={() => finishPermission(false)}
+          // 실수로 닫은 건 나중에로 봄. 알림 설정은 그대로, 다음 식사 시작 때 다시 물어봄
+          onDismiss={() => setPermissionSheet(false)}
         />
       )}
       {toast && <Toast message={toast} onClose={closeToast} />}

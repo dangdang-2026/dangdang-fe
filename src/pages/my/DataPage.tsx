@@ -21,7 +21,7 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { useNow } from '@/hooks/useNow'
 import { useReportContent } from '@/hooks/useReportContent'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { removeRecordsRange, useGlucoseStore } from '@/stores/useGlucoseStore'
+import { removeRecordsRange, syncLongRange, useGlucoseStore } from '@/stores/useGlucoseStore'
 import { useOnboardingStore } from '@/stores/useOnboardingStore'
 import { restartAfterSensitiveWithdraw, restartAfterWithdraw } from '@/utils/auth'
 import { formatKoreanDate, startOfDay } from '@/utils/date'
@@ -107,11 +107,29 @@ function DataPage() {
   }, [])
 
   // 서버 없이 브라우저 인쇄로 만듦(인쇄 창에서 PDF로 저장 선택)
-  const printRecords = () => {
-    if (records.length === 0 && meals.length === 0) {
+  // 기기엔 최근 31일만 받아 둬서 서버 첫 기록일부터 받은 뒤 인쇄. 못 받으면 기기 기록으로
+  const [preparing, setPreparing] = useState(false)
+  const printRecords = async () => {
+    if (preparing) return
+    setPreparing(true)
+    setToast('기록을 불러오고 있어요')
+    try {
+      const calendar = await getRecordCalendar(startOfDay(now))
+      setServerFirst(calendar.firstRecordDate)
+      if (calendar.firstRecordDate) await syncLongRange(calendar.firstRecordDate, now)
+    } catch {
+      // 기기 기록으로 만듦
+    } finally {
+      setPreparing(false)
+    }
+    const state = useGlucoseStore.getState()
+    if (state.records.length === 0 && state.meals.length === 0) {
       setToast('아직 PDF로 만들 기록이 없어요')
       return
     }
+    setToast(null)
+    // 받은 기록이 인쇄 문서에 그려진 뒤 인쇄
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     window.print()
   }
 
@@ -153,7 +171,7 @@ function DataPage() {
       tone: 'yellow',
       title: '내 기록 PDF 받기',
       description: '전체 기간 · 이 기기에서 만들어요',
-      onClick: printRecords,
+      onClick: () => void printRecords(),
     },
     {
       icon: iconTrash,

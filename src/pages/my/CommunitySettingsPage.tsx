@@ -9,7 +9,9 @@ import Toast from '@/components/common/Toast'
 import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useCommunityStore } from '@/stores/useCommunityStore'
+import { useProfileStore } from '@/stores/useProfileStore'
 import { ACTIVITY_LABEL, type ActivityType } from '@/utils/community'
+import { getPregnancyAge } from '@/utils/pregnancy'
 
 const ACTIVITY_TYPES: ActivityType[] = ['posts', 'comments', 'liked']
 
@@ -50,6 +52,8 @@ function CommunitySettingsPage() {
   const goBack = useGoBack(ROUTES.MY)
   const nickname = useCommunityStore((state) => state.nickname)
   const showWeek = useCommunityStore((state) => state.showWeek)
+  const dueDate = useProfileStore((state) => state.dueDate)
+  const weeks = getPregnancyAge(dueDate, new Date())?.weeks
   const setShowWeek = useCommunityStore((state) => state.setShowWeek)
   // 서버 활동 개수. 받기 전 · 못 받으면 개수를 비움
   const [counts, setCounts] = useState<ActivityCounts | null>(null)
@@ -93,7 +97,13 @@ function CommunitySettingsPage() {
           />
           <Row
             title="임신 주수 배지 보이기"
-            description="글 옆에 ‘임신 27주’로 보여요"
+            description={
+              !showWeek
+                ? '글 옆에 임신 주수가 보이지 않아요'
+                : weeks !== undefined
+                  ? `글 옆에 ‘임신 ${weeks}주’로 보여요`
+                  : '예정일을 적으면 글 옆에 임신 주수가 보여요'
+            }
             right={
               <Switch
                 checked={showWeek}

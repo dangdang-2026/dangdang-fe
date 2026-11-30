@@ -1,5 +1,7 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { toNoteExtraction, type ServerExtract } from '@/api/visitNote'
+import { getVisitNotes } from '@/api/visits'
 import iconCheckDark from '@/assets/icons/check-dark.svg'
 import iconEye from '@/assets/icons/eye.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
@@ -74,22 +76,89 @@ function FindingItem({ finding, from, checked, onToggle }: FindingItemProps) {
   )
 }
 
-// Figma C-12 진료 메모 AI 정리 결과. 체크한 것만 바꿈
-function VisitNoteResultPage() {
-  const navigate = useNavigate()
+type SavedResult =
+  | { status: 'loading' }
+  | { status: 'error' }
+  // 서버에 정리 결과가 없으면 null
+  | { status: 'done'; extract: ServerExtract | null }
+
+// 새로고침 등으로 넘겨받은 결과가 없으면 지금 진료 메모의 서버 정리 결과로 다시 보여 줌
+function SavedNoteResult() {
   const goBack = useGoBack(ROUTES.VISIT_NOTE)
+  const criteria = useCriteria()
+  const nextVisitAt = useVisitStore((state) => state.nextVisitAt)
+  const [saved, setSaved] = useState<SavedResult>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const { noteVisitId, noteId, noteDirty } = useVisitStore.getState()
+    let active = true
+    // 서버에 없는 메모거나 정리 뒤 기기에서 고쳤으면 예전 결과라 메모 쓰기로
+    const load =
+      !noteVisitId || !noteId || noteDirty
+        ? Promise.resolve(null)
+        : getVisitNotes(noteVisitId).then(
+            (notes) => notes.find((item) => String(item.noteId) === noteId)?.aiExtract ?? null,
+          )
+    load.then(
+      (extract) => active && setSaved({ status: 'done', extract }),
+      () => active && setSaved({ status: 'error' }),
+    )
+    return () => {
+      active = false
+    }
+  }, [attempt])
+
+  if (saved.status === 'done') {
+    if (!saved.extract) return <Navigate to={ROUTES.VISIT_NOTE} replace />
+    return <NoteResult result={toNoteExtraction(saved.extract, criteria, nextVisitAt)} />
+  }
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white px-5 pt-2">
+      <SubPageHeader title="정리 결과 확인" onBack={goBack} />
+      {saved.status === 'loading' ? (
+        <p className="text-grey-500 mt-10 text-center text-sm">정리 결과를 불러오는 중…</p>
+      ) : (
+        <div className="mt-10 flex flex-col items-center gap-4">
+          <p className="text-grey-600 text-center text-sm leading-relaxed">
+            정리 결과를 불러오지 못했어요.
+            <br />
+            인터넷 연결을 확인하고 다시 시도해 주세요.
+          </p>
+          <button
+            type="button"
+            className="text-grey-800 rounded-xl bg-yellow-50 px-5 py-3 text-base font-bold"
+            onClick={() => {
+              setSaved({ status: 'loading' })
+              setAttempt((count) => count + 1)
+            }}
+          >
+            다시 불러오기
+          </button>
+        </div>
+      )}
+    </main>
+  )
+}
+
+// Figma C-12 진료 메모 AI 정리 결과. 정리 직후엔 넘겨받은 결과, 아니면 서버 값으로
+function VisitNoteResultPage() {
   const location = useLocation()
   const result = (location.state as { result?: NoteExtraction } | null)?.result
+  return result ? <NoteResult result={result} /> : <SavedNoteResult />
+}
+
+// 정리 결과 확인. 체크한 것만 바꿈
+function NoteResult({ result }: { result: NoteExtraction }) {
+  const navigate = useNavigate()
+  const goBack = useGoBack(ROUTES.VISIT_NOTE)
   const criteria = useCriteria()
-  // 애매한 항목은 체크 안 한 채로 시작
   const [toast, setToast] = useState<string | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
-  const [checked, setChecked] = useState<NoteFindingKey[]>(
-    () => result?.findings.filter((item) => !item.needsCheck).map((item) => item.key) ?? [],
+  // 애매한 항목은 체크 안 한 채로 시작
+  const [checked, setChecked] = useState<NoteFindingKey[]>(() =>
+    result.findings.filter((item) => !item.needsCheck).map((item) => item.key),
   )
-
-  // 정리 결과 없이 바로 열면 메모 쓰기로
-  if (!result) return <Navigate to={ROUTES.VISIT_NOTE} replace />
   const { findings, insulinSkipped } = result
 
   const getFrom = (key: NoteFindingKey) => {

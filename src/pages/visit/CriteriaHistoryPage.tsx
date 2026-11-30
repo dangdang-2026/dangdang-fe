@@ -1,13 +1,12 @@
 import { useCallback, useState } from 'react'
 import { useLocation } from 'react-router'
-import iconInfo from '@/assets/icons/info-grey.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
 import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { saveCriteria, useCriteriaStore } from '@/stores/useCriteriaStore'
 import type { Criteria } from '@/types/criteria'
-import { formatMeasureSlots, formatPostMealHours } from '@/utils/criteria'
+import { formatPostMealHours } from '@/utils/criteria'
 import { formatMonthDay } from '@/utils/date'
 
 // 예: 식후 1시간 · 140 미만 / 공복 · 목표 비어 있음
@@ -57,9 +56,6 @@ function CriteriaVersionCard({ criteria, isCurrent, onRevert }: CriteriaVersionC
       </p>
       <p className="text-grey-800 text-sm leading-normal font-medium">
         {formatGoal('공복', criteria.targets.fasting)}
-      </p>
-      <p className="text-grey-800 text-sm leading-normal font-medium">
-        재는 때 · {formatMeasureSlots(criteria.measureSlots)}
       </p>
       <p className="text-grey-500 text-xs leading-normal">{criteria.source}</p>
     </li>
@@ -115,10 +111,7 @@ function CriteriaHistoryPage() {
         ))}
       </ul>
 
-      <p className="text-t7 text-grey-500 mt-5 flex items-start gap-2 px-1">
-        <img src={iconInfo} alt="" width={16} height={16} className="mt-0.5" />
-        리포트에는 기록한 날짜의 기준으로 표시돼요
-      </p>
+      <p className="text-t7 text-grey-500 mt-5 px-1">리포트에는 기록한 날짜의 기준으로 표시돼요</p>
 
       {toast && <Toast message={toast} onClose={closeToast} />}
     </main>

@@ -59,7 +59,7 @@ function RangeSheet({
           type="button"
           aria-label="이전 달"
           disabled={month <= startOfMonth(start)}
-          className="disabled:opacity-30"
+          className="-m-3 p-3 disabled:opacity-30"
           onClick={() => setMonth(addMonths(month, -1))}
         >
           <img src={iconNavPrev} alt="" width={18} height={18} />
@@ -71,7 +71,7 @@ function RangeSheet({
           type="button"
           aria-label="다음 달"
           disabled={month >= startOfMonth(today)}
-          className="disabled:opacity-30"
+          className="-m-3 p-3 disabled:opacity-30"
           onClick={() => setMonth(addMonths(month, 1))}
         >
           <img src={iconNavNext} alt="" width={18} height={18} />
@@ -132,6 +132,13 @@ function RangeSheet({
           : from
             ? '끝나는 날을 골라 주세요'
             : '시작일을 골라 주세요'}
+      </button>
+      <button
+        type="button"
+        className="text-body-2 text-grey-700 -mt-1.5 h-11 font-medium"
+        onClick={onClose}
+      >
+        취소
       </button>
     </BottomSheet>
   )

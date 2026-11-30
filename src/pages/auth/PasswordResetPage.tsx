@@ -77,9 +77,9 @@ function PasswordResetPage() {
         title="링크가 만료됐어요"
         description={
           <>
-            보안을 위해 링크는 30분 동안만 쓸 수 있어요.
+            이 링크는 더 이상 쓸 수 없어요.
             <br />
-            다시 받아 주세요.
+            링크는 30분 동안 한 번만 쓸 수 있어요.
           </>
         }
         icon={iconResultExpired}
@@ -100,15 +100,17 @@ function PasswordResetPage() {
         title="비밀번호를 바꿨어요"
         description={
           <>
-            새 비밀번호로 로그인해 주세요.
-            <br />
-            다른 기기에서는 자동으로 로그아웃돼요.
+            당당 앱으로 돌아가서
+            <br />새 비밀번호로 로그인해 주세요.
           </>
         }
         icon={iconResultDone}
         iconClassName="bg-green-50"
         onBack={goBack}
-        action={{ label: '로그인하기', onClick: () => navigate(ROUTES.LOGIN, { replace: true }) }}
+        action={{
+          label: '이 브라우저에서 로그인하기',
+          onClick: () => navigate(ROUTES.LOGIN, { replace: true }),
+        }}
       />
     )
   }
@@ -140,7 +142,8 @@ function PasswordResetPage() {
             }}
             onConfirmChange={setConfirm}
             submitted={submitted}
-            passwordError={sameAsBefore ? '전에 쓰던 비밀번호와 달라야 해요' : null}
+            passwordError={sameAsBefore ? '이전과 같은 비밀번호는 쓸 수 없어요.' : null}
+            mismatchText="비밀번호가 서로 달라요"
           />
         </div>
 

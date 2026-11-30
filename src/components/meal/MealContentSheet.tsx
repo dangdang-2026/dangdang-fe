@@ -8,12 +8,17 @@ import iconPlusMd from '@/assets/icons/plus-md.svg'
 import iconSearch from '@/assets/icons/search.svg'
 import iconSearchSm from '@/assets/icons/search-sm.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import AiPhotoRow from '@/components/meal/AiPhotoRow'
 import FoodChip from '@/components/meal/FoodChip'
 import MealGuideSheet from '@/components/meal/MealGuideSheet'
 import MyFoodForm from '@/components/meal/MyFoodForm'
 import NutritionCard from '@/components/meal/NutritionCard'
 import NutritionSourceSheet from '@/components/meal/NutritionSourceSheet'
+import ProductPicker from '@/components/meal/ProductPicker'
+import { productFoodName } from '@/utils/shop'
+import ProductReviewToggle from '@/components/meal/ProductReviewToggle'
+import type { Product } from '@/api/shop'
 import { MEAL_LABEL } from '@/constants/glucose'
 import { foodHistoryPath } from '@/constants/routes'
 import { useFoodSearch, useFoods } from '@/hooks/useFoods'
@@ -35,8 +40,8 @@ import {
 const PORTIONS: Portion[] = ['half', 'one', 'one-half']
 const RECENT_LIMIT = 3
 const SEARCH_LIMIT = 8
-// 그램 칸은 네 자리까지
-const GRAM_MAX_DIGITS = 4
+// 그램 칸은 세 자리(999g)까지. 주식 한 끼로 그 이상은 잘못 적은 값
+const GRAM_MAX_DIGITS = 3
 
 // 사진 분석 상태. found면 후보와 미리 고를 1등 후보
 export type PhotoAnalysis = {
@@ -82,10 +87,20 @@ function MealContentSheet({
   const [selected, setSelected] = useState<string[]>(meal.foods ?? [])
   const [portion, setPortion] = useState<Portion>(meal.portion ?? 'one')
   const [gramText, setGramText] = useState(meal.stapleGrams ? String(meal.stapleGrams) : '')
+  // 고른 음식 · 그램을 바꿨으면 닫기 전에 버릴지 물어봄
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const initialFoods = meal.foods ?? []
+  const dirty =
+    selected.length !== initialFoods.length ||
+    selected.some((name) => !initialFoods.includes(name)) ||
+    gramText !== (meal.stapleGrams ? String(meal.stapleGrams) : '')
+  const requestClose = () => (dirty ? setDiscardOpen(true) : onClose())
   // 설정이 그램이면 그램 칸을 먼저(M-20)
   const gramFirst = useMealSettingsStore((state) => state.portionUnit === 'GRAM')
   const [nutritionEdits, setNutritionEdits] = useState<NutritionEdits>(meal.nutritionEdits ?? {})
   const [searching, setSearching] = useState(!!photoFailed)
+  // 검색: 음식 이름(식약처 · 내 음식) | 제품으로 찾기(상점 상품)
+  const [searchMode, setSearchMode] = useState<'food' | 'product'>('food')
   const [query, setQuery] = useState('')
   // 검색으로 고른 음식도 칩으로 계속 보여 줌
   const [searched, setSearched] = useState<string[]>([])
@@ -178,6 +193,18 @@ function MealContentSheet({
     setSearching(false)
   }
 
+  // 상점 상품을 고르면 「브랜드 상품명」 1개로. 서버엔 상품 번호로 보내 후기에 모일 수 있게
+  const pickProduct = (product: Product) => {
+    const name = productFoodName(product)
+    rememberFood({ name, unit: '개', productId: product.id })
+    if (!selected.includes(name)) setSelected((prev) => [...prev, name])
+    setSearched((prev) => (prev.includes(name) ? prev : [...prev, name]))
+    setSearching(false)
+    setSearchMode('food')
+  }
+  // 고른 것 중 상점 상품이 있으면 후기 보태기 켜고 끄기를 보여 줌
+  const hasProduct = selected.some((name) => findFood(name, foods)?.productId)
+
   // 내 음식을 추가하면 고른 음식에 더해 바로 저장
   const handleAddMyFood = (food: MyFood) => {
     addMyFood(food)
@@ -223,7 +250,7 @@ function MealContentSheet({
         aria-label={`${staple.name} 그램`}
         placeholder="예) 210"
         value={gramText}
-        className="text-body-2 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent leading-snug outline-none"
+        className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base leading-snug font-medium outline-none"
         onChange={(event) =>
           setGramText(event.target.value.replace(/\D/g, '').slice(0, GRAM_MAX_DIGITS))
         }
@@ -249,7 +276,7 @@ function MealContentSheet({
       {/* 출처 시트가 떠 있으면 Esc·딤은 출처 시트만 닫음 */}
       <BottomSheet
         label="식사 내용"
-        onClose={sourceItem ? closeSource : guideOpen ? closeGuide : onClose}
+        onClose={sourceItem ? closeSource : guideOpen ? closeGuide : requestClose}
       >
         <div className="flex flex-col gap-1">
           <h2 className="text-t4 text-grey-900">
@@ -293,7 +320,41 @@ function MealContentSheet({
           </div>
         )}
 
-        {searching ? (
+        {searching && (
+          // Figma 제품으로 적기: 음식 이름 | 제품으로 찾기
+          <div role="tablist" className="bg-grey-100 flex rounded-xl p-1">
+            {(['food', 'product'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={searchMode === mode}
+                className={`h-10 flex-1 rounded-lg text-sm leading-snug ${
+                  searchMode === mode
+                    ? 'shadow-segment text-grey-900 bg-white font-bold'
+                    : 'text-grey-600 font-medium'
+                }`}
+                onClick={() => setSearchMode(mode)}
+              >
+                {mode === 'food' ? '음식 이름' : '제품으로 찾기'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {searching && searchMode === 'product' ? (
+          <>
+            <ProductPicker
+              selectedNames={selected}
+              onPick={pickProduct}
+              onClose={() => {
+                setSearching(false)
+                setSearchMode('food')
+              }}
+            />
+            <ProductReviewToggle />
+          </>
+        ) : searching ? (
           <>
             <div className="border-primary rounded-key flex items-center gap-2 border-2 px-3.5 py-3">
               <img src={iconSearch} alt="" width={18} height={18} />
@@ -303,7 +364,7 @@ function MealContentSheet({
                 aria-label="음식 이름 검색"
                 placeholder="음식 이름을 적어 주세요"
                 value={query}
-                className="text-t6 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base font-medium outline-none [&::-webkit-search-cancel-button]:hidden"
                 onChange={(event) => setQuery(event.target.value)}
               />
               {/* 비우기. 이미 비었으면 검색 닫기 */}
@@ -371,9 +432,10 @@ function MealContentSheet({
                 onClick={() => setSearching(true)}
               >
                 <img src={iconSearchSm} alt="" width={14} height={14} />
-                {aiChips ? '직접 검색' : '이름 검색'}
+                {aiChips ? '직접 검색' : '이름·제품 검색'}
               </button>
             </div>
+            {hasProduct && <ProductReviewToggle />}
             {historyFood && (
               <button
                 type="button"
@@ -449,6 +511,17 @@ function MealContentSheet({
       {/* 시트 밖에 둬야 transform 영향 없이 화면 기준으로 뜸 */}
       {sourceItem && <NutritionSourceSheet item={sourceItem} onClose={closeSource} />}
       {guideOpen && <MealGuideSheet onClose={closeGuide} />}
+      {discardOpen && (
+        <ConfirmDialog
+          title="고른 음식을 버릴까요?"
+          description="닫으면 지금 고른 음식은 저장되지 않아요."
+          confirmLabel="버리기"
+          danger
+          cancel={{ label: '계속 고르기', onClick: () => setDiscardOpen(false) }}
+          onConfirm={onClose}
+          onClose={() => setDiscardOpen(false)}
+        />
+      )}
     </>
   )
 }

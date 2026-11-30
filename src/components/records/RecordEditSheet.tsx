@@ -136,7 +136,7 @@ function RecordEditSheet({
   }
 
   const notice = isInvalid
-    ? `${GLUCOSE_MIN}~${GLUCOSE_MAX} 사이 숫자인지 확인해 주세요`
+    ? `${GLUCOSE_MIN}~${GLUCOSE_MAX} 사이 숫자로 적어 주세요`
     : isFuture
       ? '잰 시각은 지금보다 뒤일 수 없어요'
       : beforeMeal
@@ -239,8 +239,9 @@ function RecordEditSheet({
       </button>
       {picker === 'time' && (
         <TimeWheelSheet
-          title="잰 시각"
+          title="측정 시각"
           value={time}
+          cancelable
           onDone={(next) => {
             setTime(next)
             setPicker(null)

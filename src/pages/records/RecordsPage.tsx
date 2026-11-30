@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { SkeletonList } from '@/components/common/Skeleton'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
 import WarmBackground from '@/components/common/WarmBackground'
@@ -26,6 +27,7 @@ import {
   removeRecord,
   restoreMeal,
   restoreRecord,
+  saveInsulin,
   saveMealContent,
   useGlucoseStore,
 } from '@/stores/useGlucoseStore'
@@ -92,7 +94,7 @@ function RecordsPage() {
   // ?tab=stats 통계, ?calendar=1 하루 탭에서 달력 펼침
   const statsTab = searchParams.get('tab') === 'stats'
   const calendarOpen = !statsTab && searchParams.get('calendar') === '1'
-  useWeekRecordsSync(selected, today)
+  const weekSyncing = useWeekRecordsSync(selected, today)
 
   const dayMeals = meals.filter((meal) => isSameDay(new Date(meal.startedAt), selected))
   const dayRecords = records.filter((record) => isSameDay(new Date(record.measuredAt), selected))
@@ -184,6 +186,7 @@ function RecordsPage() {
         action: meal.pending
           ? undefined
           : { label: '되돌리기', onClick: () => undo(() => restoreMeal(meal.id)) },
+        duration: meal.pending ? undefined : RECORD_UNDO_TOAST_MS,
       })
     } catch {
       setToast({ message: '기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요' })
@@ -266,8 +269,23 @@ function RecordsPage() {
     if (!deletingInsulin || removing) return
     setRemoving(true)
     try {
+      // 서버에 되돌리기가 없어 같은 값으로 다시 저장. 서버 기록은 식사 · 자기 전만
+      const { kind, mealType, units, takenAt } = deletingInsulin
+      const input: InsulinInput = {
+        kind: kind === 'bedtime' ? 'bedtime' : 'meal',
+        mealType,
+        units,
+        takenAt,
+      }
       await removeInsulin(deletingInsulin.id)
-      setToast({ message: '인슐린 기록을 지웠어요' })
+      setToast({
+        message: '인슐린 기록을 지웠어요',
+        action: {
+          label: '되돌리기',
+          onClick: () => undo(async () => void (await saveInsulin(input))),
+        },
+        duration: RECORD_UNDO_TOAST_MS,
+      })
     } catch (error) {
       insulinFailToast(error, '지우지')
     } finally {
@@ -351,6 +369,9 @@ function RecordsPage() {
                     onSelectMeal={setEditingMeal}
                     onSelectInsulin={selectInsulin}
                   />
+                ) : weekSyncing ? (
+                  // 기기에 없는 날을 서버에서 받는 중. 1초 넘게 걸리면 끼니 카드 자리 스켈레톤
+                  <SkeletonList label="기록을 불러오는 중이에요" rows={2} card />
                 ) : (
                   <EmptyRecordCard
                     title="이 날은 기록이 없어요"
@@ -409,7 +430,11 @@ function RecordsPage() {
               value: `${formatTime(new Date(deletingMeal.startedAt))} · ${deletingMeal.foods?.join(', ') || '내용 없음'}`,
             },
           ]}
-          description={'식사 기록만 지워요. 이 끼니의 혈당 기록은 그대로 남아요.'}
+          description={
+            deletingMeal.pending
+              ? '식사 기록만 지워요. 이 끼니의 혈당 기록은 그대로 남아요.'
+              : '식사 기록만 지워요. 이 끼니의 혈당 기록은 그대로 남아요.\n지운 뒤 5초 동안은 되돌릴 수 있어요.'
+          }
           confirmLabel="지우기"
           danger
           loading={removing}
@@ -442,7 +467,9 @@ function RecordsPage() {
               </p>
             </div>
           }
-          description="지운 기록은 진료 리포트에서도 빠져요."
+          description={
+            '지운 기록은 진료 리포트에서도 빠져요.\n지운 뒤 5초 동안은 되돌릴 수 있어요.'
+          }
           confirmLabel="지우기"
           danger
           loading={removing}
