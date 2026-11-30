@@ -165,7 +165,7 @@
   --shadow-buy-bar: 0 -4px 12px 0 rgb(0 0 0 / 0.06);
   --shadow-outbound: 0 8px 20px 0 rgb(250 153 0 / 0.3);
   /* E-05b 앱 안 알림 배너 */
-  --shadow-alert: 0 8px 12px 0 rgb(0 18 43 / 0.12);
+  --shadow-alert: 0 8px 24px 0 rgb(0 18 43 / 0.12);
   /* A-05 스포트라이트: 구멍 밖 화면 전체를 가림 */
   --shadow-spotlight: 0 0 0 100vmax var(--color-veil);
 

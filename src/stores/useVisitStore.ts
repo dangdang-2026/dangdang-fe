@@ -5,6 +5,7 @@ import {
   createVisit,
   createVisitNote,
   createVisitQuestion,
+  deleteVisit,
   deleteVisitQuestion,
   getAllVisits,
   getVisitNotes,
@@ -15,8 +16,12 @@ import {
   type VisitQuestionResponse,
   type VisitResponse,
 } from '@/api/visits'
-import { useHospitalStore } from '@/stores/useHospitalStore'
+import { syncHospitals, useHospitalStore } from '@/stores/useHospitalStore'
 import type { Question } from '@/types/visit'
+import { startOfDay } from '@/utils/date'
+
+// 지금 진료 일정이 아닌 병원의 다음 진료. visitId는 서버 일정 번호(아직 없으면 null)
+export type SiteVisit = { visitId: string | null; visitAt: string | null }
 
 type VisitState = {
   // 다음 진료 일정의 서버 id. 질문 · 메모를 여기에 붙임
@@ -27,6 +32,8 @@ type VisitState = {
   visitCareSiteId: string | null
   // 지나간 진료일. 달력에 진료 태그로(D-13)
   pastVisits: string[]
+  // 병원 번호별 다음 진료. 지금 진료 일정의 병원은 nextVisitAt을 씀
+  siteVisits: Record<string, SiteVisit>
   // 진료 탭 첫 진입에 다음 진료일을 물어봤는지
   asked: boolean
   questions: Question[]
@@ -55,6 +62,7 @@ export const useVisitStore = create<VisitState>()(
       nextVisitAt: null,
       visitCareSiteId: null,
       pastVisits: [],
+      siteVisits: {},
       asked: false,
       questions: [],
       note: '',
@@ -165,13 +173,123 @@ export async function saveNextVisit(at: string | null, { visited = false } = {})
   }
 }
 
-// 지금 진료 일정: 날짜 미정이 있으면 가장 최근에 만든 것, 없으면 가장 늦은 날짜
-function pickCurrent(visits: VisitResponse[]) {
+// 병원 하나의 다음 진료를 기기에 씀. 일정도 날짜도 없으면 뺌
+function setSiteVisit(hospitalId: string, site: SiteVisit) {
+  useVisitStore.setState((state) => {
+    const siteVisits = { ...state.siteVisits }
+    if (site.visitId || site.visitAt) siteVisits[hospitalId] = site
+    else delete siteVisits[hospitalId]
+    return { siteVisits }
+  })
+}
+
+// 같은 시각인지(서버 · 기기 시각 글자 모양이 달라도)
+export const sameTime = (a: string | null, b: string | null) =>
+  (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null)
+
+// 없는 진료 일정(다른 기기에서 지웠거나 병원을 지울 때 같이 지워짐)
+const VISIT_NOT_FOUND = 'VISIT_40401'
+
+// 지금 진료 일정이 아닌 병원의 다음 진료일 정하기 · 바꾸기 · 미정. 화면엔 바로 바꾸고 못 남기면 되돌림
+// 미정이면 날짜만 든 그 병원 일정을 지움(날짜 미정 일정이 지금 진료로 잡히지 않게)
+export async function saveSiteVisit(hospitalId: string, at: string | null) {
+  const before = useVisitStore.getState().siteVisits[hospitalId]
+  if (sameTime(before?.visitAt ?? null, at)) return
+  setSiteVisit(hospitalId, { visitId: before?.visitId ?? null, visitAt: at })
+  try {
+    // 일정 번호는 차례 안에서 읽어 빠르게 두 번 고쳐도 일정이 두 개 생기지 않게
+    await enqueue(async () => {
+      const visitId = useVisitStore.getState().siteVisits[hospitalId]?.visitId ?? null
+      let savedId: string | null = null
+      if (visitId && at) {
+        savedId = await updateVisitAt(visitId, at)
+          .then((saved) => String(saved.visitId))
+          .catch((error) => {
+            if (getErrorCode(error) !== VISIT_NOT_FOUND) throw error
+            return null
+          })
+      } else if (visitId) {
+        await deleteVisit(visitId).catch((error) => {
+          if (getErrorCode(error) !== VISIT_NOT_FOUND) throw error
+        })
+      }
+      if (at && !savedId) savedId = String((await createVisit(Number(hospitalId), at)).visitId)
+      setSiteVisit(hospitalId, { visitId: savedId, visitAt: at })
+    })
+  } catch (error) {
+    const latest = useVisitStore.getState().siteVisits[hospitalId]
+    setSiteVisit(hospitalId, {
+      visitId: latest?.visitId ?? before?.visitId ?? null,
+      visitAt: before?.visitAt ?? null,
+    })
+    throw error
+  }
+}
+
+// 가장 늦은 일정: 날짜 미정이 있으면 가장 최근에 만든 것, 없으면 가장 늦은 날짜
+function pickLatest(visits: VisitResponse[]) {
   const undated = visits
     .filter((visit) => !visit.visitAt)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   if (undated[0]) return undated[0]
   return [...visits].sort((a, b) => (b.visitAt ?? '').localeCompare(a.visitAt ?? ''))[0] ?? null
+}
+
+// 지금 진료 일정: 지금 일정의 병원(처음이거나 지워졌으면 대표 병원) 일정 중 가장 늦은 것
+// 다른 병원 진료일이 더 늦어도 지금 진료로 바뀌지 않게
+async function pickCurrent(visits: VisitResponse[], keepLocal: boolean) {
+  const { visitId } = useVisitStore.getState()
+  const stored = keepLocal ? visits.find((visit) => String(visit.visitId) === visitId) : undefined
+  // 앱을 켜자마자 진료 탭이면 병원 목록이 아직 없을 수 있어, 대표 병원을 알아야 할 때만 먼저 받음
+  const needsPrimary = !stored && visits.some((visit) => visit.careSiteId !== null)
+  if (needsPrimary && useHospitalStore.getState().hospitals.length === 0) {
+    await syncHospitals().catch(() => {})
+  }
+  const careSiteId = stored ? stored.careSiteId : getPrimaryCareSiteId()
+  const same = visits.filter(
+    (visit) => visit.careSiteId === null || visit.careSiteId === careSiteId,
+  )
+  return pickLatest(same.length > 0 ? same : visits)
+}
+
+// 지금 일정이 아닌 병원마다 오늘 이후 가장 이른 진료일
+function pickSiteVisits(visits: VisitResponse[], current: VisitResponse | null, now = new Date()) {
+  const from = startOfDay(now).toISOString()
+  const sites: Record<string, SiteVisit> = {}
+  for (const visit of visits) {
+    if (visit === current || visit.careSiteId === null || !visit.visitAt) continue
+    if (new Date(visit.visitAt).toISOString() < from) continue
+    const key = String(visit.careSiteId)
+    const prev = sites[key]?.visitAt
+    if (!prev || new Date(visit.visitAt) < new Date(prev)) {
+      sites[key] = { visitId: String(visit.visitId), visitAt: visit.visitAt }
+    }
+  }
+  return sites
+}
+
+// 연동 전에 기기에만 적은 다른 병원 진료일을 서버 일정으로 옮김. 옮긴 병원은 기기 값을 비움
+async function moveLocalSiteVisits(sites: Record<string, SiteVisit>, currentSiteId: string | null) {
+  const from = startOfDay(new Date())
+  const moved: string[] = []
+  for (const hospital of useHospitalStore.getState().hospitals) {
+    const at = hospital.nextVisitAt
+    if (!at || hospital.id === currentSiteId || sites[hospital.id]) continue
+    if (!isServerId(hospital.id) || new Date(at) < from) {
+      moved.push(hospital.id)
+      continue
+    }
+    const saved = await createVisit(Number(hospital.id), at).catch(() => null)
+    if (!saved) continue
+    sites[hospital.id] = { visitId: String(saved.visitId), visitAt: saved.visitAt }
+    moved.push(hospital.id)
+  }
+  if (moved.length === 0) return
+  useHospitalStore.setState((state) => ({
+    hospitals: state.hospitals.map((item) =>
+      moved.includes(item.id) ? { ...item, nextVisitAt: null } : item,
+    ),
+  }))
 }
 
 // 연동 전에 기기에만 적은 진료일을 서버로 옮김. 지난 진료일 먼저, 다음 진료일은 마지막
@@ -189,16 +307,39 @@ export function syncVisits(keepLocal = true) {
   return enqueue(() => loadVisits(keepLocal))
 }
 
-async function loadVisits(keepLocal: boolean) {
+// 병원을 지운 뒤 서버 일정으로 다시 맞춤. 그 병원의 다가오는 · 날짜 미정 일정은 서버가 같이 지움
+// 지운 일정이 기기 값으로 되살아나지 않게 서버로 옮기지 않고, 다른 병원 일정은 서버 값 그대로
+export function reloadVisitsAfterCareSiteDelete(careSiteId: string) {
+  return enqueue(async () => {
+    const { visitCareSiteId, nextVisitAt } = useVisitStore.getState()
+    const upcoming = !nextVisitAt || new Date(nextVisitAt) > new Date()
+    if (visitCareSiteId === careSiteId && upcoming) {
+      useVisitStore.setState({ visitId: null, nextVisitAt: null, visitCareSiteId: null })
+    }
+    await loadVisits(true, false)
+  }).then(() => {
+    void Promise.all([syncQuestions(), syncVisitNote()]).catch(() => {})
+  })
+}
+
+async function loadVisits(keepLocal: boolean, moveLocal = keepLocal) {
   let visits = await getAllVisits()
-  if (visits.length === 0 && keepLocal) {
+  if (visits.length === 0 && moveLocal) {
     const { pastVisits, nextVisitAt } = useVisitStore.getState()
     if (pastVisits.length > 0 || nextVisitAt) {
       await moveLocalVisits()
       visits = await getAllVisits()
     }
   }
-  const current = pickCurrent(visits)
+  const current = await pickCurrent(visits, keepLocal)
+  const siteVisits = pickSiteVisits(visits, current)
+  const currentSiteId =
+    current?.careSiteId != null
+      ? String(current.careSiteId)
+      : (useHospitalStore.getState().hospitals[0]?.id ?? null)
+  if (keepLocal) await moveLocalSiteVisits(siteVisits, currentSiteId)
+  // 다른 병원 진료일은 저장 중이어도 서버 값으로(저장 차례가 끝나면 그 값으로 다시 씀)
+  useVisitStore.setState({ siteVisits })
   // 진료일을 저장하는 중이면 고른 날짜는 옛 서버 값으로 덮지 않고 일정 · 병원만 이음(일정을 두 번 만들지 않게)
   if (useVisitSaveStore.getState().saving > 0) {
     if (current && !useVisitStore.getState().visitId) {

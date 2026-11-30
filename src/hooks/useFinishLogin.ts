@@ -75,7 +75,7 @@ export function useFinishLogin() {
       setKakaoLinkOffer(
         method === 'email' && me.consentCompleted && me.loginMethods?.kakao === false,
       )
-      // 식사 · 혈당 · 인슐린은 서버 값으로. 이 기기에서 처음 받는 계정이면 전부 받아 다른 계정 기록도 비워짐
+      // 식사 · 혈당 · 인슐린은 최근 31일을 서버 값으로. 다른 계정 기록은 claimDevice가 먼저 비움
       syncGlucose(me.userId).catch(() => {})
       // 내 음식도 이 계정 것으로. 기기에 남은 다른 계정 음식은 보내지 않음
       syncMyFoods(false).catch(() => {})

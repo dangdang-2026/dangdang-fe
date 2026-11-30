@@ -25,6 +25,7 @@ import { ROUTES } from '@/constants/routes'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useProductList } from '@/hooks/useProductList'
 import { CATEGORY_LABEL, formatPrice, formatReviewShort, productPath } from '@/utils/shop'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 // 홈 · 산모 PICK · 카테고리. 주소에 남겨 상품 상세에서 돌아와도 그대로
 type ShopView = 'home' | 'pick' | ProductCategory
@@ -342,7 +343,7 @@ function ShopPage() {
 
       <section className={`px-5 pb-10 ${title ? '' : 'pt-4'}`}>
         {list.status === 'loading' ? (
-          <p className="text-body-3 text-grey-500 py-16 text-center">불러오는 중…</p>
+          <SkeletonList label="상품을 불러오는 중이에요" rows={4} card />
         ) : list.status === 'error' ? (
           <div className="flex flex-col items-center gap-3 py-16">
             <p className="text-body-3 text-grey-500">상품을 불러오지 못했어요</p>

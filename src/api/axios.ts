@@ -33,6 +33,11 @@ export function getErrorCode(error: unknown) {
   return error.response?.data?.errorCode ?? null
 }
 
+// 연결이 없어 실패했는지. 기기가 오프라인이거나 응답 없이 끊김
+export function isOfflineError(error: unknown) {
+  return !navigator.onLine || (axios.isAxiosError(error) && !error.response)
+}
+
 // 실패 응답에 함께 온 값. 예: 로그인 실패 { remainingAttempts }, 잠금 · 다시 받기 대기 { retryAfterSeconds }
 export function getErrorData<T>(error: unknown): Partial<T> | null {
   if (!axios.isAxiosError<BaseResponse<T>>(error)) return null

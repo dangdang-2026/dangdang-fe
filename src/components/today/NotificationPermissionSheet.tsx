@@ -26,17 +26,24 @@ const NOTES = [
 
 type NotificationPermissionSheetProps = {
   onAllow: () => void
+  // 「나중에 할게요」를 눌러 알림 없이 기록만
   onSkip: () => void
+  // 바깥 · 뒤로 가기로 닫음. 알림 설정은 그대로
+  onDismiss: () => void
 }
 
 // Figma E-01 첫 식사 시작 때 한 번만: 아이폰 브라우저면 홈 화면 추가 → 알림 허용, 그 밖엔 알림 허용만
-function NotificationPermissionSheet({ onAllow, onSkip }: NotificationPermissionSheetProps) {
+function NotificationPermissionSheet({
+  onAllow,
+  onSkip,
+  onDismiss,
+}: NotificationPermissionSheetProps) {
   // 홈 화면에 추가해야 알림이 오는 건 아이폰 브라우저뿐. 안드로이드 · 홈 화면 앱은 바로 허용
   const allowOnly = !needsHomeScreenGuide()
   const steps = allowOnly ? [] : STEPS
   const notes = allowOnly ? NOTES.slice(1) : NOTES
   return (
-    <BottomSheet label="알림 허용" onClose={onSkip}>
+    <BottomSheet label="알림 허용" onClose={onDismiss}>
       <div className="flex items-center justify-between">
         {allowOnly ? (
           <div className="flex flex-col gap-1.5">

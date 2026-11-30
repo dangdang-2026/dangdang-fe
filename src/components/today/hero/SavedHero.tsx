@@ -28,7 +28,10 @@ function SavedHero({ postMealHours, record, nextMeal, onStartMeal }: SavedHeroPr
     >
       <p className="flex items-baseline gap-1.5">
         <span className="text-number text-grey-900">{formatGlucose(record)}</span>
-        <span className="text-body-2 text-grey-700 leading-none font-semibold">mg/dL</span>
+        {/* HI · LO는 단위 없이 */}
+        {!record.meterLimit && (
+          <span className="text-body-2 text-grey-700 leading-none font-semibold">mg/dL</span>
+        )}
       </p>
       <div className="mt-2">
         <HeroChip icon={iconCheck}>기록했어요</HeroChip>

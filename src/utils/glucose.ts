@@ -130,15 +130,40 @@ export function getMeasureTarget(
     }
   }
 
-  const hasFastingToday = records.some(
-    (record) => record.slot === 'fasting' && isSameDay(new Date(record.measuredAt), now),
-  )
+  const measuredToday = records
+    .filter((record) => isSameDay(new Date(record.measuredAt), now))
+    .map(toSlotKey)
   // 공복 · 자기 전은 병원 기준에 있을 때만
-  if (slots.includes('fasting') && !hasFastingToday && now.getHours() < 11) {
-    return { slot: 'fasting' }
-  }
-  if (slots.includes('bedtime') && now.getHours() >= 21) return { slot: 'bedtime' }
-  return { slot: 'post-meal', mealType: getSlotMealType(now, slots) }
+  const guess: MeasureSlotKey =
+    slots.includes('fasting') && !measuredToday.includes('fasting') && now.getHours() < 11
+      ? 'fasting'
+      : slots.includes('bedtime') && now.getHours() >= 21
+        ? 'bedtime'
+        : getSlotMealType(now, slots)
+  // 오늘 그 뒤 시점까지 이미 쟀으면 다음에 잴 시점으로
+  const lastIndex = Math.max(-1, ...measuredToday.map((key) => MEASURE_SLOT_ORDER.indexOf(key)))
+  const next =
+    MEASURE_SLOT_ORDER.indexOf(guess) <= lastIndex
+      ? MEASURE_SLOT_ORDER.slice(lastIndex + 1).find((key) => slots.includes(key))
+      : undefined
+  return toMeasureTarget(next ?? guess)
+}
+
+// 기록의 측정 시점 칸. 끼니를 모르는 식후는 점심으로
+function toSlotKey(record: GlucoseRecord): MeasureSlotKey {
+  if (record.slot === 'post-meal') return record.mealType ?? 'lunch'
+  return record.slot
+}
+
+function toMeasureTarget(key: MeasureSlotKey): MeasureTarget {
+  if (key === 'fasting' || key === 'bedtime') return { slot: key }
+  return { slot: 'post-meal', mealType: key }
+}
+
+// 아직 시작 안 한 뒤 끼니의 식후인지. 지금 시간대보다 뒤 끼니인데 오늘 식사 시작이 없으면
+export function isFutureMeal(meals: Meal[], mealType: MealType, now: Date) {
+  if (MEAL_ORDER.indexOf(mealType) <= MEAL_ORDER.indexOf(getMealTypeByHour(now))) return false
+  return !meals.some((meal) => meal.type === mealType && isSameDay(new Date(meal.startedAt), now))
 }
 
 // 지금 시간대 끼니. 병원 기준에 없으면 그 앞(없으면 처음) 기준 끼니로

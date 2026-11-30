@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { SkeletonList } from '@/components/common/Skeleton'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import Toast from '@/components/common/Toast'
 import WarmBackground from '@/components/common/WarmBackground'
@@ -93,7 +94,7 @@ function RecordsPage() {
   // ?tab=stats 통계, ?calendar=1 하루 탭에서 달력 펼침
   const statsTab = searchParams.get('tab') === 'stats'
   const calendarOpen = !statsTab && searchParams.get('calendar') === '1'
-  useWeekRecordsSync(selected, today)
+  const weekSyncing = useWeekRecordsSync(selected, today)
 
   const dayMeals = meals.filter((meal) => isSameDay(new Date(meal.startedAt), selected))
   const dayRecords = records.filter((record) => isSameDay(new Date(record.measuredAt), selected))
@@ -368,6 +369,9 @@ function RecordsPage() {
                     onSelectMeal={setEditingMeal}
                     onSelectInsulin={selectInsulin}
                   />
+                ) : weekSyncing ? (
+                  // 기기에 없는 날을 서버에서 받는 중. 1초 넘게 걸리면 끼니 카드 자리 스켈레톤
+                  <SkeletonList label="기록을 불러오는 중이에요" rows={2} card />
                 ) : (
                   <EmptyRecordCard
                     title="이 날은 기록이 없어요"

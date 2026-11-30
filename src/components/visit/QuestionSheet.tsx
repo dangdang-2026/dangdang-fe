@@ -15,6 +15,8 @@ type QuestionSheetProps = {
 function QuestionSheet({ visitLabel, onSave, onClose }: QuestionSheetProps) {
   const [text, setText] = useState('')
   const trimmed = text.trim()
+  // 넘치면 잘라 내지 않고 글자 수를 빨갛게, 저장은 막음
+  const over = trimmed.length > QUESTION_MAX_LENGTH
 
   return (
     <BottomSheet label="물어볼 것 적기" onClose={onClose}>
@@ -29,18 +31,25 @@ function QuestionSheet({ visitLabel, onSave, onClose }: QuestionSheetProps) {
 
       <label className="flex flex-col gap-2">
         <span className="text-t7 text-grey-700 font-bold">물어볼 것</span>
-        <input
+        <textarea
           autoFocus
-          type="text"
-          maxLength={QUESTION_MAX_LENGTH}
+          rows={3}
           placeholder="예: 식후 2시간으로 바꿔도 되나요?"
           value={text}
-          className="bg-grey-50 focus:border-primary text-grey-900 placeholder:text-grey-400 h-14 rounded-2xl border-2 border-transparent px-4 text-base leading-normal font-medium outline-none focus:bg-white"
+          aria-invalid={over}
+          aria-describedby="question-count"
+          className={`bg-grey-50 text-grey-900 placeholder:text-grey-400 resize-none rounded-2xl border-2 px-4 py-3.5 text-base leading-normal font-medium outline-none focus:bg-white ${
+            over ? 'border-red-500' : 'focus:border-primary border-transparent'
+          }`}
           onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && trimmed) onSave(trimmed)
-          }}
         />
+        <span
+          id="question-count"
+          className={`text-t7 self-end ${over ? 'font-bold text-red-500' : 'text-grey-500'}`}
+        >
+          {over && `${QUESTION_MAX_LENGTH}자까지 적을 수 있어요 · `}
+          {trimmed.length}/{QUESTION_MAX_LENGTH}
+        </span>
       </label>
 
       <p className="bg-grey-50 rounded-key flex items-center gap-2 px-3.5 py-3">
@@ -50,7 +59,7 @@ function QuestionSheet({ visitLabel, onSave, onClose }: QuestionSheetProps) {
 
       <button
         type="button"
-        disabled={!trimmed}
+        disabled={!trimmed || over}
         className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
         onClick={() => onSave(trimmed)}
       >

@@ -1,5 +1,6 @@
 import ChatAvatar from '@/components/chat/ChatAvatar'
 import PhotoScreen from '@/components/meal/photo/PhotoScreen'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 type PhotoFindingScreenProps = {
   photoUrl: string
@@ -38,6 +39,8 @@ function PhotoFindingScreen({ photoUrl, onWriteName, onClose }: PhotoFindingScre
           <p className="text-grey-600 text-sm">보통 몇 초면 끝나요</p>
         </div>
       </div>
+      {/* 찾은 음식 카드가 들어올 자리. 1초 넘게 걸리면 틀만 */}
+      <SkeletonList label="찾은 음식 자리" rows={2} card />
     </PhotoScreen>
   )
 }
