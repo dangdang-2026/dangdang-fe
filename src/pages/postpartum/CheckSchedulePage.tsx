@@ -222,6 +222,9 @@ function CheckSchedulePage() {
               알림 안 받을래요
             </ChoiceChip>
           </div>
+          <p className="text-t7 text-grey-500 mt-2.5">
+            전날 저녁엔 병원에서 들은 준비 사항(금식 등)도 함께 알려 드려요.
+          </p>
         </Section>
 
         <button
