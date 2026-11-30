@@ -17,7 +17,7 @@ function BirthEntryCard({ onOpen }: BirthEntryCardProps) {
           입원·출산 같은 일이 있었나요?
         </span>
         <span className="text-grey-700 text-t7 leading-snug">
-          지금 상황을 고르면 측정 알림을 바로 멈춰요
+          지금 상황을 고르면 측정 알림을 멈춰요
         </span>
       </span>
       <img src={iconChevronRight} alt="" width={18} height={18} />
