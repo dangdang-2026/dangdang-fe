@@ -19,7 +19,6 @@ import RestrictedSheet from '@/components/community/RestrictedSheet'
 import {
   ANONYMOUS_NICKNAME,
   BOARD_LABEL,
-  BOARD_ORDER,
   BOARD_TABS,
   MY_AUTHOR_ID,
   POLL_MIN_OPTIONS,
@@ -53,11 +52,7 @@ const BODY_PLACEHOLDER = [
   '같은 길을 걷는 산모끼리, 서로 존중하는 따뜻한 당당 커뮤니티를 함께 만들어 가요.',
 ].join('\n\n')
 
-// 옛 글 주소 · 글 고치기엔 자유 · 질문도 허용
-const isBoardKey = (value: string | null): value is BoardKey =>
-  BOARD_ORDER.includes(value as BoardKey)
-
-// 새 글은 쓰기 게시판만. 자유 · 질문엔 새 글 안 받음
+// 새 글은 쓰기 게시판만. 자유 · 질문엔 새 글 안 받음(옛 글 수정은 그대로 둠)
 const isWritableBoard = (value: string | null): value is BoardKey =>
   BOARD_TABS.includes(value as BoardKey)
 
@@ -243,7 +238,7 @@ function WriteForm({ editing }: { editing?: Post }) {
     getPostDraft()
       .then((server) => {
         if (stale || !server || typedRef.current) return
-        setDraft({ ...server, board: isBoardKey(server.board) ? server.board : null })
+        setDraft({ ...server, board: isWritableBoard(server.board) ? server.board : null })
         setToast('임시 저장한 글을 불러왔어요')
       })
       .catch(() => {})
@@ -264,6 +259,9 @@ function WriteForm({ editing }: { editing?: Post }) {
   const dirty = editing
     ? title !== editing.title || body !== editing.body || draft.board !== editing.board
     : !!title || !!body || pollOptions.length > 0
+  // 새 글은 쓰기 게시판만. 옛 자유 · 질문 글을 고칠 땐 현재 게시판도 다시 고를 수 있게 넣음
+  const boardOptions =
+    editing && !BOARD_TABS.includes(editing.board) ? [...BOARD_TABS, editing.board] : BOARD_TABS
 
   const update = (changes: Partial<PostDraft>) => {
     typedRef.current = true
@@ -445,7 +443,7 @@ function WriteForm({ editing }: { editing?: Post }) {
         <BottomSheet label="게시판 선택" onClose={closeBoard}>
           <h2 className="text-t4 text-grey-900">어느 게시판에 올릴까요?</h2>
           <ul className="grid grid-cols-2 gap-2">
-            {BOARD_TABS.map((board) => (
+            {boardOptions.map((board) => (
               <li key={board}>
                 <button
                   type="button"
