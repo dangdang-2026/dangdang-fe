@@ -514,11 +514,11 @@ function MealContentSheet({
       {discardOpen && (
         <ConfirmDialog
           title="고른 음식을 버릴까요?"
-          description="닫으면 지금 고른 음식은 저장되지 않아요."
-          confirmLabel="버리기"
-          danger
-          cancel={{ label: '계속 고르기', onClick: () => setDiscardOpen(false) }}
-          onConfirm={onClose}
+          description="지금 나가면 고른 음식이 사라져요. 저장은 안 돼요."
+          confirmLabel="계속 담기"
+          singleAction
+          link={{ label: '버리고 나가기', onClick: onClose }}
+          onConfirm={() => setDiscardOpen(false)}
           onClose={() => setDiscardOpen(false)}
         />
       )}

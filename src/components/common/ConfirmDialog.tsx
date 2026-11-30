@@ -7,6 +7,8 @@ type ConfirmDialogProps = {
   confirmLabel: string
   // 지우기처럼 되돌릴 수 없으면 빨간 버튼
   danger?: boolean
+  // 취소 없이 주 버튼 하나(전체폭) + 아래 밑줄 버튼. 주 버튼이 안전한 쪽, 링크가 떠나는 쪽
+  singleAction?: boolean
   // 왼쪽 버튼. 없으면 취소로 닫기
   cancel?: { label: string; onClick: () => void }
   // 버튼 아래 밑줄 글자 버튼. 예: 계속 쓰기
@@ -21,6 +23,7 @@ function ConfirmDialog({
   description,
   confirmLabel,
   danger,
+  singleAction,
   cancel,
   link,
   onConfirm,
@@ -54,18 +57,20 @@ function ConfirmDialog({
         <h2 className="text-t4 text-grey-900">{title}</h2>
         <p className="text-grey-600 text-sm leading-normal">{description}</p>
         <div className="mt-4 flex gap-2">
+          {!singleAction && (
+            <button
+              type="button"
+              className="bg-grey-100 text-grey-800 h-12 flex-1 rounded-xl text-base leading-none font-bold"
+              onClick={cancel?.onClick ?? onClose}
+            >
+              {cancel?.label ?? '취소'}
+            </button>
+          )}
           <button
             type="button"
-            className="bg-grey-100 text-grey-800 h-12 flex-1 rounded-xl text-base leading-none font-bold"
-            onClick={cancel?.onClick ?? onClose}
-          >
-            {cancel?.label ?? '취소'}
-          </button>
-          <button
-            type="button"
-            className={`h-12 flex-1 rounded-xl text-base leading-none font-bold ${
-              danger ? 'bg-red-500 text-white' : 'bg-primary text-grey-900'
-            }`}
+            className={`h-12 rounded-xl text-base leading-none font-bold ${
+              singleAction ? 'w-full' : 'flex-1'
+            } ${danger ? 'bg-red-500 text-white' : 'bg-primary text-grey-900'}`}
             onClick={onConfirm}
           >
             {confirmLabel}
