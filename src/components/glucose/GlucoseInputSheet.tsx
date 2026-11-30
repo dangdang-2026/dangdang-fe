@@ -335,7 +335,7 @@ function GlucoseInputSheet({
         <>
           <div className="flex flex-col items-center gap-1.5 py-3.5">
             <p className="flex items-baseline gap-1.5" aria-live="polite">
-              <span className={`text-display ${numberColor}`}>{digits || '0'}</span>
+              <span className={`text-display ${numberColor}`}>{digits || '—'}</span>
               <span className="text-grey-400 text-base leading-normal font-medium">mg/dL</span>
             </p>
             {showResult && (
