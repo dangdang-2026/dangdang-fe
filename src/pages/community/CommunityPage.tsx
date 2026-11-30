@@ -214,7 +214,7 @@ function CommunityPage() {
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-caption text-grey-800 flex items-center gap-1 font-bold">
                           <img src={iconNewsCheck} alt="" width={12} height={12} />
-                          당당 공식
+                          당당 공식{linkedCard?.seriesLabel ? ` · ${linkedCard.seriesLabel}` : ''}
                         </span>
                         <span className="text-grey-900 truncate text-sm leading-snug font-bold">
                           {announcement.title}

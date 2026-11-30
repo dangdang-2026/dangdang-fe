@@ -17,6 +17,8 @@ type TodayReadingResponse = {
   slot: ServerSlot | null
   mealId: number | null
   measuredAt: string
+  // 이 기록의 마지막 수정 시각. 고칠 때 expectedUpdatedAt으로 보냄(#172)
+  updatedAt: string
 } & Pick<ServerJudgment, 'targetValue' | 'aboveTarget' | 'expectedAt' | 'timing'>
 
 // 백엔드 TodayResponse. 기준 · 다음 알림은 다른 API로 받고 있어 안 씀
@@ -39,7 +41,10 @@ export async function getToday() {
   return {
     range: { from, to: addDays(from, 1) },
     meals: today.meals.flatMap((item) => fromServerMeal(item) ?? []),
-    records: today.readings.map((item) => fromServerReading(item)),
+    records: today.readings.map((item) => ({
+      ...fromServerReading(item),
+      updatedAt: item.updatedAt,
+    })),
     insulins: today.insulinLogs?.map(fromServerInsulin),
     pushReady: today.pushReady,
   }

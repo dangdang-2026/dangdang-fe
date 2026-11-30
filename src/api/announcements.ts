@@ -13,8 +13,14 @@ export type Announcement = {
   linkUrl: string | null
   // 당당 소식 카드로 열 때
   contentCardId: number | null
-  // 연결된 카드 요약. 카드가 없으면 null
-  card: { slideCount: number; sourceCount: number; checkedOn: string | null } | null
+  // 연결된 카드 요약. 카드가 없으면 null. seriesLabel은 「당당 공식 · 출산 후에도」처럼 띄움
+  card: {
+    slideCount: number
+    sourceCount: number
+    checkedOn: string | null
+    series: string | null
+    seriesLabel: string | null
+  } | null
   activeFrom: string
   activeTo: string | null
 }

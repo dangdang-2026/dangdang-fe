@@ -1,6 +1,22 @@
+import avatar1 from '@/assets/icons/community/avatar-1.svg'
+import avatar2 from '@/assets/icons/community/avatar-2.svg'
+import avatar3 from '@/assets/icons/community/avatar-3.svg'
+import avatar4 from '@/assets/icons/community/avatar-4.svg'
+import avatar5 from '@/assets/icons/community/avatar-5.svg'
+import avatar6 from '@/assets/icons/community/avatar-6.svg'
 import { POPULAR_VIEWS } from '@/constants/community'
 import type { Author, Post, PostSort } from '@/types/community'
 import { diffInDays } from '@/utils/date'
+
+// 당당이 표정 6개(디자인 시스템 col2)
+const COMMUNITY_AVATARS = [avatar1, avatar2, avatar3, avatar4, avatar5, avatar6]
+
+// 작성자 id로 표정 하나 고름. 서버가 사진을 안 줘서 id로 정함. 같은 사람은 늘 같은 표정
+export function authorAvatar(id: string) {
+  let hash = 0
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
+  return COMMUNITY_AVATARS[hash % COMMUNITY_AVATARS.length]
+}
 
 // 예: 방금 전 / 10분 전 / 2시간 전 / 어제 / 3일 전 / 10/14
 export function formatRelativeTime(iso: string, now: Date) {

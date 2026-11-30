@@ -104,10 +104,11 @@ export function toChatMessage(item: ChatMessageResponse, question: string): Chat
 const ASK_TIMEOUT_MS = 30000
 
 // 당당이에게 물어보기(500자). 국외 이전 동의가 없으면 403 AI_40301, 하루 30번 넘으면 429 AI_42901
-export async function askChat(content: string) {
+// clientRequestId: 질문 번호. 같은 번호로 다시 보내면 AI를 다시 부르지 않고 남긴 답을 줌. 답 만드는 중이면 409 CHAT_40901
+export async function askChat(content: string, clientRequestId?: string) {
   const { data } = await apiClient.post<BaseResponse<ChatAskResponse>>(
     '/chat/messages',
-    { content },
+    { content, clientRequestId },
     { timeout: ASK_TIMEOUT_MS },
   )
   if (!data.data) throw new Error('챗봇 응답이 비어 있음')

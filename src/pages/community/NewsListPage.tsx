@@ -41,6 +41,8 @@ function NewsListPage() {
   const navigate = useNavigate()
   const goBack = useGoBack(ROUTES.COMMUNITY)
   const [tab, setTab] = useState<Tab>('all')
+  // 썸네일 못 불러온 카드. 깨진 이미지 대신 크림 카드로
+  const [thumbFailed, setThumbFailed] = useState<Set<string>>(new Set())
   const all = useCards(tab)
   const cards = all ?? []
   const seriesTitle = [...new Set(cards.map((card) => card.series))].join(' · ')
@@ -96,10 +98,20 @@ function NewsListPage() {
                     className="flex w-full flex-col gap-2 text-left"
                     onClick={() => navigate(communityNewsPath(card.id))}
                   >
-                    <span className="flex h-50 w-full flex-col gap-1.5 rounded-2xl bg-yellow-50 p-3.5 font-bold">
-                      <span className="text-caption text-grey-800 font-bold">{card.series}</span>
-                      <span className="text-grey-900 text-base leading-snug">{card.title}</span>
-                    </span>
+                    {/* 첫 장 사진이 있으면 그 커버(제목이 그림에 있음), 없거나 못 불러오면 크림 카드 */}
+                    {card.thumbnailUrl && !thumbFailed.has(card.id) ? (
+                      <img
+                        src={card.thumbnailUrl}
+                        alt={card.title}
+                        className="h-50 w-full rounded-2xl bg-yellow-50 object-cover"
+                        onError={() => setThumbFailed((prev) => new Set(prev).add(card.id))}
+                      />
+                    ) : (
+                      <span className="flex h-50 w-full flex-col gap-1.5 rounded-2xl bg-yellow-50 p-3.5 font-bold">
+                        <span className="text-caption text-grey-800 font-bold">{card.series}</span>
+                        <span className="text-grey-900 text-base leading-snug">{card.title}</span>
+                      </span>
+                    )}
                     {/* 내려간 카드는 수가 0이라 확인일로 */}
                     <span className="text-grey-600 text-xs leading-snug">
                       {card.slideCount > 0

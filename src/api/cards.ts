@@ -14,6 +14,8 @@ export type CardSummaryResponse = {
   // 내려간 카드면 0
   sourceCount: number
   slideCount: number
+  // 이미지 있는 첫 장 썸네일. 이미지 장이 없거나 내려간 카드면 null
+  thumbnailUrl: string | null
   createdAt: string
   saved: boolean
 }
@@ -65,6 +67,7 @@ export function toNewsSummary(item: CardSummaryResponse): NewsSummary {
     saved: item.saved,
     slideCount: item.slideCount,
     sourceCount: item.sourceCount,
+    thumbnailUrl: item.thumbnailUrl,
   }
 }
 

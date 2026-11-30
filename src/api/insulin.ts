@@ -14,6 +14,9 @@ export type InsulinLogResponse = {
   units: number
   takenAt: string
   editedAt: string | null
+  // 기록 통합 · 리포트에서 올 땐 없을 수 있음. 인슐린 목록 응답엔 늘 옴
+  createdAt?: string
+  updatedAt?: string
 }
 
 type InsulinLogPageResponse = {
@@ -38,6 +41,7 @@ export function fromServerInsulin(item: InsulinLogResponse): InsulinRecord {
     units: Number(item.units),
     takenAt: item.takenAt,
     editedAt: item.editedAt ?? undefined,
+    updatedAt: item.updatedAt,
     server: true,
   }
 }
@@ -82,12 +86,18 @@ export async function getInsulinLogs(from: Date, to: Date) {
 }
 
 // 인슐린 고치기. 칸을 다 보내고 바뀐 칸만 서버가 editedAt을 찍음. 자기 전으로 바꾸면 끼니는 서버가 지움
-export async function updateInsulinLog(id: string, input: InsulinInput) {
+// expectedUpdatedAt: 화면 열 때 받은 updatedAt. 그사이 다른 곳에서 고쳤으면 409 INSULIN_40901
+export async function updateInsulinLog(
+  id: string,
+  input: InsulinInput,
+  expectedUpdatedAt?: string,
+) {
   const { data } = await apiClient.patch<BaseResponse<InsulinLogResponse>>(`/insulin-logs/${id}`, {
     insulinType: input.kind === 'meal' ? 'MEAL' : 'BEDTIME',
     mealSlot: input.kind === 'meal' && input.mealType ? MEAL_SLOT[input.mealType] : undefined,
     units: input.units,
     takenAt: input.takenAt,
+    expectedUpdatedAt,
   })
   if (!data.data) throw new Error('인슐린 수정 응답이 비어 있음')
   return fromServerInsulin(data.data)
