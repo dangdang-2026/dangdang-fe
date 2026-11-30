@@ -4,7 +4,7 @@ import iconClose from '@/assets/icons/close.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 
 type ConsentSheetProps = {
-  // 지금 기록 보기 동의. 서버 동의를 늦게 받아 바뀌면 직접 고르기 전까진 따라감
+  // 지금 기록 보기 동의(처음이면 false, 선택 항목이라 직접 고르게). 서버 동의를 늦게 받아 바뀌면 직접 고르기 전까진 따라감
   initialRecords: boolean
   // records: 기록 보고 답하기(선택). 해외로 보내기는 필수라 고르면 늘 같이 동의
   onSubmit: (records: boolean) => void

@@ -307,9 +307,24 @@ export function syncVisits(keepLocal = true) {
   return enqueue(() => loadVisits(keepLocal))
 }
 
-async function loadVisits(keepLocal: boolean) {
+// 병원을 지운 뒤 서버 일정으로 다시 맞춤. 그 병원의 다가오는 · 날짜 미정 일정은 서버가 같이 지움
+// 지운 일정이 기기 값으로 되살아나지 않게 서버로 옮기지 않고, 다른 병원 일정은 서버 값 그대로
+export function reloadVisitsAfterCareSiteDelete(careSiteId: string) {
+  return enqueue(async () => {
+    const { visitCareSiteId, nextVisitAt } = useVisitStore.getState()
+    const upcoming = !nextVisitAt || new Date(nextVisitAt) > new Date()
+    if (visitCareSiteId === careSiteId && upcoming) {
+      useVisitStore.setState({ visitId: null, nextVisitAt: null, visitCareSiteId: null })
+    }
+    await loadVisits(true, false)
+  }).then(() => {
+    void Promise.all([syncQuestions(), syncVisitNote()]).catch(() => {})
+  })
+}
+
+async function loadVisits(keepLocal: boolean, moveLocal = keepLocal) {
   let visits = await getAllVisits()
-  if (visits.length === 0 && keepLocal) {
+  if (visits.length === 0 && moveLocal) {
     const { pastVisits, nextVisitAt } = useVisitStore.getState()
     if (pastVisits.length > 0 || nextVisitAt) {
       await moveLocalVisits()

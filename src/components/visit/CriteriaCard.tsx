@@ -1,4 +1,5 @@
 import iconEditGrey from '@/assets/icons/edit-grey.svg'
+import iconNotes from '@/assets/icons/file-grey.svg'
 import iconHistory from '@/assets/icons/history.svg'
 import iconTarget from '@/assets/icons/target.svg'
 import VisitMenuRow from '@/components/visit/VisitMenuRow'
@@ -9,11 +10,13 @@ type CriteriaCardProps = {
   onChange: () => void
   // 진료 탭에서만 진료 후 메모 줄
   onNote?: () => void
+  // 진료 탭에서만 지난 진료 메모 줄
+  onPastNotes?: () => void
   onHistory: () => void
 }
 
 // Figma C-02 지금 병원 기준 카드
-function CriteriaCard({ onChange, onNote, onHistory }: CriteriaCardProps) {
+function CriteriaCard({ onChange, onNote, onPastNotes, onHistory }: CriteriaCardProps) {
   const criteria = useCriteria()
   const appliedFrom = new Date(criteria.appliedFrom)
   // 진료 후 바꾼 기준이면 그날 진료로, 아니면 출처 그대로
@@ -52,6 +55,17 @@ function CriteriaCard({ onChange, onNote, onHistory }: CriteriaCardProps) {
             title="진료 후 메모 쓰기"
             description="들은 말을 적으면 AI가 정리해 줘요"
             onClick={onNote}
+          />
+          <hr className="border-grey-100" />
+        </>
+      )}
+      {onPastNotes && (
+        <>
+          <VisitMenuRow
+            icon={iconNotes}
+            title="지난 진료 메모"
+            description="적은 메모와 AI 정리 결과를 다시 봐요"
+            onClick={onPastNotes}
           />
           <hr className="border-grey-100" />
         </>

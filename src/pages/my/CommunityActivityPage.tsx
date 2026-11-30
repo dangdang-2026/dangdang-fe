@@ -10,6 +10,7 @@ import { useMyActivity } from '@/hooks/useMyActivity'
 import { useNow } from '@/hooks/useNow'
 import { ACTIVITY_LABEL, formatCount, formatRelativeTime, isActivityType } from '@/utils/community'
 import type { ActivityType } from '@/utils/community'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 // Figma M-24b 아무것도 없음. 댓글 · 공감은 같은 모양으로
 const EMPTY: Record<ActivityType, { title: string; description: string }> = {
@@ -38,7 +39,7 @@ function ActivityList({ type }: ActivityListProps) {
   const openPost = (id: string) => navigate(communityPostPath(id))
 
   if (list.status === 'loading') {
-    return <p className="text-grey-500 py-20 text-center text-sm leading-normal">불러오는 중…</p>
+    return <SkeletonList label="불러오는 중" card className="py-4" />
   }
   if (list.status === 'error') {
     return (

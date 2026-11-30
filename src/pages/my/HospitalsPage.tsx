@@ -21,12 +21,10 @@ import {
   useHospitalStore,
 } from '@/stores/useHospitalStore'
 import {
+  reloadVisitsAfterCareSiteDelete,
   sameTime,
   saveNextVisit,
   saveSiteVisit,
-  syncQuestions,
-  syncVisitNote,
-  syncVisits,
   useVisitStore,
 } from '@/stores/useVisitStore'
 import type { Hospital, HospitalInfo } from '@/types/hospital'
@@ -131,13 +129,19 @@ function HospitalsPage() {
     const { hospital } = deleting
     setDeleting(null)
     const undo = deleteHospitalLater(hospital.id, {
-      // 서버가 그 병원의 다가오는 일정을 같이 지움. 다른 병원 일정은 그대로라 서버 일정으로 다시 맞춤
-      // 지금 진료 일정이 지워졌으면 새로 고른 일정의 질문 · 메모로
-      onDeleted: () =>
-        void syncVisits()
-          .then(() => Promise.all([syncQuestions(), syncVisitNote()]))
-          .catch(() => {}),
-      // 서버에선 안 지웠으니 진료 일정은 그대로
+      onDeleted: (wasPrimary, next) => {
+        // 서버가 같이 지운 그 병원 일정만 빠지고 다른 병원 진료일은 그대로. 질문 · 메모도 새 일정으로 다시 맞춤
+        reloadVisitsAfterCareSiteDelete(hospital.id)
+          .then(() => {
+            // 진료일이 없어졌을 때만 새 대표 병원에 적어 둔 다가오는 진료일을 이어받음. 그사이 대표가 또 바뀌었으면 안 씀
+            if (!wasPrimary || !next?.nextVisitAt || useVisitStore.getState().nextVisitAt) return
+            if (useHospitalStore.getState().hospitals[0]?.id !== next.id) return
+            if (new Date(next.nextVisitAt) <= new Date()) return
+            return saveNextVisit(next.nextVisitAt)
+          })
+          .catch(() => {})
+      },
+      // 되돌린 병원 일정은 서버에서 안 지워서 진료일은 그대로
       onRestoredPrimary: () => {},
       onFailed: () =>
         setToast({ message: `${hospital.name}${objectParticle(hospital.name)} 지우지 못했어요` }),
