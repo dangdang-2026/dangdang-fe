@@ -1,8 +1,13 @@
 import iconCatBirth from '@/assets/icons/community/cat-birth.svg'
+import iconCatBirthActive from '@/assets/icons/community/cat-birth-active.svg'
 import iconCatDiet from '@/assets/icons/community/cat-diet.svg'
+import iconCatDietActive from '@/assets/icons/community/cat-diet-active.svg'
 import iconCatMeasure from '@/assets/icons/community/cat-measure.svg'
+import iconCatMeasureActive from '@/assets/icons/community/cat-measure-active.svg'
 import iconCatMind from '@/assets/icons/community/cat-mind.svg'
+import iconCatMindActive from '@/assets/icons/community/cat-mind-active.svg'
 import iconCatVisit from '@/assets/icons/community/cat-visit.svg'
+import iconCatVisitActive from '@/assets/icons/community/cat-visit-active.svg'
 import type { BoardKey } from '@/types/community'
 
 export const BOARD_ORDER: BoardKey[] = [
@@ -28,13 +33,22 @@ export const BOARD_LABEL: Record<BoardKey, string> = {
 // 카테고리 줄 · 펼침에 보이는 게시판. 자유 · 질문은 예전 글 주소로만
 export const BOARD_TABS: BoardKey[] = ['diet', 'measure', 'visit', 'mind', 'birth']
 
-// 메인 카테고리 줄 아이콘. 없는 게시판은 탭·펼침에서만 보임
+// 메인 카테고리 줄 아이콘(비활성 회색). 없는 게시판은 탭·펼침에서만 보임
 export const BOARD_ICON: Partial<Record<BoardKey, string>> = {
   diet: iconCatDiet,
   measure: iconCatMeasure,
   visit: iconCatVisit,
   mind: iconCatMind,
   birth: iconCatBirth,
+}
+
+// 활성(고른) 게시판 아이콘(주황)
+export const BOARD_ICON_ACTIVE: Partial<Record<BoardKey, string>> = {
+  diet: iconCatDietActive,
+  measure: iconCatMeasureActive,
+  visit: iconCatVisitActive,
+  mind: iconCatMindActive,
+  birth: iconCatBirthActive,
 }
 
 // 식단 · 진료 후기는 비교로 번지지 않게 최신순만(서버도 인기순을 막음)
