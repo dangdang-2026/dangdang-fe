@@ -7,6 +7,7 @@ type InboxState = {
   // 최신 순
   items: InboxItem[]
   markRead: (id: string, now?: Date) => void
+  markAllRead: (now?: Date) => void
 }
 
 // 서버 알림함을 받아 기기에도 저장. 오프라인에서도 마지막 목록을 보여 줌
@@ -18,6 +19,12 @@ export const useInboxStore = create<InboxState>()(
         set((state) => ({
           items: state.items.map((item) =>
             item.id === id && !item.readAt ? { ...item, readAt: now.toISOString() } : item,
+          ),
+        })),
+      markAllRead: (now = new Date()) =>
+        set((state) => ({
+          items: state.items.map((item) =>
+            item.readAt ? item : { ...item, readAt: now.toISOString() },
           ),
         })),
     }),
@@ -47,4 +54,12 @@ export function receiveInboxItem(item: InboxItem) {
 export function readInboxItem(id: string) {
   useInboxStore.getState().markRead(id)
   readNotification(id).catch(() => {})
+}
+
+// 전체 읽음. 일괄 API가 없어 안 읽은 알림마다 읽음 처리. 실패해도 화면은 읽음으로
+export function readAllInbox() {
+  const unread = useInboxStore.getState().items.filter((item) => !item.readAt)
+  if (unread.length === 0) return
+  useInboxStore.getState().markAllRead()
+  for (const item of unread) readNotification(item.id).catch(() => {})
 }

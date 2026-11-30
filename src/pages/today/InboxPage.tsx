@@ -16,7 +16,7 @@ import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useNow } from '@/hooks/useNow'
 import { useOpenInboxItem } from '@/hooks/useOpenInboxItem'
-import { syncInbox, useInboxStore } from '@/stores/useInboxStore'
+import { readAllInbox, syncInbox, useInboxStore } from '@/stores/useInboxStore'
 import type { InboxItem, InboxType } from '@/types/notification'
 import { diffInDays, formatTime } from '@/utils/date'
 
@@ -83,6 +83,7 @@ function InboxPage() {
   const goBack = useGoBack(ROUTES.TODAY)
   const now = useNow()
   const items = useInboxStore((state) => state.items)
+  const hasUnread = items.some((item) => !item.readAt)
   // 열 때마다 서버 목록으로. 못 받으면 마지막 목록 그대로
   useEffect(() => {
     syncInbox().catch(() => {})
@@ -99,7 +100,21 @@ function InboxPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-107.5 px-5 pt-2 pb-10">
       <WarmBackground />
-      <SubPageHeader title="알림" onBack={goBack} />
+      <SubPageHeader
+        title="알림"
+        onBack={goBack}
+        action={
+          hasUnread ? (
+            <button
+              type="button"
+              className="text-t7 text-grey-500 font-medium"
+              onClick={readAllInbox}
+            >
+              모두 읽음
+            </button>
+          ) : undefined
+        }
+      />
 
       {groups.length === 0 ? (
         <div className="mt-40 flex flex-col items-center gap-1.5 text-center">
