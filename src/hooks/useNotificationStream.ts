@@ -16,15 +16,19 @@ let streamConnected = false
 // 배너로 이미 보여 준 알림 번호. 다시 붙을 때 같은 알림이 또 와도 한 번만
 const bannerShown = new Set<string>()
 
-// 지금 서버 알림이 오면 배너로 뜨는지. 실시간 알림이 붙어 있고, 화면을 보고 있고, 스플래시 · 첫 설정 중이 아님
-// 서비스 워커 푸시 · 기기 측정 알림이 배너와 겹치지 않게 확인용
-export function canShowAlertBanner() {
+// 앱 안 배너를 띄울 수 있는 때. 화면을 보고 있고, 스플래시 · 첫 설정 중이 아님
+export function isAppInView() {
   return (
-    streamConnected &&
     document.visibilityState === 'visible' &&
     !useSplashStore.getState().visible &&
     useOnboardingStore.getState().completed
   )
+}
+
+// 지금 서버 알림이 오면 배너로 뜨는지. 실시간 알림이 붙어 있고 앱 안 배너를 띄울 수 있을 때
+// 서비스 워커 푸시 · 기기 측정 알림이 배너와 겹치지 않게 확인용
+export function canShowAlertBanner() {
+  return streamConnected && isAppInView()
 }
 
 // 로그인한 동안 새 알림을 실시간으로 받아 알림함에 넣음. 로그아웃 · 계정 바뀌면 끊음

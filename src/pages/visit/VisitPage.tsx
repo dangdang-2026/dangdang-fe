@@ -38,8 +38,8 @@ function VisitPage() {
   const navigate = useNavigate()
   const nextVisitAt = useVisitStore((state) => state.nextVisitAt)
   const asked = useVisitStore((state) => state.asked)
-  // 첫 진입이면 다음 진료일부터 물어봄
-  const [dateSheet, setDateSheet] = useState<DateSheet>(() => (asked ? null : 'first'))
+  // 첫 진입 시트는 서버 일정을 받은 뒤에 띄움
+  const [dateSheet, setDateSheet] = useState<DateSheet>(null)
   const questions = useVisitStore((state) => state.questions)
   const [questionSheetOpen, setQuestionSheetOpen] = useState(false)
   // 진료 후 메모 정리에서 다음 진료일만 바꾸고 오면 안내
@@ -53,10 +53,20 @@ function VisitPage() {
   const visitedDay = getVisitedDay(nextVisitAt, now)
 
   // 진료 탭에 들어올 때 다른 기기에서 바꾼 일정 · 질문 · 메모를 다시 받음. 못 받으면 기기 값 그대로
+  // 서버에 일정이 없을 때만 다음 진료일부터 물어봄. 못 받으면 서버 일정을 덮지 않게 안 물어봄
   useEffect(() => {
+    let canceled = false
     syncVisits()
-      .then(() => Promise.all([syncQuestions(), syncVisitNote()]))
+      .then(() => {
+        if (!canceled && !useVisitStore.getState().asked) {
+          setDateSheet((current) => current ?? 'first')
+        }
+        return Promise.all([syncQuestions(), syncVisitNote()])
+      })
       .catch(() => {})
+    return () => {
+      canceled = true
+    }
   }, [])
 
   // 리포트 화면과 같은 조건: 진료 일정이 오늘 이후면 서버 진료 기간, 아니면 최근 2주
@@ -101,10 +111,10 @@ function VisitPage() {
   }, [])
 
   const closeDateSheet = useCallback(() => {
-    // 처음 묻기를 그냥 닫아도 다시 묻지 않음
-    if (!asked) saveVisit(null)
+    // 처음 묻기를 그냥 닫아도 다시 묻지 않음. 고치기 시트는 닫아도 그대로
+    if (dateSheet === 'first' && !asked) saveVisit(null)
     setDateSheet(null)
-  }, [asked, saveVisit])
+  }, [asked, dateSheet, saveVisit])
 
   const handleSave = (at: Date) => {
     saveVisit(at.toISOString())
@@ -188,6 +198,7 @@ function VisitPage() {
         <CriteriaCard
           onChange={() => navigate(ROUTES.VISIT_CRITERIA)}
           onNote={() => navigate(ROUTES.VISIT_NOTE)}
+          onPastNotes={() => navigate(ROUTES.VISIT_NOTES)}
           onHistory={() => navigate(ROUTES.VISIT_CRITERIA_HISTORY)}
         />
       </div>

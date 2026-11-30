@@ -11,6 +11,7 @@ import HospitalSheet from '@/components/hospital/HospitalSheet'
 import { DEPARTMENT_CHIP, DEPARTMENT_NOTE } from '@/constants/hospital'
 import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
+import { useVisitHospitalId } from '@/hooks/useVisitHospital'
 import {
   deleteHospitalLater,
   HospitalGoneError,
@@ -18,7 +19,13 @@ import {
   saveNewHospital,
   useHospitalStore,
 } from '@/stores/useHospitalStore'
-import { saveNextVisit, useVisitStore } from '@/stores/useVisitStore'
+import {
+  reloadVisitsAfterCareSiteDelete,
+  sameTime,
+  saveNextVisit,
+  saveSiteVisit,
+  useVisitStore,
+} from '@/stores/useVisitStore'
 import type { Hospital, HospitalInfo } from '@/types/hospital'
 import { objectParticle } from '@/utils/josa'
 
@@ -41,6 +48,9 @@ function HospitalsPage() {
   const hospitals = useHospitalStore((state) => state.hospitals)
   const setDraft = useHospitalStore((state) => state.setDraft)
   const nextVisitAt = useVisitStore((state) => state.nextVisitAt)
+  const siteVisits = useVisitStore((state) => state.siteVisits)
+  // 지금 진료 일정의 병원. 진료일은 진료 탭과 같은 값, 시트에선 진료일을 숨김
+  const visitHospitalId = useVisitHospitalId()
 
   // 병원 찾기에서 고르고 돌아오면 바로 추가 시트
   const [sheet, setSheet] = useState<Sheet | null>(() => {
@@ -61,17 +71,24 @@ function HospitalsPage() {
     setDraft(null)
   }
 
-  // 대표 병원의 다음 진료일은 진료 탭과 같은 값
-  const visitOf = (hospital: Hospital, index: number) =>
-    index === 0 ? nextVisitAt : hospital.nextVisitAt
+  // 다른 병원은 그 병원의 서버 진료 일정
+  const visitOf = (hospital: Hospital) =>
+    hospital.id === visitHospitalId ? nextVisitAt : (siteVisits[hospital.id]?.visitAt ?? null)
+
+  // 다른 병원 진료일을 진료 일정으로 남김. 못 남기면 원래 날짜로 돌아가고 알려 줌
+  const saveVisit = (hospitalId: string, at: string | null) =>
+    saveSiteVisit(hospitalId, at).catch(() =>
+      setToast({ message: '진료일을 저장하지 못했어요. 잠시 후 다시 시도해 주세요' }),
+    )
 
   const save = async (input: Omit<Hospital, 'id'>) => {
     if (!sheet || saving) return
     if (sheet.mode === 'add') {
       const first = hospitals.length === 0
       setSaving(true)
+      let saved: Hospital
       try {
-        await saveNewHospital(first ? { ...input, nextVisitAt: null } : input)
+        saved = await saveNewHospital(input)
       } catch {
         // 시트는 열어 둬 다시 누를 수 있게
         setToast({ message: '병원을 추가하지 못했어요. 잠시 후 다시 시도해 주세요' })
@@ -79,19 +96,21 @@ function HospitalsPage() {
       } finally {
         setSaving(false)
       }
-      // 대표 병원의 다음 진료일은 진료 일정으로. 못 남기면 진료 탭에서 다시 정함
+      // 첫 병원은 지금 진료 일정으로(못 남기면 진료 탭에서 다시 정함), 다른 병원은 그 병원 일정으로
       if (first) saveNextVisit(input.nextVisitAt).catch(() => {})
+      else if (input.nextVisitAt) void saveVisit(saved.id, input.nextVisitAt)
       setToast({ message: `${input.name}${objectParticle(input.name)} 추가했어요` })
       closeSheet()
       return
     }
     // 화면은 바로 고치고 시트를 닫음. 서버에 못 저장하면 원래대로
     closeSheet()
+    const { hospital } = sheet
+    if (hospital.id !== visitHospitalId && !sameTime(visitOf(hospital), input.nextVisitAt)) {
+      void saveVisit(hospital.id, input.nextVisitAt)
+    }
     try {
-      await saveHospitalEdit(
-        sheet.hospital.id,
-        sheet.index === 0 ? { ...input, nextVisitAt: null } : input,
-      )
+      await saveHospitalEdit(hospital.id, { ...input, nextVisitAt: hospital.nextVisitAt })
       setToast({ message: '병원 정보를 고쳤어요' })
     } catch (error) {
       setToast({
@@ -110,14 +129,19 @@ function HospitalsPage() {
     setDeleting(null)
     const undo = deleteHospitalLater(hospital.id, {
       onDeleted: (wasPrimary, next) => {
-        // 대표 병원을 지우면 다음 병원이 대표가 되고 그 진료일을 이어받음. 그사이 대표가 또 바뀌었으면 안 씀
-        if (!wasPrimary || useHospitalStore.getState().hospitals[0]?.id !== next?.id) return
-        saveNextVisit(next?.nextVisitAt ?? null).catch(() => {})
+        // 서버가 같이 지운 그 병원 일정만 빠지고 다른 병원 진료일은 그대로. 질문 · 메모도 새 일정으로 다시 맞춤
+        reloadVisitsAfterCareSiteDelete(hospital.id)
+          .then(() => {
+            // 진료일이 없어졌을 때만 새 대표 병원에 적어 둔 다가오는 진료일을 이어받음. 그사이 대표가 또 바뀌었으면 안 씀
+            if (!wasPrimary || !next?.nextVisitAt || useVisitStore.getState().nextVisitAt) return
+            if (useHospitalStore.getState().hospitals[0]?.id !== next.id) return
+            if (new Date(next.nextVisitAt) <= new Date()) return
+            return saveNextVisit(next.nextVisitAt)
+          })
+          .catch(() => {})
       },
-      // 되돌린 병원이 다시 대표가 되면 그 병원 진료일로
-      onRestoredPrimary: (restored) => {
-        saveNextVisit(restored.nextVisitAt ?? null).catch(() => {})
-      },
+      // 되돌린 병원 일정은 서버에서 안 지워서 진료일은 그대로
+      onRestoredPrimary: () => {},
       onFailed: () =>
         setToast({ message: `${hospital.name}${objectParticle(hospital.name)} 지우지 못했어요` }),
     })
@@ -149,7 +173,7 @@ function HospitalsPage() {
         </div>
 
         {hospitals.map((hospital, index) => {
-          const visit = visitOf(hospital, index)
+          const visit = visitOf(hospital)
           const note = DEPARTMENT_NOTE[hospital.department]
           return (
             <section
@@ -221,10 +245,10 @@ function HospitalsPage() {
       {sheet?.mode === 'edit' && (
         <HospitalSheet
           editing
-          hideVisit={sheet.index === 0}
+          hideVisit={sheet.hospital.id === visitHospitalId}
           info={sheet.hospital}
           department={sheet.hospital.department}
-          nextVisitAt={visitOf(sheet.hospital, sheet.index)}
+          nextVisitAt={visitOf(sheet.hospital)}
           manual={!sheet.hospital.address}
           onSave={(input) => void save(input)}
           onDelete={() => {

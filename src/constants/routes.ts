@@ -30,6 +30,8 @@ export const ROUTES = {
   VISIT_CRITERIA_HISTORY: '/visit/criteria/history',
   VISIT_NOTE: '/visit/note',
   VISIT_NOTE_RESULT: '/visit/note/result',
+  VISIT_NOTES: '/visit/notes',
+  VISIT_NOTE_DETAIL: '/visit/notes/:visitId/:noteId',
   VISIT_RESOURCES: '/visit/resources',
   VISIT_RESOURCE_SUMMARY: '/visit/resources/:id',
   VISIT_SUPPLY_SUPPORT: '/visit/supply-support',

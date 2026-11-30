@@ -35,7 +35,8 @@ function OverdueHero({ postMealHours, dueAt, now, onInputGlucose, onSkipMeal }: 
       <p className="text-body-3 text-grey-700 mt-2.5">리포트에 늦게 잰 값으로 표시돼요</p>
       <button
         type="button"
-        className="text-body-3 text-grey-600 mt-3 self-start"
+        // 글자만 있으면 버튼으로 안 보여 칩 모양
+        className="bg-grey-100 text-t7 text-grey-700 mt-3 self-start rounded-full px-3 py-2 font-bold"
         onClick={onSkipMeal}
       >
         이번 끼니는 건너뛸게요
