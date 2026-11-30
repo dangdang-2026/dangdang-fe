@@ -35,4 +35,9 @@ export type NewsCard = {
 export type NewsSummary = Pick<
   NewsCard,
   'id' | 'series' | 'title' | 'checkedAt' | 'withdrawn' | 'saved'
-> & { slideCount: number; sourceCount: number }
+> & {
+  slideCount: number
+  sourceCount: number
+  // 이미지 있는 첫 장 썸네일. 글로만 만든 예전 카드 · 내려간 카드면 null
+  thumbnailUrl: string | null
+}
