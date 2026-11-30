@@ -17,7 +17,8 @@ function AllDoneHero({ postMealHours, count }: AllDoneHeroProps) {
   const navigate = useNavigate()
   return (
     <HeroShell
-      status="오늘 하루 수고했어요"
+      // 머리글 「오늘 하루 수고했어요」와 겹치지 않게
+      status="오늘 하루 정리"
       postMealHours={postMealHours}
       decoration={<HillDangdang body={beforeMeal} />}
     >

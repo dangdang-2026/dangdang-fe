@@ -1,5 +1,5 @@
-import { useCallback, useState, type KeyboardEvent } from 'react'
-import { getErrorCode } from '@/api/axios'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { getErrorCode, isOfflineError } from '@/api/axios'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import iconClock from '@/assets/icons/clock-sm.svg'
@@ -13,16 +13,28 @@ import MeasuredTimePicker from '@/components/glucose/MeasuredTimePicker'
 import TargetChip from '@/components/glucose/TargetChip'
 import ContactMemoSheet from '@/components/my/ContactMemoSheet'
 import { MEMO_SAVE_FAILED } from '@/constants/criteria'
-import { GLUCOSE_LOW, GLUCOSE_MAX_DIGITS, METER_MESSAGE, ON_TIME_MS } from '@/constants/glucose'
+import {
+  GLUCOSE_LOW,
+  GLUCOSE_MAX_DIGITS,
+  MEAL_LABEL,
+  METER_MESSAGE,
+  ON_TIME_MS,
+} from '@/constants/glucose'
 import { ROUTES } from '@/constants/routes'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
-import { saveRecord } from '@/stores/useGlucoseStore'
+import { saveRecord, useGlucoseStore } from '@/stores/useGlucoseStore'
 import { saveContactMemo, useProfileStore } from '@/stores/useProfileStore'
 import type { MeasureSlotKey } from '@/types/criteria'
 import type { GlucoseRecord, MeasureTarget, MeterLimit } from '@/types/glucose'
 import { MEASURE_SLOT_LABEL, getCriteriaAt } from '@/utils/criteria'
 import { formatMonthDay, formatTime } from '@/utils/date'
-import { compareToTarget, getSlotLabel, getTarget, isValidGlucose } from '@/utils/glucose'
+import {
+  compareToTarget,
+  getSlotLabel,
+  getTarget,
+  isFutureMeal,
+  isValidGlucose,
+} from '@/utils/glucose'
 
 type GlucoseInputSheetProps = {
   target: MeasureTarget
@@ -51,11 +63,14 @@ function getMealStart(dueAt: string | undefined, hours: number | null) {
   return new Date(due.getTime() - (hours ?? 0) * 60 * 60 * 1000)
 }
 
-// 저장 실패 안내. 식후 혈당이 식사 시작보다 앞이면(READING_40005) 그 이유로
-const toSaveError = (error: unknown) =>
-  getErrorCode(error) === 'READING_40005'
-    ? '식사를 시작한 뒤 시각으로 골라 주세요'
-    : '저장하지 못했어요. 잠시 후 다시 시도해 주세요'
+// 저장 실패 안내. 식후 혈당이 식사 시작보다 앞이면(READING_40005) 그 이유로, 연결이 없으면 연결 안내
+const toSaveError = (error: unknown) => {
+  if (getErrorCode(error) === 'READING_40005') return '식사를 시작한 뒤 시각으로 골라 주세요'
+  if (isOfflineError(error)) {
+    return '인터넷 연결이 없어 저장하지 못했어요. 연결되면 다시 저장해 주세요'
+  }
+  return '저장하지 못했어요. 잠시 후 다시 시도해 주세요'
+}
 
 // Figma G-11 혈당계 글자 칩
 const METER_LABEL: Record<MeterLimit, string> = { HI: 'HI · 600보다 높음', LO: 'LO · 20보다 낮음' }
@@ -139,6 +154,22 @@ function GlucoseInputSheet({
   // 70 미만은 목표가 없어도 안내
   const isLow = showResult && comparison !== 'invalid' && value < GLUCOSE_LOW
   const contactExpanded = contactOpen ?? (isLow || (showResult && comparison === 'high'))
+  // 위급 안내가 펼쳐져도 저장 버튼이 보이게 시트 안에서 내림
+  const saveRef = useRef<HTMLButtonElement>(null)
+  const showEmergency = meterMode ? !!meterLimit : isLow
+  useEffect(() => {
+    if (showEmergency) saveRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [showEmergency])
+  // 오늘 아직 시작 안 한 뒤 끼니 식후면 한 번 더 확인
+  const meals = useGlucoseStore((state) => state.meals)
+  const futureMeal =
+    !backfillAt &&
+    !target.mealId &&
+    target.slot === 'post-meal' &&
+    !!target.mealType &&
+    isFutureMeal(meals, target.mealType, measuredAt)
+  const [confirmedFor, setConfirmedFor] = useState<MeasureTarget | null>(null)
+  const futureConfirmed = !!confirmedFor && isSameSlot(confirmedFor, target)
 
   const handleDigit = (digit: string) => {
     setDigits((prev) => {
@@ -150,6 +181,10 @@ function GlucoseInputSheet({
 
   const handleSave = async () => {
     if (saving) return
+    if (futureMeal && !futureConfirmed) {
+      setConfirmedFor(target)
+      return
+    }
     if (meterMode) {
       if (!meterLimit) return
       setSaving(true)
@@ -342,6 +377,17 @@ function GlucoseInputSheet({
         </p>
       )}
 
+      {futureMeal && target.mealType && (
+        <p
+          className="text-t7 text-grey-700 text-center"
+          role={futureConfirmed ? 'alert' : undefined}
+        >
+          아직 오늘 {MEAL_LABEL[target.mealType]} 식사 시작 기록이 없어요.
+          <br />
+          {MEAL_LABEL[target.mealType]} 식후가 맞는지 확인해 주세요.
+        </p>
+      )}
+
       {saveFailed && (
         <p className="text-t7 text-center text-red-500" role="alert">
           {saveFailed}
@@ -349,13 +395,19 @@ function GlucoseInputSheet({
       )}
 
       <button
+        ref={saveRef}
         type="button"
         disabled={meterMode ? !meterLimit : digits === ''}
         aria-busy={saving}
-        className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
+        // 내려 보일 때 시트 아래 여백까지 같이 보이게
+        className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 scroll-mb-9 rounded-xl leading-none text-white"
         onClick={() => void handleSave()}
       >
-        {meterMode && meterLimit ? `${meterLimit}로 저장` : '저장'}
+        {futureMeal && futureConfirmed && target.mealType
+          ? `맞아요, ${MEAL_LABEL[target.mealType]} 식후로 저장`
+          : meterMode && meterLimit
+            ? `${meterLimit}로 저장`
+            : '저장'}
       </button>
 
       {/* 혈당 시트 안에서 열어도 화면 기준으로 뜨게 body로 */}

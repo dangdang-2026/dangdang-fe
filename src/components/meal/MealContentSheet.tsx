@@ -8,6 +8,7 @@ import iconPlusMd from '@/assets/icons/plus-md.svg'
 import iconSearch from '@/assets/icons/search.svg'
 import iconSearchSm from '@/assets/icons/search-sm.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import AiPhotoRow from '@/components/meal/AiPhotoRow'
 import FoodChip from '@/components/meal/FoodChip'
 import MealGuideSheet from '@/components/meal/MealGuideSheet'
@@ -39,8 +40,8 @@ import {
 const PORTIONS: Portion[] = ['half', 'one', 'one-half']
 const RECENT_LIMIT = 3
 const SEARCH_LIMIT = 8
-// 그램 칸은 네 자리까지
-const GRAM_MAX_DIGITS = 4
+// 그램 칸은 세 자리(999g)까지. 주식 한 끼로 그 이상은 잘못 적은 값
+const GRAM_MAX_DIGITS = 3
 
 // 사진 분석 상태. found면 후보와 미리 고를 1등 후보
 export type PhotoAnalysis = {
@@ -86,6 +87,14 @@ function MealContentSheet({
   const [selected, setSelected] = useState<string[]>(meal.foods ?? [])
   const [portion, setPortion] = useState<Portion>(meal.portion ?? 'one')
   const [gramText, setGramText] = useState(meal.stapleGrams ? String(meal.stapleGrams) : '')
+  // 고른 음식 · 그램을 바꿨으면 닫기 전에 버릴지 물어봄
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const initialFoods = meal.foods ?? []
+  const dirty =
+    selected.length !== initialFoods.length ||
+    selected.some((name) => !initialFoods.includes(name)) ||
+    gramText !== (meal.stapleGrams ? String(meal.stapleGrams) : '')
+  const requestClose = () => (dirty ? setDiscardOpen(true) : onClose())
   // 설정이 그램이면 그램 칸을 먼저(M-20)
   const gramFirst = useMealSettingsStore((state) => state.portionUnit === 'GRAM')
   const [nutritionEdits, setNutritionEdits] = useState<NutritionEdits>(meal.nutritionEdits ?? {})
@@ -267,7 +276,7 @@ function MealContentSheet({
       {/* 출처 시트가 떠 있으면 Esc·딤은 출처 시트만 닫음 */}
       <BottomSheet
         label="식사 내용"
-        onClose={sourceItem ? closeSource : guideOpen ? closeGuide : onClose}
+        onClose={sourceItem ? closeSource : guideOpen ? closeGuide : requestClose}
       >
         <div className="flex flex-col gap-1">
           <h2 className="text-t4 text-grey-900">
@@ -502,6 +511,17 @@ function MealContentSheet({
       {/* 시트 밖에 둬야 transform 영향 없이 화면 기준으로 뜸 */}
       {sourceItem && <NutritionSourceSheet item={sourceItem} onClose={closeSource} />}
       {guideOpen && <MealGuideSheet onClose={closeGuide} />}
+      {discardOpen && (
+        <ConfirmDialog
+          title="고른 음식을 버릴까요?"
+          description="닫으면 지금 고른 음식은 저장되지 않아요."
+          confirmLabel="버리기"
+          danger
+          cancel={{ label: '계속 고르기', onClick: () => setDiscardOpen(false) }}
+          onConfirm={onClose}
+          onClose={() => setDiscardOpen(false)}
+        />
+      )}
     </>
   )
 }
