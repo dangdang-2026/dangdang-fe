@@ -3,6 +3,7 @@ import iconCheck from '@/assets/icons/check.svg'
 import iconInfoSm from '@/assets/icons/info-sm.svg'
 import iconPlus from '@/assets/icons/plus-sm.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import { useVisitStore } from '@/stores/useVisitStore'
 
 type NewsAskSheetProps = {
   questions: string[]
@@ -10,9 +11,19 @@ type NewsAskSheetProps = {
   onClose: () => void
 }
 
-// Figma U-28 카드뉴스 → 물어볼 것에 적기. 첫 질문은 골라 둔 채로 시작
+// 진료 탭에 같은 글이 이미 있는지(앞뒤 공백 무시)
+const isSaved = (saved: string[], question: string) => saved.includes(question.trim())
+
+// Figma U-28 카드뉴스 → 물어볼 것에 적기. 아직 안 담은 첫 질문을 골라 둔 채로 시작
 function NewsAskSheet({ questions, onSubmit, onClose }: NewsAskSheetProps) {
-  const [picked, setPicked] = useState<string[]>(questions.slice(0, 1))
+  const saved = useVisitStore((state) => state.questions).map((item) => item.text.trim())
+  const [picked, setPicked] = useState<string[]>(() => {
+    const texts = useVisitStore.getState().questions.map((item) => item.text.trim())
+    return questions.filter((question) => !isSaved(texts, question)).slice(0, 1)
+  })
+  // 이미 담은 질문은 다시 못 고름(같은 줄이 두 번 안 생기게)
+  const sendable = picked.filter((question) => !isSaved(saved, question))
+  const allSaved = questions.every((question) => isSaved(saved, question))
 
   const toggle = (question: string) =>
     setPicked((prev) =>
@@ -29,27 +40,36 @@ function NewsAskSheet({ questions, onSubmit, onClose }: NewsAskSheetProps) {
       </div>
       <ul className="flex flex-col gap-2.5">
         {questions.map((question) => {
-          const selected = picked.includes(question)
+          const added = isSaved(saved, question)
+          const selected = !added && picked.includes(question)
           return (
             <li key={question}>
               <button
                 type="button"
                 aria-pressed={selected}
+                disabled={added}
                 className={`rounded-key flex w-full items-start gap-3 border px-4 py-3.5 text-left text-base leading-normal font-medium ${
-                  selected
-                    ? 'border-primary text-grey-900 bg-yellow-50'
-                    : 'border-grey-200 text-grey-800'
+                  added
+                    ? 'border-grey-100 bg-grey-50 text-grey-500'
+                    : selected
+                      ? 'border-primary text-grey-900 bg-yellow-50'
+                      : 'border-grey-200 text-grey-800'
                 }`}
                 onClick={() => toggle(question)}
               >
                 <img
-                  src={selected ? iconCheck : iconPlus}
+                  src={selected || added ? iconCheck : iconPlus}
                   alt=""
                   width={14}
                   height={14}
-                  className="mt-1.5 shrink-0"
+                  className={`mt-1.5 shrink-0 ${added ? 'opacity-40' : ''}`}
                 />
-                {question}
+                <span className="flex-1">{question}</span>
+                {added && (
+                  <span className="text-grey-500 mt-0.5 shrink-0 text-xs leading-normal font-bold">
+                    이미 담았어요
+                  </span>
+                )}
               </button>
             </li>
           )
@@ -61,11 +81,11 @@ function NewsAskSheet({ questions, onSubmit, onClose }: NewsAskSheetProps) {
       </p>
       <button
         type="button"
-        disabled={picked.length === 0}
+        disabled={sendable.length === 0}
         className="bg-primary text-grey-900 disabled:bg-grey-100 disabled:text-grey-400 rounded-key py-4 text-base leading-snug font-bold"
-        onClick={() => onSubmit(picked)}
+        onClick={() => onSubmit(sendable)}
       >
-        고른 {picked.length}개 진료 탭에 추가
+        {allSaved ? '모두 진료 탭에 담았어요' : `고른 ${sendable.length}개 진료 탭에 추가`}
       </button>
     </BottomSheet>
   )

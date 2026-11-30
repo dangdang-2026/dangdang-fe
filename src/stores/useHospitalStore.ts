@@ -52,7 +52,7 @@ function makePrimary(hospital: Hospital) {
   void setPrimaryCareSite(hospital.id).catch(() => {})
 }
 
-// 서버 병원 목록으로 바꿈. 서버에 없는 병원 종류·다음 진료일은 기기 값을 이어 씀
+// 서버 병원 목록으로 바꿈. 서버에 없는 병원 종류는 기기 값을 이어 씀. 다음 진료일은 진료 일정에서 옮기기 전 기기 값
 export async function syncHospitals() {
   const hospitals = await getCareSites()
   // 서버는 대표 병원을 먼저 줌
@@ -69,12 +69,12 @@ export async function syncHospitals() {
   })
 }
 
-// 서버에 등록한 뒤 목록 끝에 추가. 첫 병원은 대표 병원. 서버에 없는 종류·다음 진료일은 기기에
+// 서버에 등록한 뒤 목록 끝에 추가. 첫 병원은 대표 병원. 서버에 없는 종류는 기기에, 다음 진료일은 진료 일정으로 따로
 export async function saveNewHospital(input: HospitalInput) {
   const primary = useHospitalStore.getState().hospitals.length === 0
   const saved = await createCareSite(input, primary)
   if (primary) serverPrimaryId = saved.id
-  const hospital = { ...saved, kind: input.kind, nextVisitAt: input.nextVisitAt }
+  const hospital = { ...saved, kind: input.kind, nextVisitAt: null }
   useHospitalStore.setState((state) => ({ hospitals: [...state.hospitals, hospital] }))
   return hospital
 }
