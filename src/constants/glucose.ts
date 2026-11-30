@@ -1,4 +1,4 @@
-import type { MealType } from '@/types/glucose'
+import type { MealType, MeterLimit } from '@/types/glucose'
 
 export const MEAL_LABEL: Record<MealType, string> = {
   breakfast: '아침',
@@ -27,3 +27,9 @@ export const DAY_END_HOUR = 21
 export const ON_TIME_MS = 15 * MINUTE
 // 이 값 미만이면 목표와 상관없이 낮음 안내(G-05)
 export const GLUCOSE_LOW = 70
+
+// 혈당계 HI · LO의 「지금 먼저 할 일」. HI는 피그마 그대로, LO는 피그마에 없어 저혈당 안내와 같은 말로
+export const METER_MESSAGE: Record<MeterLimit, string> = {
+  HI: 'HI는 혈당계로 잴 수 없을 만큼\n높다는 뜻이에요.\n지금 병원에 전화해 주세요.',
+  LO: 'LO는 혈당계로 잴 수 없을 만큼\n낮다는 뜻이에요.\n병원에서 들은 저혈당 대처를 먼저 하고\n병원에 전화해 주세요.',
+}

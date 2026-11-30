@@ -24,6 +24,8 @@ type TimelineItem = {
   label: string
   // 혈당 수치. HI · LO면 그 글자
   value?: string
+  // HI · LO는 숫자가 아니라 단위 없이
+  meter?: boolean
   // 비어 있는 측정 자리(값 대신 —)
   blank?: boolean
 }
@@ -47,6 +49,7 @@ function toTimeline(
       at: new Date(record.measuredAt),
       label: getSlotLabel(record.slot, record.mealType, hours),
       value: formatGlucose(record),
+      meter: !!record.meterLimit,
     })),
     ...insulins.map((insulin) => ({
       id: insulin.id,
@@ -89,7 +92,7 @@ function TodayRecordSection({
       {timeline.length > 0 ? (
         // Figma H-02 타임라인
         <ul className="mt-5 rounded-3xl bg-white py-1.5">
-          {timeline.map(({ id, at, label, value, blank }) => (
+          {timeline.map(({ id, at, label, value, meter, blank }) => (
             <li key={id} className="flex items-center gap-3 px-4.5 py-3">
               <time dateTime={at.toISOString()} className="text-body-3 text-grey-400">
                 {formatTime(at)}
@@ -98,9 +101,11 @@ function TodayRecordSection({
               {value !== undefined && (
                 <p className="flex items-baseline gap-1">
                   <span className="text-t4 text-blue-500">{value}</span>
-                  <span className="text-caption text-grey-400 leading-normal font-medium">
-                    mg/dL
-                  </span>
+                  {!meter && (
+                    <span className="text-caption text-grey-400 leading-normal font-medium">
+                      mg/dL
+                    </span>
+                  )}
                 </p>
               )}
               {blank && <span className="text-t4 text-blue-500">—</span>}

@@ -19,7 +19,11 @@ import {
   saveNewHospital,
   useHospitalStore,
 } from '@/stores/useHospitalStore'
-import { saveNextVisit, useVisitStore } from '@/stores/useVisitStore'
+import {
+  reloadVisitsAfterCareSiteDelete,
+  saveNextVisit,
+  useVisitStore,
+} from '@/stores/useVisitStore'
 import type { Hospital, HospitalInfo } from '@/types/hospital'
 import { objectParticle } from '@/utils/josa'
 
@@ -111,14 +115,19 @@ function HospitalsPage() {
     setDeleting(null)
     const undo = deleteHospitalLater(hospital.id, {
       onDeleted: (wasPrimary, next) => {
-        // 대표 병원을 지우면 다음 병원이 대표가 되고 그 진료일을 이어받음. 그사이 대표가 또 바뀌었으면 안 씀
-        if (!wasPrimary || useHospitalStore.getState().hospitals[0]?.id !== next?.id) return
-        saveNextVisit(next?.nextVisitAt ?? null).catch(() => {})
+        // 서버가 같이 지운 그 병원 일정만 빠지고 다른 병원 진료일은 그대로
+        reloadVisitsAfterCareSiteDelete(hospital.id)
+          .then(() => {
+            // 진료일이 없어졌을 때만 새 대표 병원에 적어 둔 다가오는 진료일을 이어받음. 그사이 대표가 또 바뀌었으면 안 씀
+            if (!wasPrimary || !next?.nextVisitAt || useVisitStore.getState().nextVisitAt) return
+            if (useHospitalStore.getState().hospitals[0]?.id !== next.id) return
+            if (new Date(next.nextVisitAt) <= new Date()) return
+            return saveNextVisit(next.nextVisitAt)
+          })
+          .catch(() => {})
       },
-      // 되돌린 병원이 다시 대표가 되면 그 병원 진료일로
-      onRestoredPrimary: (restored) => {
-        saveNextVisit(restored.nextVisitAt ?? null).catch(() => {})
-      },
+      // 되돌린 병원 일정은 서버에서 안 지워서 진료일은 그대로
+      onRestoredPrimary: () => {},
       onFailed: () =>
         setToast({ message: `${hospital.name}${objectParticle(hospital.name)} 지우지 못했어요` }),
     })
