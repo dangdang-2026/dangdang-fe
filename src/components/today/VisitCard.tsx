@@ -42,7 +42,7 @@ function VisitCard({ card, questionCount, onOpen }: VisitCardProps) {
   const { when, title, footer } = getCardText(card, questionCount)
 
   return (
-    <section className="overflow-hidden rounded-3xl bg-linear-to-r from-yellow-500 to-yellow-400">
+    <section className="next-visit-card overflow-hidden rounded-3xl">
       <button
         type="button"
         className="flex w-full items-center gap-3 px-5 py-4.5 text-left"
