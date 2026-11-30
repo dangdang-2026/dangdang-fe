@@ -416,22 +416,25 @@ function WriteForm({ editing }: { editing?: Post }) {
         {editing ? (
           <span />
         ) : (
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={draft.anonymous}
-            className="text-grey-700 flex items-center gap-1.5 text-sm leading-snug font-medium"
-            onClick={() => update({ anonymous: !draft.anonymous })}
-          >
-            <img
-              src={iconCheckCircle}
-              alt=""
-              width={20}
-              height={20}
-              className={draft.anonymous ? '' : 'opacity-30 grayscale'}
-            />
-            익명으로 올리기
-          </button>
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={draft.anonymous}
+              className="text-grey-700 flex items-center gap-1.5 text-sm leading-snug font-medium"
+              onClick={() => update({ anonymous: !draft.anonymous })}
+            >
+              <img
+                src={iconCheckCircle}
+                alt=""
+                width={20}
+                height={20}
+                className={draft.anonymous ? '' : 'opacity-30 grayscale'}
+              />
+              익명으로 올리기
+            </button>
+            <span className="text-t7 text-grey-500">익명으로 올리면 주수도 숨겨져요</span>
+          </div>
         )}
         {/* 사진은 다음 이슈. 투표는 고치기에서 못 넣음 */}
         <div className="flex items-center gap-5">

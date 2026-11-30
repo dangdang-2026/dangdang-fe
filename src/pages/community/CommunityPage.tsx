@@ -161,6 +161,7 @@ function CommunityPage() {
             navigate(ROUTES.ASK, { state: { ask: `${query.trim()} 물어볼 말 정리해 줘` } })
           }
           onWrite={startWriting}
+          onSuggest={(term) => setParams({ q: term }, { replace: true })}
         />
       ) : (
         <>
