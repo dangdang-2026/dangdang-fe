@@ -7,6 +7,8 @@ export type Meal = {
   id: string
   type: MealType
   startedAt: string
+  // 서버가 마지막으로 저장한 시각. 시작 시각 고칠 때 expectedUpdatedAt으로 보내 충돌 확인
+  updatedAt?: string
   // 서버에 아직 못 보낸 식사. 알림 예약 안 됨
   pending?: boolean
   // 이번 끼니 식후 측정 건너뜀

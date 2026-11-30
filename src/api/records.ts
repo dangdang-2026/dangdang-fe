@@ -72,6 +72,7 @@ export async function getRecords(from: Date, to: Date) {
         mealSlot: event.meal.mealSlot,
         startedAt: event.occurredAt,
         items: event.meal.items,
+        updatedAt: event.updatedAt,
       })
       if (meal) meals.push(meal)
     }

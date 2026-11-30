@@ -653,10 +653,24 @@ export async function editMealStart(id: string, startedAt: Date) {
     .then(async () => {
       const meal = useGlucoseStore.getState().meals.find((item) => item.id === id)
       if (!meal) return
-      if (!meal.pending) await updateMealStart(id, startedAt)
+      let nextUpdatedAt = meal.updatedAt
+      if (!meal.pending) {
+        try {
+          // 화면 열 때 받은 updatedAt으로 충돌 확인(409 MEAL_40901). 갱신값을 받아 다음 수정에 씀
+          nextUpdatedAt = (await updateMealStart(id, startedAt, meal.updatedAt)) ?? meal.updatedAt
+        } catch (error) {
+          // 다른 곳에서 먼저 고쳤으면 그 날 기록을 다시 받아 최신 식사로
+          if (getErrorCode(error) === 'MEAL_40901') await resyncDays([meal.startedAt])
+          throw error
+        }
+      }
       useGlucoseStore.setState((state) => ({
         meals: state.meals
-          .map((item) => (item.id === id ? { ...item, startedAt: startedAt.toISOString() } : item))
+          .map((item) =>
+            item.id === id
+              ? { ...item, startedAt: startedAt.toISOString(), updatedAt: nextUpdatedAt }
+              : item,
+          )
           .sort((a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime()),
       }))
       // 재야 할 시각이 바뀌어 서버가 다시 판정한 식후 혈당을 받음
