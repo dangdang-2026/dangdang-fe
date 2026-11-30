@@ -8,14 +8,7 @@ let leaving = false
 
 const currentLayer = () => (window.history.state as { backLayer?: string } | null)?.backLayer
 
-// 새로고침 전에 쌓인 창 기록은 지금 열린 창이 없으니 표시만 지움
-if (currentLayer()) {
-  const rest = { ...(window.history.state as Record<string, unknown>) }
-  delete rest.backLayer
-  window.history.replaceState(rest, '')
-}
-
-// 창 기록 위에서 다른 화면으로 갔다가 돌아오면 닫힌 창 기록은 건너뜀
+// 창 기록 위에서 다른 화면으로 갔다가 돌아오거나, 새로고침으로 남은 창 기록을 만나면 건너뜀
 window.addEventListener('popstate', () => {
   setTimeout(() => {
     leaving = false
@@ -23,6 +16,9 @@ window.addEventListener('popstate', () => {
   const top = currentLayer()
   if (top && !layers.includes(top)) window.history.back()
 })
+
+// 새로고침 때 창이 열려 있던 자리면 쌓인 창 기록을 걷어 냄. 표시만 지우면 기록이 남아 뒤로 가기가 한 칸 모자라 같은 화면이 다시 보임
+if (currentLayer()) window.history.back()
 
 // 화면을 뒤로 갈 때 창 기록만큼 더 가야 하는 칸 수. 부르면 닫힐 때 기록 걷기를 멈춤
 export function leaveBackLayers() {
