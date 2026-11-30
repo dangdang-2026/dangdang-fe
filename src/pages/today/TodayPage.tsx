@@ -189,7 +189,6 @@ function TodayPage() {
   const measurePaused = useProfileStore((state) => state.paused)
   const hospitalized = inHospital || measurePaused
   const deliveryDate = useProfileStore((state) => state.deliveryDate)
-  const insulinMode = useProfileStore((state) => state.careMode === 'insulin')
   const contactMemo = useProfileStore((state) => state.contactMemo)
 
   const { pushReady, markPushReady } = useTodaySync()
@@ -571,12 +570,11 @@ function TodayPage() {
       {/* 식사 중 · 측정 기다림 · 첫날에도 식전 인슐린 · 혈당을 적을 수 있게 늘 보임 */}
       <div className="mt-5">
         <QuickActions
-          insulinMode={insulinMode}
           onInputGlucose={openGlucoseSheet}
-          onOpenRecords={() => navigate(ROUTES.RECORDS)}
-          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          onStartMeal={handleStartMeal}
           onInsulin={() => setInsulinSheet(true)}
           onContactMemo={() => setMemoSheet(true)}
+          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
         />
       </div>
       {!(waitingMeasure && 'dueAt' in heroState) && (
