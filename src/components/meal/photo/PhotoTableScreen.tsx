@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import iconCheck from '@/assets/icons/check-dark.svg'
+import iconExpand from '@/assets/icons/community/expand.svg'
 import iconChevron from '@/assets/icons/legal/version-chev.svg'
 import iconRemove from '@/assets/icons/remove.svg'
 import iconPlus from '@/assets/icons/meal/plus.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import PhotoBowlSheet, { AiMark } from '@/components/meal/photo/PhotoBowlSheet'
+import PhotoOriginalViewer from '@/components/meal/photo/PhotoOriginalViewer'
 import PhotoScreen from '@/components/meal/photo/PhotoScreen'
 import PhotoUnknownBowlSheet from '@/components/meal/photo/PhotoUnknownBowlSheet'
 import { useFoods } from '@/hooks/useFoods'
@@ -62,6 +64,8 @@ function PhotoTableScreen({
   const foods = useFoods()
   // 확인 시트를 연 줄
   const [openId, setOpenId] = useState<string | null>(null)
+  // 원본 사진 크게 보기
+  const [viewerOpen, setViewerOpen] = useState(false)
   const checked = items.filter((item) => item.checked)
   // 끼니의 대표 양은 주식 기준
   const staple = findStaple(
@@ -164,6 +168,16 @@ function PhotoTableScreen({
                 {item.number}
               </button>
             ))}
+          {/* 인라인은 꽉 차게 잘라 보여 주니, 원본 전체는 눌러서 크게 */}
+          <button
+            type="button"
+            aria-label="원본 사진 크게 보기"
+            className="text-body-3 absolute top-2 right-2 flex items-center gap-1 rounded-full bg-black/55 py-1 pr-2.5 pl-2 leading-none font-bold text-white"
+            onClick={() => setViewerOpen(true)}
+          >
+            <img src={iconExpand} alt="" width={14} height={14} />
+            원본
+          </button>
         </div>
 
         <div className="flex items-center gap-2">
@@ -283,6 +297,20 @@ function PhotoTableScreen({
           빠진 음식 추가
         </button>
       </PhotoScreen>
+
+      {viewerOpen && (
+        <PhotoOriginalViewer
+          photoUrl={photoUrl}
+          marks={numbered
+            .filter((item) => item.point)
+            .map((item) => ({ id: item.id, number: item.number, point: item.point! }))}
+          onPick={(id) => {
+            setViewerOpen(false)
+            setOpenId(id)
+          }}
+          onClose={() => setViewerOpen(false)}
+        />
+      )}
 
       {openAdded && (
         <BottomSheet label={`${openAdded.name} 양`} onClose={close}>
