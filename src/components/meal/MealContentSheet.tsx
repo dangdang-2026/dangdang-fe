@@ -31,6 +31,7 @@ import {
   findFood,
   findStaple,
   formatPortion,
+  formatSaveLabel,
   getRecentFoods,
   gramsToServings,
   toNearestPortion,
@@ -495,7 +496,9 @@ function MealContentSheet({
           className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
           onClick={() => onSaved(selected, savedPortion, nutritionEdits, stapleGrams)}
         >
-          {editing ? '수정 저장' : '확인한 것만 저장'}
+          {editing
+            ? '수정 저장'
+            : (formatSaveLabel(selected, foods, savedPortion, stapleGrams) ?? '음식을 골라 주세요')}
         </button>
         {editing && onDelete && (
           <button

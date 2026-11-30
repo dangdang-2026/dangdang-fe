@@ -89,6 +89,17 @@ export function formatMealContent(meal: Meal, foods: Food[]) {
   return [main, ...others].join(', ')
 }
 
+// 저장 버튼 라벨. 예: 김치볶음밥 1공기로 저장 / 김치볶음밥 1공기 외 2가지 저장. 고른 게 없으면 null
+export function formatSaveLabel(names: string[], foods: Food[], portion?: Portion, grams?: number) {
+  if (names.length === 0) return null
+  const staple = findStaple(names, foods)
+  const rep = staple?.name ?? names[0]
+  const amount = staple ? (grams ? `${grams}g` : formatPortion(portion ?? 'one', staple.unit)) : ''
+  const base = amount ? `${rep} ${amount}` : rep
+  const extra = names.length - 1
+  return extra > 0 ? `${base} 외 ${extra}가지 저장` : `${base}로 저장`
+}
+
 // 목록 한 줄. 예: 점심 · 김치볶음밥 1공기, 내용 없으면 점심 식사
 export function formatMealLabel(meal: Meal, foods: Food[]) {
   const content = formatMealContent(meal, foods)

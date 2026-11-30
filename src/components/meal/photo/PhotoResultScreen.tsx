@@ -11,7 +11,13 @@ import { foodHistoryPath } from '@/constants/routes'
 import { useFoods } from '@/hooks/useFoods'
 import { useGlucoseStore } from '@/stores/useGlucoseStore'
 import type { Meal, NutritionEdits, Portion } from '@/types/glucose'
-import { findFood, findStaple, formatPortion, type NutritionItem } from '@/utils/meal'
+import {
+  findFood,
+  findStaple,
+  formatPortion,
+  formatSaveLabel,
+  type NutritionItem,
+} from '@/utils/meal'
 
 const PORTIONS: Portion[] = ['half', 'one', 'one-half']
 
@@ -106,7 +112,7 @@ function PhotoResultScreen({
             className="bg-primary disabled:bg-grey-100 disabled:text-grey-400 rounded-key w-full py-4 text-base leading-snug font-bold text-white"
             onClick={() => onSave(staple ? portion : undefined)}
           >
-            확인한 것만 저장
+            {formatSaveLabel(selected, foods, portion) ?? '음식을 골라 주세요'}
           </button>
         }
       >
