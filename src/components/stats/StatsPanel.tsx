@@ -1,8 +1,10 @@
 import { useCallback, useState, type ReactNode } from 'react'
+import { SkeletonBar, SkeletonList } from '@/components/common/Skeleton'
 import RangeSheet from '@/components/stats/RangeSheet'
 import StatsChart from '@/components/stats/StatsChart'
 import { MEAL_LABEL, MEAL_ORDER } from '@/constants/glucose'
 import { useCriteria } from '@/hooks/useCriteria'
+import { useDelayedFlag } from '@/hooks/useDelayedFlag'
 import { useReadingStats } from '@/hooks/useReadingStats'
 import { useRecordStart } from '@/hooks/useRecordStart'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
@@ -146,12 +148,10 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
   // 「…부터 쌓인 기록」은 서버 첫 기록일(다른 기기 기록 포함)이 보는 기간 안이면 그날부터
   const firstDay =
     data?.firstRecordDate && data.firstRecordDate > range.from ? data.firstRecordDate : range.from
-  const loadMessage =
-    status === 'loading'
-      ? '통계를 불러오고 있어요'
-      : status === 'error'
-        ? '통계를 불러오지 못했어요'
-        : null
+  const loading = status === 'loading'
+  // 1초 넘게 걸리면 숫자 · 그래프 · 표 자리에 스켈레톤
+  const showSkeleton = useDelayedFlag(loading)
+  const loadMessage = status === 'error' ? '통계를 불러오지 못했어요' : null
   const names = PERIOD_NAMES[period]
 
   const targetOf = (date: Date) => {
@@ -281,7 +281,14 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
           </span>
           <span className="text-body-2 text-grey-600">mg/dL</span>
         </p>
-        <p className="text-grey-700 text-sm leading-snug font-medium">{headline()}</p>
+        {loading ? (
+          // 문구 한 줄 높이만큼 비워 둠
+          <span className="flex h-5 items-center">
+            {showSkeleton && <SkeletonBar className="h-3.5 w-1/2" />}
+          </span>
+        ) : (
+          <p className="text-grey-700 text-sm leading-snug font-medium">{headline()}</p>
+        )}
       </div>
 
       <div className="mt-4 flex justify-between">
@@ -312,12 +319,30 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
               onSelect={(index, toggle) => setSelected(toggle && index === selected ? null : index)}
             />
           </>
+        ) : loading ? (
+          <div
+            role="status"
+            aria-label="통계를 불러오고 있어요"
+            className={`h-53 rounded-2xl ${showSkeleton ? 'bg-grey-100 animate-pulse motion-reduce:animate-none' : 'bg-grey-50'}`}
+          />
         ) : (
           <div className="bg-grey-50 text-t7 text-grey-600 flex h-53 items-center justify-center rounded-2xl">
             {loadMessage ?? '기록이 쌓이면 그래프로 보여 드려요'}
           </div>
         )}
       </div>
+
+      {showSkeleton && (
+        <>
+          <div className="bg-grey-100 -mx-5 h-2.5" />
+          <SkeletonList
+            label="통계 표를 불러오고 있어요"
+            rows={4}
+            delay={false}
+            className="-mx-4.5 py-3"
+          />
+        </>
+      )}
 
       <div className="text-grey-600 mt-4 mb-6 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs leading-normal font-medium">
         <span className="flex items-center gap-1.5">

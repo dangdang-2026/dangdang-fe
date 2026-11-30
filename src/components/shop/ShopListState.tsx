@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { ROUTES } from '@/constants/routes'
+import { SkeletonList } from '@/components/common/Skeleton'
 
 type ShopListStateProps = {
   status: 'loading' | 'done' | 'error'
@@ -13,8 +14,7 @@ type ShopListStateProps = {
 // 내 쇼핑 목록 공통: 불러오는 중 · 실패 · 비었을 때(상점 가기)
 function ShopListState({ status, empty, emptyText, onRetry, children }: ShopListStateProps) {
   const navigate = useNavigate()
-  if (status === 'loading')
-    return <p className="text-body-3 text-grey-500 py-24 text-center">불러오는 중…</p>
+  if (status === 'loading') return <SkeletonList label="불러오는 중" card className="py-4" />
   if (status === 'error' || empty)
     return (
       <div className="flex flex-col items-center gap-3 py-24">
