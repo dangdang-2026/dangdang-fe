@@ -250,7 +250,9 @@ function RecordsPage() {
       message:
         getErrorCode(error) === 'INSULIN_40401'
           ? '이미 지운 기록이에요'
-          : `인슐린 기록을 ${action} 못했어요. 잠시 후 다시 시도해 주세요`,
+          : getErrorCode(error) === 'INSULIN_40901'
+            ? '다른 곳에서 먼저 고쳤어요. 새로 불러온 기록을 확인해 주세요'
+            : `인슐린 기록을 ${action} 못했어요. 잠시 후 다시 시도해 주세요`,
     })
 
   const handleInsulinEdited = async (input: InsulinInput) => {
@@ -261,7 +263,9 @@ function RecordsPage() {
       setToast({ message: '인슐린 기록을 고쳤어요' })
     } catch (error) {
       insulinFailToast(error, '고치지')
-      if (getErrorCode(error) === 'INSULIN_40401') setEditingInsulin(null)
+      // 이미 지웠거나(40401) 다른 곳에서 먼저 고쳤으면(40901) 닫아 새로 받은 기록을 보여 줌
+      const code = getErrorCode(error)
+      if (code === 'INSULIN_40401' || code === 'INSULIN_40901') setEditingInsulin(null)
     }
   }
 

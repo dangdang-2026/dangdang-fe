@@ -496,8 +496,10 @@ const dropInsulin = (id: string) =>
 
 // 서버 인슐린을 고친 뒤 기기에도 반영. 서버에 없으면 기기에서 빼고 에러를 그대로 던짐
 export async function editInsulin(id: string, input: InsulinInput) {
+  const before = useGlucoseStore.getState().insulins.find((insulin) => insulin.id === id)
   try {
-    const saved = await updateInsulinLog(id, input)
+    // 화면을 열 때 받은 updatedAt을 보내 그사이 다른 곳에서 고쳤는지 확인(409 INSULIN_40901)
+    const saved = await updateInsulinLog(id, input, before?.updatedAt)
     insulinEditedAt.set(id, Date.now())
     useGlucoseStore.setState((state) => ({
       insulins: state.insulins
@@ -510,6 +512,8 @@ export async function editInsulin(id: string, input: InsulinInput) {
       removedInsulinIds.add(id)
       dropInsulin(id)
     }
+    // 다른 곳에서 먼저 고쳤으면 그 날 기록을 다시 받아 최신 값으로
+    if (getErrorCode(error) === 'INSULIN_40901' && before) await resyncDays([before.takenAt])
     throw error
   }
 }
@@ -611,7 +615,8 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
 export async function editRecord(id: string, changes: ReadingChanges) {
   const before = useGlucoseStore.getState().records.find((record) => record.id === id)
   try {
-    const saved = await updateReading(id, changes)
+    // 화면을 열 때 받은 updatedAt을 보내 그사이 다른 곳에서 고쳤는지 확인(409 READING_40903)
+    const saved = await updateReading(id, { ...changes, expectedUpdatedAt: before?.updatedAt })
     useGlucoseStore.getState().updateRecord(id, changes)
     useGlucoseStore.setState((state) => ({
       records: state.records.map((record) =>

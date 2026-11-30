@@ -18,6 +18,8 @@ type RecordEventResponse = {
   occurredAt: string
   // 저장한 뒤 고친 적이 있는지
   modified?: boolean
+  // 이 기록의 마지막 수정 시각. 고칠 때 expectedUpdatedAt으로 보냄(#172)
+  updatedAt: string
   insulin?: { insulinType: ServerInsulinType; mealSlot: ServerMealSlot | null; units: number }
   reading?: {
     value: number
@@ -60,6 +62,7 @@ export async function getRecords(from: Date, to: Date) {
           takenAt: event.occurredAt,
           // 고친 시각은 안 와서 고친 적 있는지만 표시
           editedAt: event.modified ? event.occurredAt : null,
+          updatedAt: event.updatedAt,
         }),
       )
     }
@@ -80,6 +83,7 @@ export async function getRecords(from: Date, to: Date) {
           ...event.reading,
         }),
         criteriaId: event.reading.criteriaVersionId,
+        updatedAt: event.updatedAt,
       })
     }
   })

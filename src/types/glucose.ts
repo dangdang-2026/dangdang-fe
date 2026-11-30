@@ -88,6 +88,8 @@ export type GlucoseRecord = {
   mealType?: MealType
   // 고친 시각. 리포트에 "수정됨" 표시
   editedAt?: string
+  // 서버가 마지막으로 저장한 시각. 고칠 때 expectedUpdatedAt으로 보내 충돌 확인
+  updatedAt?: string
   // 처음 입력한 값(수정 전후 기록용)
   original?: { value: number; measuredAt: string }
   // 서버가 붙인 잰 날짜의 병원 기준 id
@@ -137,6 +139,8 @@ export type InsulinRecord = {
   units: number
   takenAt: string
   editedAt?: string
+  // 서버가 마지막으로 저장한 시각. 고칠 때 expectedUpdatedAt으로 보내 충돌 확인
+  updatedAt?: string
   // 서버에 저장된 기록. 없으면 기기에만 있는 예전 기록
   server?: boolean
 }
