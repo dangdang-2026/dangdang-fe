@@ -42,6 +42,7 @@ import { leaveAfterLogout } from '@/utils/auth'
 import { getPregnancyAge } from '@/utils/pregnancy'
 import { getVisitStatus } from '@/utils/visit'
 import { formatDuration } from '@/utils/criteria'
+import { formatMeridiemTime } from '@/utils/date'
 
 const APP_VERSION = '1.0.0'
 // 로그아웃 전 못 보낸 식사를 보내며 기다리는 최대 시간
@@ -67,6 +68,7 @@ function MyPage() {
   const criteria = useCriteria()
   const myFoodCount = useFoodStore((state) => state.myFoods.length)
   const nextVisitAt = useVisitStore((state) => state.nextVisitAt)
+  const visitCareSiteId = useVisitStore((state) => state.visitCareSiteId)
   const hideOnLockScreen = useNotificationStore((state) => state.hideOnLockScreen)
   const logout = useAuthStore((state) => state.logout)
   const [logoutSheet, setLogoutSheet] = useState(false)
@@ -88,6 +90,32 @@ function MyPage() {
 
   const age = getPregnancyAge(dueDate, now)
   const visit = getVisitStatus(nextVisitAt, now)
+  // 다음 진료 일정의 병원. 없으면 대표 병원 이름으로
+  const visitHospital = visitCareSiteId
+    ? (hospitals.find((item) => item.id === visitCareSiteId)?.name ?? hospital.name)
+    : hospital.name
+  // 리치 배너 문구: 다가오는 진료는 날짜·시각·D-day, 오늘은 시각·D-DAY, 없으면 등록 안내
+  const visitBanner =
+    visit.kind === 'upcoming'
+      ? {
+          top: `다음 진료 · ${visitHospital}`,
+          main: `${formatVisitDay(visit.at)} ${formatMeridiemTime(visit.at)}`,
+          badge: `D-${visit.dDay}`,
+        }
+      : visit.kind === 'today'
+        ? {
+            top: `오늘 진료 · ${visitHospital}`,
+            main: formatMeridiemTime(visit.at),
+            badge: 'D-DAY',
+          }
+        : { top: '다음 진료', main: '일정을 등록해 주세요', badge: null }
+  // Figma M-01 바로가기 4칸
+  const shortcuts = [
+    { icon: iconMenuTarget, label: '병원 기준', onClick: () => navigate(ROUTES.MY_CRITERIA) },
+    { icon: iconMenuBell, label: '알림', onClick: () => navigate(ROUTES.MY_NOTIFICATIONS) },
+    { icon: iconMenuFood, label: '내 음식', onClick: () => navigate(ROUTES.MY_FOODS) },
+    { icon: iconReport, label: '리포트', onClick: () => navigate(ROUTES.VISIT_REPORT) },
+  ]
 
   // 예: 산부인과 · 내분비내과 2곳
   const departments = [...new Set(hospitals.map((item) => item.department))]
@@ -154,25 +182,42 @@ function MyPage() {
       </button>
 
       <div className="relative mt-1 flex flex-col gap-3 px-4">
-        {/* Figma M-01 진료 리포트. 다가오는 진료가 있으면 그 진료용 */}
+        {/* Figma M-01 다음 진료 리치 배너. 병원·날짜·시각·D-day */}
         <button
           type="button"
           className="rounded-banner flex items-center gap-3 bg-white py-4 pr-3.5 pl-4 text-left"
-          onClick={() => navigate(ROUTES.VISIT_REPORT)}
+          onClick={() => navigate(ROUTES.VISIT)}
         >
           <span className="rounded-key flex size-11 shrink-0 items-center justify-center bg-yellow-50">
-            <img src={iconReport} alt="" width={24} height={24} />
+            <img src={iconMenuHospital} alt="" width={24} height={24} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
-            <span className="text-t7 text-grey-600 font-medium">진료 리포트</span>
-            <span className="text-grey-900 text-base font-bold">
-              {visit.kind === 'unknown'
-                ? '최근 2주 리포트 보기'
-                : `${formatVisitDay(visit.at)} 진료용 리포트`}
-            </span>
+            <span className="text-t7 text-grey-600 font-medium">{visitBanner.top}</span>
+            <span className="text-grey-900 truncate text-base font-bold">{visitBanner.main}</span>
           </span>
-          <img src={iconChevron} alt="" width={16} height={16} />
+          {visitBanner.badge ? (
+            <span className="bg-grey-900 shrink-0 rounded-full px-2.5 py-1 text-xs leading-normal font-bold text-white">
+              {visitBanner.badge}
+            </span>
+          ) : (
+            <img src={iconChevron} alt="" width={16} height={16} />
+          )}
         </button>
+
+        {/* Figma M-01 바로가기 4칸 */}
+        <nav aria-label="바로가기" className="rounded-banner flex bg-white">
+          {shortcuts.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className="text-grey-700 flex flex-1 flex-col items-center gap-1.5 py-3.5 text-xs leading-normal font-medium"
+              onClick={item.onClick}
+            >
+              <img src={item.icon} alt="" width={24} height={24} />
+              {item.label}
+            </button>
+          ))}
+        </nav>
 
         <MyMenuGroup
           title="내 관리"
