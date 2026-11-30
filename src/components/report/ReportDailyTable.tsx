@@ -1,3 +1,4 @@
+import { MEASURE_SLOT_LABEL } from '@/utils/criteria'
 import { formatMonthDay } from '@/utils/date'
 import { formatGlucose } from '@/utils/glucose'
 import { missedCellKey, REPORT_SLOT_KEYS, type Report } from '@/utils/report'
@@ -16,17 +17,18 @@ function ReportDailyTable({ report }: ReportDailyTableProps) {
   return (
     <section className="shadow-receipt flex flex-col gap-2.5 rounded-3xl bg-white px-5.5 py-5">
       <h2 className="text-t5 text-grey-900">날짜별 원값 (mg/dL)</h2>
-      <div className="-mx-1.5 overflow-x-auto px-1.5">
+      <div className="-mx-1 overflow-x-auto px-1">
         <table className="border-grey-200 text-caption w-full border-collapse border text-center">
           <thead className="bg-grey-50">
             <tr>
-              <th className="border-grey-200 text-grey-500 border px-1.5 py-1 font-bold">날짜</th>
+              <th className="border-grey-200 text-grey-500 border px-1 py-1 font-bold">날짜</th>
               {columns.map((slot) => (
                 <th
                   key={slot.key}
-                  className="border-grey-200 text-grey-500 border px-1.5 py-1 font-bold whitespace-nowrap"
+                  className="border-grey-200 text-grey-500 border px-1 py-1 font-bold"
                 >
-                  {slot.label}
+                  {/* 긴 라벨(아침 식후 1시간) 대신 짧게. 좁은 폭에서 두 줄로 줄바꿈 */}
+                  {MEASURE_SLOT_LABEL[slot.key]}
                 </th>
               ))}
             </tr>
@@ -34,13 +36,13 @@ function ReportDailyTable({ report }: ReportDailyTableProps) {
           <tbody>
             {report.days.map(({ date, cells }) => (
               <tr key={date.toISOString()}>
-                <td className="border-grey-200 text-grey-600 border px-1.5 py-1 whitespace-nowrap">
+                <td className="border-grey-200 text-grey-600 border px-1 py-1 whitespace-nowrap">
                   {formatMonthDay(date)}({WEEKDAYS[date.getDay()]})
                 </td>
                 {columns.map((slot) => {
                   const cell = cells[slot.key]
                   return (
-                    <td key={slot.key} className="border-grey-200 border px-1.5 py-1">
+                    <td key={slot.key} className="border-grey-200 border px-1 py-1">
                       {cell ? (
                         <>
                           {/* 목표 밖은 ▲ + 굵게, 나중 입력은 * (색만으로 구분 안 함) */}
