@@ -88,7 +88,9 @@ function VisitDateSheet({
       </button>
       <button
         type="button"
-        className="text-subtitle-1 bg-grey-100 text-grey-700 h-14 rounded-xl leading-none"
+        className={`text-subtitle-1 bg-grey-100 h-14 rounded-xl leading-none ${
+          editing ? 'text-red-700' : 'text-grey-700'
+        }`}
         onClick={onUnknown}
       >
         {editing ? '진료일 지우기' : '아직 몰라요 · 나중에 적을게요'}

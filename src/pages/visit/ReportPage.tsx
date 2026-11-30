@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import iconBack from '@/assets/icons/back.svg'
 import iconShare from '@/assets/icons/share.svg'
 import Toast from '@/components/common/Toast'
+import ReportDailyTable from '@/components/report/ReportDailyTable'
 import ReportDocument from '@/components/report/ReportDocument'
 import ReportReceipt from '@/components/report/ReportReceipt'
 import ReportShareSheet from '@/components/report/ReportShareSheet'
@@ -22,7 +23,14 @@ import { keepVisitReport } from '@/stores/useReportStore'
 import { useVisitSaveStore, useVisitStore } from '@/stores/useVisitStore'
 import { useProfileStore } from '@/stores/useProfileStore'
 import { addDays, parseDateKey, startOfDay, toDateKey } from '@/utils/date'
-import { formatReportText, type ReportMissed, type ServerReport } from '@/utils/report'
+import {
+  formatReportText,
+  missedCellKey,
+  REPORT_SLOT_KEYS,
+  type ReportMissed,
+  type ServerReport,
+} from '@/utils/report'
+import { formatGlucose } from '@/utils/glucose'
 import {
   createReportImage,
   getReportFileName,
@@ -298,6 +306,19 @@ function ReportPage() {
     lows: report.lows.length,
     highs: report.highs.length,
     questions: questions.length,
+    // 원값 표도 사진에 담겨 날짜·각 칸 값·표시가 바뀌면 사진을 새로 만들게
+    days: report.days.map(({ date, cells }) =>
+      [
+        toDateKey(date),
+        ...REPORT_SLOT_KEYS.map((key) => {
+          const cell = cells[key]
+          if (cell) {
+            return `${formatGlucose(cell.record)}${cell.isOutOfTarget ? '!' : ''}${cell.lateEntry ? '*' : ''}${cell.marks.join(',')}`
+          }
+          return report.missedCells.has(missedCellKey(date, key)) ? '-' : ''
+        }),
+      ].join('|'),
+    ),
   })
   useEffect(() => {
     let canceled = false
@@ -410,7 +431,8 @@ function ReportPage() {
           </button>
         </header>
 
-        <div ref={receiptRef} className="relative mt-3">
+        {/* 날짜별 원값 표도 영수증과 함께 캡처해 공유 사진·화면에 같이 담음(인쇄는 ReportDocument) */}
+        <div ref={receiptRef} className="relative mt-3 flex flex-col gap-3">
           <ReportReceipt
             report={report}
             periodLabel={periodLabel}
@@ -419,6 +441,7 @@ function ReportPage() {
             questionCount={questions.length}
             createdAt={now}
           />
+          <ReportDailyTable report={report} />
         </div>
 
         <div className="fixed bottom-[max(--spacing(10),env(safe-area-inset-bottom))] left-1/2 w-full max-w-107.5 -translate-x-1/2 px-5">

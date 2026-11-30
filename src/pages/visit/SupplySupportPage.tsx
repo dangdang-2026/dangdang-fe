@@ -11,13 +11,15 @@ import { openExternal } from '@/utils/link'
 const CHECKLIST = [
   {
     title: '알아 둘 것',
+    // 정보 안내라 불릿만, 누르지 않음
+    check: false,
     items: [
       '임신 중이면 인슐린을 맞지 않아도 지원돼요',
       '공단에 따로 등록 신청하지 않아도 돼요',
       '공단에 등록된 판매업소에서 등록된 제품을 사요',
     ],
   },
-  { title: '할 일', items: ['처방전과 세금계산서를 챙겨 두세요'] },
+  { title: '할 일', check: true, items: ['처방전과 세금계산서를 챙겨 두세요'] },
 ]
 
 const CHECKED_ON = '2026-10-19'
@@ -58,22 +60,30 @@ function SupplySupportPage() {
                 const isChecked = checked.includes(item)
                 return (
                   <li key={item} className="border-grey-100 border-t first:border-t-0">
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isChecked}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
-                      onClick={() => toggle(item)}
-                    >
-                      {isChecked ? (
-                        <span className="bg-primary flex size-5.5 shrink-0 items-center justify-center rounded-md">
-                          <img src={iconCheckDark} alt="" width={14} height={14} />
-                        </span>
-                      ) : (
-                        <span className="border-grey-300 size-5.5 shrink-0 rounded-md border-2" />
-                      )}
-                      <span className="text-t6 text-grey-900 flex-1 font-medium">{item}</span>
-                    </button>
+                    {group.check ? (
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isChecked}
+                        className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+                        onClick={() => toggle(item)}
+                      >
+                        {isChecked ? (
+                          <span className="bg-primary flex size-5.5 shrink-0 items-center justify-center rounded-md">
+                            <img src={iconCheckDark} alt="" width={14} height={14} />
+                          </span>
+                        ) : (
+                          <span className="border-grey-300 size-5.5 shrink-0 rounded-md border-2" />
+                        )}
+                        <span className="text-t6 text-grey-900 flex-1 font-medium">{item}</span>
+                      </button>
+                    ) : (
+                      // 읽기용 불릿 (누르지 않음)
+                      <div className="flex items-start gap-3 px-4 py-3.5">
+                        <span className="bg-grey-300 mt-2 size-1.5 shrink-0 rounded-full" />
+                        <span className="text-t6 text-grey-800 flex-1 leading-snug">{item}</span>
+                      </div>
+                    )}
                   </li>
                 )
               })}

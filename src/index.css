@@ -329,6 +329,13 @@ body {
   border-top: env(safe-area-inset-top) solid transparent;
 }
 
+/* Figma C-02 다음 진료 카드 배경: 크림→노랑 대각선 + 우상단 글로우 */
+@utility next-visit-card {
+  background-image:
+    radial-gradient(194px 118px at 100% 0, rgb(255 207 92 / 0.55), rgb(255 207 92 / 0)),
+    linear-gradient(160deg, #ffefc9 0%, #ffdc8c 71.4%);
+}
+
 button {
   cursor: pointer;
 }
