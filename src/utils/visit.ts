@@ -1,4 +1,7 @@
-import { diffInDays } from '@/utils/date'
+import { ROUTES } from '@/constants/routes'
+import { diffInDays, formatMonthDay } from '@/utils/date'
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 export type VisitStatus =
   { kind: 'unknown' } | { kind: 'today'; at: Date } | { kind: 'upcoming'; at: Date; dDay: number }
@@ -45,3 +48,14 @@ export function getVisitedDay(nextVisitAt: string | null, now: Date) {
   if (dDay === -1) return 'yesterday'
   return null
 }
+
+// 진료 메모 줄 머리. 예: 11월 4일 (화) 진료 / 날짜 미정 진료
+export function formatVisitNoteDay(visitAt: string | null) {
+  if (!visitAt) return '날짜 미정 진료'
+  const at = new Date(visitAt)
+  return `${formatMonthDay(at)} (${WEEKDAYS[at.getDay()]}) 진료`
+}
+
+// 진료 메모 한 개 보기 주소
+export const visitNotePath = (visitId: string, noteId: string) =>
+  ROUTES.VISIT_NOTE_DETAIL.replace(':visitId', visitId).replace(':noteId', noteId)

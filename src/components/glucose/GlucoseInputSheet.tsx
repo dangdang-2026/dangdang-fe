@@ -13,7 +13,13 @@ import MeasuredTimePicker from '@/components/glucose/MeasuredTimePicker'
 import TargetChip from '@/components/glucose/TargetChip'
 import ContactMemoSheet from '@/components/my/ContactMemoSheet'
 import { MEMO_SAVE_FAILED } from '@/constants/criteria'
-import { GLUCOSE_LOW, GLUCOSE_MAX_DIGITS, MEAL_LABEL, ON_TIME_MS } from '@/constants/glucose'
+import {
+  GLUCOSE_LOW,
+  GLUCOSE_MAX_DIGITS,
+  MEAL_LABEL,
+  METER_MESSAGE,
+  ON_TIME_MS,
+} from '@/constants/glucose'
 import { ROUTES } from '@/constants/routes'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import { saveRecord, useGlucoseStore } from '@/stores/useGlucoseStore'
@@ -68,13 +74,6 @@ const toSaveError = (error: unknown) => {
 
 // Figma G-11 혈당계 글자 칩
 const METER_LABEL: Record<MeterLimit, string> = { HI: 'HI · 600보다 높음', LO: 'LO · 20보다 낮음' }
-
-// 고른 글자의 「지금 먼저 할 일」. HI는 피그마 그대로, LO는 피그마에 없어 저혈당 안내와 같은 말로
-const METER_MESSAGE: Record<MeterLimit, string> = {
-  HI: 'HI는 혈당계로 잴 수 없을 만큼\n높다는 뜻이에요.\n지금 병원에 전화해 주세요.',
-  LO: 'LO는 혈당계로 잴 수 없을 만큼\n낮다는 뜻이에요.\n병원에서 들은 저혈당 대처를 먼저 하고\n병원에 전화해 주세요.',
-}
-
 // Figma G-01~G-08 혈당 입력 바텀시트
 // 시점 칩 하나 → 측정 대상. 식후는 그 끼니
 const SLOT_TARGET: Record<MeasureSlotKey, MeasureTarget> = {
