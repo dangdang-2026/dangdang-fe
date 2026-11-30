@@ -252,7 +252,13 @@ function SignupPage() {
                 ? { icon: iconAlert, text: '부를 이름을 입력해 주세요', tone: 'error' }
                 : null
             }
-            footer={!nameEmpty && <p className="text-body-3 text-grey-500">실명이 아니어도 돼요</p>}
+            footer={
+              !nameEmpty && (
+                <p id="signup-name-note" className="text-body-3 text-grey-500">
+                  실명이 아니어도 돼요
+                </p>
+              )
+            }
           >
             <input
               ref={nameRef}
@@ -262,6 +268,7 @@ function SignupPage() {
               maxLength={NAME_MAX}
               value={name}
               aria-invalid={nameEmpty}
+              aria-describedby={nameEmpty ? 'signup-name-helper' : 'signup-name-note'}
               className={`text-input ${INPUT_CLASS}`}
               onChange={(event) => setName(event.target.value)}
             />
