@@ -4,7 +4,7 @@ import iconPlusSquare from '@/assets/icons/notice/plus-square.svg'
 import iconShield from '@/assets/icons/notice/shield.svg'
 import noticeCharacter from '@/assets/images/notice/character.svg'
 import BottomSheet from '@/components/common/BottomSheet'
-import { isInstalledApp } from '@/utils/device'
+import { needsHomeScreenGuide } from '@/utils/device'
 
 const STEPS = [
   {
@@ -32,19 +32,20 @@ type NotificationPermissionSheetProps = {
   onDismiss: () => void
 }
 
-// Figma E-01 첫 식사 시작 때 한 번만: 홈 화면 추가 → 알림 허용 안내. 홈 화면 앱이면 알림 허용만
+// Figma E-01 첫 식사 시작 때 한 번만: 아이폰 브라우저면 홈 화면 추가 → 알림 허용, 그 밖엔 알림 허용만
 function NotificationPermissionSheet({
   onAllow,
   onSkip,
   onDismiss,
 }: NotificationPermissionSheetProps) {
-  const installed = isInstalledApp()
-  const steps = installed ? [] : STEPS
-  const notes = installed ? NOTES.slice(1) : NOTES
+  // 홈 화면에 추가해야 알림이 오는 건 아이폰 브라우저뿐. 안드로이드 · 홈 화면 앱은 바로 허용
+  const allowOnly = !needsHomeScreenGuide()
+  const steps = allowOnly ? [] : STEPS
+  const notes = allowOnly ? NOTES.slice(1) : NOTES
   return (
     <BottomSheet label="알림 허용" onClose={onDismiss}>
       <div className="flex items-center justify-between">
-        {installed ? (
+        {allowOnly ? (
           <div className="flex flex-col gap-1.5">
             <h2 className="text-t4 text-grey-900">알림을 허용해 주세요</h2>
             <p className="text-t6 text-grey-700">다음 창에서 ‘허용’을 눌러 주세요</p>
@@ -94,7 +95,7 @@ function NotificationPermissionSheet({
         className="text-subtitle-1 bg-grey-100 text-grey-900 h-14 rounded-xl leading-none"
         onClick={onSkip}
       >
-        {installed ? '나중에 할게요' : '나중에 할게요 · 알림 없이 기록만'}
+        {allowOnly ? '나중에 할게요' : '나중에 할게요 · 알림 없이 기록만'}
       </button>
     </BottomSheet>
   )

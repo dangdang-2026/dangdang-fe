@@ -26,6 +26,8 @@ import CriteriaPage from '@/pages/visit/CriteriaPage'
 import CriteriaHistoryPage from '@/pages/visit/CriteriaHistoryPage'
 import VisitNotePage from '@/pages/visit/VisitNotePage'
 import VisitNoteResultPage from '@/pages/visit/VisitNoteResultPage'
+import VisitNoteDetailPage from '@/pages/visit/VisitNoteDetailPage'
+import VisitNotesPage from '@/pages/visit/VisitNotesPage'
 import ResourcesPage from '@/pages/visit/ResourcesPage'
 import ResourceSummaryPage from '@/pages/visit/ResourceSummaryPage'
 import SupplySupportPage from '@/pages/visit/SupplySupportPage'
@@ -186,6 +188,8 @@ function App() {
           <Route path={ROUTES.VISIT_CRITERIA_HISTORY} element={<CriteriaHistoryPage />} />
           <Route path={ROUTES.VISIT_NOTE} element={<VisitNotePage />} />
           <Route path={ROUTES.VISIT_NOTE_RESULT} element={<VisitNoteResultPage />} />
+          <Route path={ROUTES.VISIT_NOTES} element={<VisitNotesPage />} />
+          <Route path={ROUTES.VISIT_NOTE_DETAIL} element={<VisitNoteDetailPage />} />
           <Route path={ROUTES.VISIT_RESOURCES} element={<ResourcesPage />} />
           <Route path={ROUTES.VISIT_RESOURCE_SUMMARY} element={<ResourceSummaryPage />} />
           <Route path={ROUTES.VISIT_SUPPLY_SUPPORT} element={<SupplySupportPage />} />

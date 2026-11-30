@@ -478,7 +478,8 @@ function ChatPage() {
 
       {consentSheet && (
         <ConsentSheet
-          initialRecords={consent?.agreed ?? true}
+          // 「기록 보여 주기」로 열었으면 직접 고른 것, 아니면 지금 동의(처음이면 해제)
+          initialRecords={pendingQuestion?.reason === 'records' || (consent?.agreed ?? false)}
           onSubmit={chooseConsent}
           onClose={closeConsent}
         />
