@@ -122,7 +122,7 @@ function DeliveryPage() {
 
       {/* 잘못 눌러도 내 정보에서 출산 전으로 되돌릴 수 있음 */}
       <p className="text-t7 text-grey-600 mt-auto pb-3 text-center">
-        잘못 눌렀다면 마이 › 내 정보에서
+        잘못 눌렀다면 마이 › 임신 정보에서
         <br />
         되돌릴 수 있어요
       </p>
