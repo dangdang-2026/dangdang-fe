@@ -6,7 +6,6 @@ import { deletePost, getPost } from '@/api/posts'
 import { hiddenReasonText } from '@/utils/community'
 import { report } from '@/api/reports'
 import iconBack from '@/assets/icons/back.svg'
-import iconAvatar from '@/assets/icons/community/avatar-lg.svg'
 import iconCommentBar from '@/assets/icons/community/comment-bar.svg'
 import iconDots from '@/assets/icons/community/dots.svg'
 import iconHeart from '@/assets/icons/community/heart.svg'
@@ -49,6 +48,7 @@ import {
 } from '@/stores/useCommunityStore'
 import type { CommunityComment, Post } from '@/types/community'
 import {
+  authorAvatar,
   formatAuthorWeek,
   formatCount,
   formatRelativeTime,
@@ -313,7 +313,7 @@ function PostDetailPage() {
             </p>
             <h2 className="text-t4 text-grey-900 leading-snug">{post.title}</h2>
             <div className="border-grey-100 flex items-center gap-2.5 border-b pb-3.5">
-              <img src={iconAvatar} alt="" width={40} height={40} />
+              <img src={authorAvatar(post.author.id)} alt="" width={40} height={40} />
               <div className="flex flex-col gap-0.5 leading-snug">
                 <p className="flex items-center gap-1.5">
                   <span className="text-grey-800 text-sm font-medium">{post.author.nickname}</span>
