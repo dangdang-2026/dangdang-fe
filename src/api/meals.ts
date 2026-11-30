@@ -67,7 +67,11 @@ export async function createMeal(type: MealType, startedAt: Date, offline = fals
     startedOffline: offline,
   })
   if (!data.data) throw new Error('식사 등록 응답이 비어 있음')
-  return { id: String(data.data.mealId), startedAt: data.data.startedAt }
+  return {
+    id: String(data.data.mealId),
+    startedAt: data.data.startedAt,
+    updatedAt: data.data.updatedAt,
+  }
 }
 
 // 식사 하나. 항목을 맞추기 전에 서버 항목 · 수정 시각을 새로 받음. 없거나 지운 식사면 MEAL_40401

@@ -294,4 +294,6 @@ export async function applyMealItems(meal: Meal, known: Food[]) {
 
   // 수정 시각이 필요 없는 빼기는 마지막에
   for (const item of remaining) await deleteMealItem(meal.id, item.itemId)
+  // 마지막으로 본 식사 버전(빼기만 한 경우엔 직전 값). 다음 수정 기준값으로 씀
+  return updatedAt
 }

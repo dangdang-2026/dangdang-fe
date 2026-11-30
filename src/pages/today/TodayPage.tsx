@@ -389,7 +389,7 @@ function TodayPage() {
       return
     }
     try {
-      await editMealStart(meal.id, startedAt)
+      await editMealStart(meal.id, startedAt, meal.updatedAt)
       setToast(`식사 시작을 ${time}로 고쳤어요`)
     } catch (error) {
       // 식후 혈당을 잰 시각보다 늦게 고치면 서버가 거절(MEAL_40008), 다른 곳에서 먼저 고쳤으면 MEAL_40901

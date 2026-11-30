@@ -185,7 +185,9 @@ async function registerMeal(meal: Meal, offline: boolean) {
       meals: state.meals
         .filter((item) => item.id !== saved.id)
         .map((item) =>
-          item.id === meal.id ? { ...item, id: saved.id, pending: undefined } : item,
+          item.id === meal.id
+            ? { ...item, id: saved.id, pending: undefined, updatedAt: saved.updatedAt }
+            : item,
         ),
       // 그사이 이 끼니에 붙인 혈당 기록도 서버 id로
       records: state.records.map((record) =>
@@ -266,8 +268,9 @@ const pushing = new Map<string, Promise<boolean>>()
 async function pushMealItemsOnce(mealId: string) {
   const meal = useGlucoseStore.getState().meals.find((item) => item.id === mealId)
   if (!meal || meal.pending || !meal.itemsPending) return true
+  let latestUpdatedAt: string | undefined
   try {
-    await applyMealItems(meal, getKnownFoods())
+    latestUpdatedAt = await applyMealItems(meal, getKnownFoods())
   } catch (error) {
     // 서버에서 지운 식사면 더 보내지 않음
     if (getErrorCode(error) !== 'MEAL_40401') return false
@@ -281,7 +284,9 @@ async function pushMealItemsOnce(mealId: string) {
     item.nutritionEdits === meal.nutritionEdits
   useGlucoseStore.setState((state) => ({
     meals: state.meals.map((item) =>
-      item.id === mealId && same(item) ? { ...item, itemsPending: undefined } : item,
+      item.id === mealId && same(item)
+        ? { ...item, itemsPending: undefined, updatedAt: latestUpdatedAt ?? item.updatedAt }
+        : item,
     ),
   }))
   return true
@@ -495,11 +500,12 @@ const dropInsulin = (id: string) =>
   }))
 
 // 서버 인슐린을 고친 뒤 기기에도 반영. 서버에 없으면 기기에서 빼고 에러를 그대로 던짐
-export async function editInsulin(id: string, input: InsulinInput) {
+// expectedUpdatedAt은 시트를 연 시점의 값(스토어 현재값 아님)
+export async function editInsulin(id: string, input: InsulinInput, expectedUpdatedAt?: string) {
   const before = useGlucoseStore.getState().insulins.find((insulin) => insulin.id === id)
   try {
     // 화면을 열 때 받은 updatedAt을 보내 그사이 다른 곳에서 고쳤는지 확인(409 INSULIN_40901)
-    const saved = await updateInsulinLog(id, input, before?.updatedAt)
+    const saved = await updateInsulinLog(id, input, expectedUpdatedAt)
     insulinEditedAt.set(id, Date.now())
     useGlucoseStore.setState((state) => ({
       insulins: state.insulins
@@ -612,11 +618,12 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
 }
 
 // 서버가 다시 판정한 값으로 바꿈. 시점을 안 바꾸면 끼니 연결 · 처음 값은 기기 값 유지, 충돌(409)이면 다시 받고 던짐
-export async function editRecord(id: string, changes: ReadingChanges) {
+// expectedUpdatedAt은 시트를 연 시점의 값(스토어 현재값 아님). 그사이 동기화가 바꿔도 충돌을 놓치지 않게
+export async function editRecord(id: string, changes: ReadingChanges, expectedUpdatedAt?: string) {
   const before = useGlucoseStore.getState().records.find((record) => record.id === id)
   try {
     // 화면을 열 때 받은 updatedAt을 보내 그사이 다른 곳에서 고쳤는지 확인(409 READING_40903)
-    const saved = await updateReading(id, { ...changes, expectedUpdatedAt: before?.updatedAt })
+    const saved = await updateReading(id, { ...changes, expectedUpdatedAt })
     useGlucoseStore.getState().updateRecord(id, changes)
     useGlucoseStore.setState((state) => ({
       records: state.records.map((record) =>
@@ -647,17 +654,18 @@ export async function editRecord(id: string, changes: ReadingChanges) {
 const mealStartQueue = new Map<string, Promise<void>>()
 
 // 식사 시작 시각 고치기. 아직 서버에 안 간 끼니는 기기에서만
-export async function editMealStart(id: string, startedAt: Date) {
+// expectedUpdatedAt은 시트를 연 시점의 값(스토어 현재값·동기화 값 아님)
+export async function editMealStart(id: string, startedAt: Date, expectedUpdatedAt?: string) {
   const run = (mealStartQueue.get(id) ?? Promise.resolve())
     .catch(() => {})
     .then(async () => {
       const meal = useGlucoseStore.getState().meals.find((item) => item.id === id)
       if (!meal) return
-      let nextUpdatedAt = meal.updatedAt
+      let nextUpdatedAt = expectedUpdatedAt ?? meal.updatedAt
       if (!meal.pending) {
         try {
-          // 화면 열 때 받은 updatedAt으로 충돌 확인(409 MEAL_40901). 갱신값을 받아 다음 수정에 씀
-          nextUpdatedAt = (await updateMealStart(id, startedAt, meal.updatedAt)) ?? meal.updatedAt
+          // 시트 연 시점 updatedAt으로 충돌 확인(409 MEAL_40901). 갱신값을 받아 다음 수정에 씀
+          nextUpdatedAt = (await updateMealStart(id, startedAt, nextUpdatedAt)) ?? nextUpdatedAt
         } catch (error) {
           // 다른 곳에서 먼저 고쳤으면 그 날 기록을 다시 받아 최신 식사로
           if (getErrorCode(error) === 'MEAL_40901') await resyncDays([meal.startedAt])

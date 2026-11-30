@@ -258,7 +258,7 @@ function RecordsPage() {
   const handleInsulinEdited = async (input: InsulinInput) => {
     if (!editingInsulin) return
     try {
-      await editInsulin(editingInsulin.id, input)
+      await editInsulin(editingInsulin.id, input, editingInsulin.updatedAt)
       setEditingInsulin(null)
       setToast({ message: '인슐린 기록을 고쳤어요' })
     } catch (error) {
