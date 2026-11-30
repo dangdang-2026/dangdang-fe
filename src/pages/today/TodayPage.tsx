@@ -440,7 +440,12 @@ function TodayPage() {
   const handleSaved = (record: GlucoseRecord) => {
     closeGlucoseSheet()
     const label = getSlotLabel(record.slot, record.mealType, criteria.postMealHours)
-    setToast(`${label} ${formatGlucose(record)} 저장했어요`)
+    // 기기에만 둔(오프라인) 혈당은 연결되면 보낸다고 알림
+    setToast(
+      record.pending
+        ? `${label} ${formatGlucose(record)} 기기에 저장했어요 · 연결되면 보낼게요`
+        : `${label} ${formatGlucose(record)} 저장했어요`,
+    )
   }
 
   const handleMealSaved = (

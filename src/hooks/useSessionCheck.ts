@@ -6,7 +6,7 @@ import { syncMyFoods } from '@/stores/useFoodStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { syncBlocks, syncCommunityProfile, syncRestriction } from '@/stores/useCommunityStore'
 import { syncCriteria } from '@/stores/useCriteriaStore'
-import { syncGlucose } from '@/stores/useGlucoseStore'
+import { sendUnsentGlucose, syncGlucose } from '@/stores/useGlucoseStore'
 import { syncHospitals } from '@/stores/useHospitalStore'
 import { syncMealGuide } from '@/stores/useMealGuideStore'
 import { syncMealSettings } from '@/stores/useMealSettingsStore'
@@ -32,6 +32,14 @@ export function useSessionCheck() {
 
   // 다른 탭에서 동의를 철회해 기록을 지우면 이 탭도 따라 지우고 가입 동의로
   useEffect(() => listenForConsentRestart(), [])
+
+  // 다시 연결되면 기기에 둔 혈당·식사를 자동으로 보냄
+  useEffect(() => {
+    if (!method) return
+    const flush = () => void sendUnsentGlucose()
+    window.addEventListener('online', flush)
+    return () => window.removeEventListener('online', flush)
+  }, [method])
 
   useEffect(() => {
     if (!method) return
