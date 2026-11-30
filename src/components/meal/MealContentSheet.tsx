@@ -61,6 +61,8 @@ type MealContentSheetProps = {
   // 찾는 중에 이름으로 넘어온 경우(F-03·F-04). 분석이 끝나면 후보 칩으로
   photoAnalysis?: PhotoAnalysis
   onClose: () => void
+  // 사진 실패(F-05)에서 다시 찍기. 사진 흐름일 때만
+  onRetake?: () => void
   // 고칠 때만. 이 기록 지우기
   onDelete?: () => void
   // 주식을 고르지 않으면 portion 없음. nutritionEdits는 내가 잰 영양값, stapleGrams는 그램으로 적은 주식 무게
@@ -79,6 +81,7 @@ function MealContentSheet({
   photoFailed,
   photoAnalysis,
   onClose,
+  onRetake,
   onDelete,
   onSaved,
 }: MealContentSheetProps) {
@@ -312,11 +315,20 @@ function MealContentSheet({
         {photoFailed && (
           <div className="bg-grey-50 rounded-bubble flex items-start gap-2.5 px-4 py-3.5">
             <img src={iconAlert} alt="" width={18} height={18} className="mt-0.5 shrink-0" />
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col items-start gap-0.5">
               <p className="text-t6 text-grey-800 font-bold">음식 후보를 찾지 못했어요</p>
               <p className="text-t7 text-grey-700">
                 이름으로 바로 적을 수 있어요. 알림은 그대로 와요.
               </p>
+              {onRetake && (
+                <button
+                  type="button"
+                  className="text-t7 text-grey-600 mt-1 font-bold"
+                  onClick={onRetake}
+                >
+                  다시 찍기 ›
+                </button>
+              )}
             </div>
           </div>
         )}

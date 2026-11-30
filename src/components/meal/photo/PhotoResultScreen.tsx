@@ -61,8 +61,8 @@ type PhotoResultScreenProps = {
   // 내가 잰 영양값(F-18)
   nutritionEdits: NutritionEdits
   onNutritionEditsChange: (edits: NutritionEdits) => void
-  // 주식을 고르지 않으면 portion 없음
-  onSave: (portion?: Portion) => void
+  // 주식을 고르지 않으면 portion 없음. 저울로 그램을 적었으면 grams
+  onSave: (portion?: Portion, grams?: number) => void
   onClose: () => void
 }
 
@@ -86,6 +86,9 @@ function PhotoResultScreen({
   const meals = useGlucoseStore((state) => state.meals)
   const foods = useFoods()
   const [sourceItem, setSourceItem] = useState<NutritionItem | null>(null)
+  // 저울로 잰 그램(선택). 적으면 인분보다 먼저 씀
+  const [gramText, setGramText] = useState('')
+  const grams = Number(gramText) > 0 ? Number(gramText) : undefined
   const closeSource = useCallback(() => setSourceItem(null), [])
 
   // 양은 주식만 받음. 반찬은 이름만 기록
@@ -110,9 +113,10 @@ function PhotoResultScreen({
             type="button"
             disabled={selected.length === 0}
             className="bg-primary disabled:bg-grey-100 disabled:text-grey-400 rounded-key w-full py-4 text-base leading-snug font-bold text-white"
-            onClick={() => onSave(staple ? portion : undefined)}
+            onClick={() => onSave(staple ? portion : undefined, staple ? grams : undefined)}
           >
-            {formatSaveLabel(selected, foods, portion) ?? '음식을 골라 주세요'}
+            {formatSaveLabel(selected, foods, portion, staple ? grams : undefined) ??
+              '음식을 골라 주세요'}
           </button>
         }
       >
@@ -174,11 +178,31 @@ function PhotoResultScreen({
                 <Pill
                   key={item}
                   label={formatPortion(item, staple.unit)}
-                  selected={item === portion}
+                  selected={item === portion && !grams}
                   className="flex-1"
-                  onClick={() => onPortionChange(item)}
+                  onClick={() => {
+                    setGramText('')
+                    onPortionChange(item)
+                  }}
                 />
               ))}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-t7 text-grey-500">
+                또는 그램으로 적기 · 저울을 쓴다면 (선택)
+              </span>
+              <label className="bg-grey-50 flex items-center gap-1 rounded-xl px-3.5 py-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={gramText}
+                  placeholder="예) 330"
+                  aria-label="그램"
+                  className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base leading-none outline-none"
+                  onChange={(event) => setGramText(event.target.value.replace(/[^0-9]/g, ''))}
+                />
+                <span className="text-grey-500 text-sm leading-none">g</span>
+              </label>
             </div>
           </section>
         )}
