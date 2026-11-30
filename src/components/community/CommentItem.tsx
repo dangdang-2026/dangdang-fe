@@ -1,10 +1,14 @@
-import iconAvatar from '@/assets/icons/community/avatar-lg.svg'
 import iconDots from '@/assets/icons/community/dots.svg'
 import iconHeart from '@/assets/icons/community/heart.svg'
 import AuthorBadge from '@/components/community/AuthorBadge'
 import { MY_AUTHOR_ID } from '@/constants/community'
 import type { CommunityComment } from '@/types/community'
-import { formatAuthorWeek, formatRelativeTime, hiddenReasonText } from '@/utils/community'
+import {
+  authorAvatar,
+  formatAuthorWeek,
+  formatRelativeTime,
+  hiddenReasonText,
+} from '@/utils/community'
 
 type CommentItemProps = {
   comment: CommunityComment
@@ -39,7 +43,13 @@ function CommentItem({
   if (comment.hidden) {
     return (
       <li className="flex gap-2.5">
-        <img src={iconAvatar} alt="" width={36} height={36} className="shrink-0 self-start" />
+        <img
+          src={authorAvatar(comment.author.id)}
+          alt=""
+          width={36}
+          height={36}
+          className="shrink-0 self-start"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-t7 text-grey-500 leading-snug font-medium">운영 정책</p>
           <p className="bg-grey-50 text-grey-400 rounded-2xl px-3.5 py-3 text-sm leading-normal whitespace-pre-line">
@@ -53,7 +63,7 @@ function CommentItem({
   return (
     <li className={`flex gap-2.5 ${isReply ? 'pl-10' : ''}`}>
       <img
-        src={iconAvatar}
+        src={authorAvatar(comment.author.id)}
         alt=""
         width={isReply ? 28 : 36}
         height={isReply ? 28 : 36}

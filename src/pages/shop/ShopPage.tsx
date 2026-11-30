@@ -265,8 +265,8 @@ function ShopPage() {
                 className="text-body-3 text-grey-900 flex w-14 flex-col items-center gap-2"
                 onClick={() => selectView(shortcut.view)}
               >
-                <span className="bg-grey-50 flex h-7 w-14 items-center justify-center rounded-full">
-                  <img src={shortcut.icon} alt="" width={28} height={28} />
+                <span className="bg-grey-50 flex h-11 w-14 items-center justify-center rounded-full">
+                  <img src={shortcut.icon} alt="" width={32} height={32} />
                 </span>
                 {shortcut.label}
               </button>
@@ -280,8 +280,8 @@ function ShopPage() {
                   document.getElementById('shop-reviewed')?.scrollIntoView({ behavior: 'smooth' })
                 }
               >
-                <span className="bg-grey-50 flex h-7 w-14 items-center justify-center rounded-full">
-                  <img src={iconReview} alt="" width={28} height={28} />
+                <span className="bg-grey-50 flex h-11 w-14 items-center justify-center rounded-full">
+                  <img src={iconReview} alt="" width={32} height={32} />
                 </span>
                 혈당 후기
               </button>

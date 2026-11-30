@@ -1,21 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import iconCatAll from '@/assets/icons/community/cat-all.svg'
+import iconCatAllActive from '@/assets/icons/community/cat-all-active.svg'
 import iconCatNews from '@/assets/icons/community/cat-news.svg'
+import iconCatNewsActive from '@/assets/icons/community/cat-news-active.svg'
 import iconCatPopular from '@/assets/icons/community/cat-popular.svg'
+import iconCatPopularActive from '@/assets/icons/community/cat-popular-active.svg'
 import iconCheckYellow from '@/assets/icons/community/check-yellow.svg'
 import iconCollapse from '@/assets/icons/community/collapse.svg'
 import iconExpand from '@/assets/icons/community/expand.svg'
-import { BOARD_ICON, BOARD_LABEL, BOARD_TABS } from '@/constants/community'
+import { BOARD_ICON, BOARD_ICON_ACTIVE, BOARD_LABEL, BOARD_TABS } from '@/constants/community'
 import type { BoardKey } from '@/types/community'
 
 // 전체 · 당당 소식 · 인기 + 게시판
 export type BoardTab = 'all' | 'news' | 'popular' | BoardKey
 
-const TABS: { key: BoardTab; label: string; icon?: string }[] = [
-  { key: 'all', label: '전체', icon: iconCatAll },
-  { key: 'news', label: '당당 소식', icon: iconCatNews },
-  { key: 'popular', label: '인기', icon: iconCatPopular },
-  ...BOARD_TABS.map((key) => ({ key, label: BOARD_LABEL[key], icon: BOARD_ICON[key] })),
+// 아이콘은 비활성 회색 · 활성 주황 두 벌
+const TABS: { key: BoardTab; label: string; icon?: string; activeIcon?: string }[] = [
+  { key: 'all', label: '전체', icon: iconCatAll, activeIcon: iconCatAllActive },
+  { key: 'news', label: '당당 소식', icon: iconCatNews, activeIcon: iconCatNewsActive },
+  { key: 'popular', label: '인기', icon: iconCatPopular, activeIcon: iconCatPopularActive },
+  ...BOARD_TABS.map((key) => ({
+    key,
+    label: BOARD_LABEL[key],
+    icon: BOARD_ICON[key],
+    activeIcon: BOARD_ICON_ACTIVE[key],
+  })),
 ]
 
 type BoardTabsProps = {
@@ -45,7 +54,7 @@ function BoardTabs({ active, onSelect }: BoardTabsProps) {
           aria-label="카테고리"
           className="flex flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto pl-4"
         >
-          {TABS.filter((tab) => tab.icon).map(({ key, label, icon }) => (
+          {TABS.filter((tab) => tab.icon).map(({ key, label, icon, activeIcon }) => (
             <button
               key={key}
               ref={key === active ? activeRef : undefined}
@@ -59,7 +68,7 @@ function BoardTabs({ active, onSelect }: BoardTabsProps) {
                   key === active ? 'border-primary bg-yellow-50' : 'bg-grey-100 border-transparent'
                 }`}
               >
-                <img src={icon} alt="" width={28} height={28} />
+                <img src={key === active ? activeIcon : icon} alt="" width={28} height={28} />
               </span>
               <span
                 className={`text-xs leading-snug ${
