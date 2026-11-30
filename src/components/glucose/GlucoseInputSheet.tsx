@@ -107,6 +107,11 @@ function GlucoseInputSheet({
     openedAt.getTime() - new Date(target.dueAt).getTime() > ON_TIME_MS
   // 제시간에 재도 잰 시각을 고칠 수 있게. 늦게 잼이면 피커가 저절로 뜸
   const [editingTime, setEditingTime] = useState(false)
+  // 고치기로 피커를 열면 첫 시각 칩으로 포커스 옮김
+  const pickerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (editingTime) pickerRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus()
+  }, [editingTime])
   const [digits, setDigits] = useState('')
   // 혈당계에 HI · LO가 떠서 숫자 대신 글자로 적는 중. 고른 글자
   const [meterMode, setMeterMode] = useState(false)
@@ -233,8 +238,8 @@ function GlucoseInputSheet({
               {backfillAt && `${formatMonthDay(backfillAt)} · `}
               {getMeasuredLabel(measuredAt, target.dueAt)}
             </p>
-            {/* 제시간에 재도 잰 시각 고치기. 지난 날 채우기·늦게 잼은 빼고 */}
-            {!backfillAt && !late && !editingTime && (
+            {/* 제시간에 재도 잰 시각 고치기. 식사 시작 하한이 있는 식후만(공복·짐작은 빼고) */}
+            {!backfillAt && !late && !editingTime && !!target.dueAt && (
               <button
                 type="button"
                 className="text-grey-500 text-xs leading-normal font-medium underline"
@@ -375,12 +380,14 @@ function GlucoseInputSheet({
       )}
 
       {(late || editingTime) && (
-        <MeasuredTimePicker
-          now={openedAt}
-          earliest={getMealStart(target.dueAt, criteria.postMealHours)}
-          value={measuredAt}
-          onChange={setMeasuredAt}
-        />
+        <div ref={pickerRef}>
+          <MeasuredTimePicker
+            now={openedAt}
+            earliest={getMealStart(target.dueAt, criteria.postMealHours)}
+            value={measuredAt}
+            onChange={setMeasuredAt}
+          />
+        </div>
       )}
 
       {showResult && (comparison === 'high' || (isLow && goal !== null)) && (

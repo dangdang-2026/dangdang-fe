@@ -350,11 +350,19 @@ function TodayPage() {
     if (fromMeasureAlert) navigate(ROUTES.TODAY, { replace: true })
   }, [fromMeasureAlert, navigate])
   // 10분 뒤 다시. 서버 알림으로 열었으면 서버가, 아니면 이 기기가 다시 알림
-  const snoozeMeasure = (mealId?: string) => {
+  // 예약이 실제로 잡힌 뒤에만 성공 문구를 띄움
+  const snoozeMeasure = async (mealId?: string) => {
     if (reminderId) {
-      snoozeReminder(reminderId).catch(() => {
-        if (mealId) snoozeOnDevice(mealId)
-      })
+      try {
+        await snoozeReminder(reminderId)
+      } catch {
+        // 서버가 못 잡으면 이 기기로라도
+        const scheduled = !!mealId && snoozeOnDevice(mealId)
+        setToast(
+          scheduled ? snoozedToast() : '지금은 다시 알림을 잡지 못했어요. 잠시 후 다시 해 주세요',
+        )
+        return
+      }
       setToast(snoozedToast())
       return
     }
@@ -611,7 +619,7 @@ function TodayPage() {
           onSnooze={
             reminderId || (sheetTarget.mealId && criteria.postMealHours)
               ? () => {
-                  snoozeMeasure(sheetTarget.mealId)
+                  void snoozeMeasure(sheetTarget.mealId)
                   closeGlucoseSheet()
                 }
               : undefined

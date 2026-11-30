@@ -93,12 +93,25 @@ function MealContentSheet({
   const [gramText, setGramText] = useState(meal.stapleGrams ? String(meal.stapleGrams) : '')
   // 고른 음식 · 그램을 바꿨으면 닫기 전에 버릴지 물어봄
   const [discardOpen, setDiscardOpen] = useState(false)
+  // 버리기 확인 뒤 할 동작: 닫기 | 다시 찍기
+  const [discardTo, setDiscardTo] = useState<'close' | 'retake'>('close')
   const initialFoods = meal.foods ?? []
   const dirty =
     selected.length !== initialFoods.length ||
     selected.some((name) => !initialFoods.includes(name)) ||
     gramText !== (meal.stapleGrams ? String(meal.stapleGrams) : '')
-  const requestClose = () => (dirty ? setDiscardOpen(true) : onClose())
+  const requestClose = () => {
+    if (!dirty) return onClose()
+    setDiscardTo('close')
+    setDiscardOpen(true)
+  }
+  // 다시 찍기도 고른 음식이 있으면 먼저 버릴지 물어봄
+  const requestRetake = () => {
+    if (!onRetake) return
+    if (!dirty) return onRetake()
+    setDiscardTo('retake')
+    setDiscardOpen(true)
+  }
   // 설정이 그램이면 그램 칸을 먼저(M-20)
   const gramFirst = useMealSettingsStore((state) => state.portionUnit === 'GRAM')
   const [nutritionEdits, setNutritionEdits] = useState<NutritionEdits>(meal.nutritionEdits ?? {})
@@ -324,7 +337,7 @@ function MealContentSheet({
                 <button
                   type="button"
                   className="text-t7 text-grey-600 mt-1 font-bold"
-                  onClick={onRetake}
+                  onClick={requestRetake}
                 >
                   다시 찍기 ›
                 </button>
@@ -532,7 +545,10 @@ function MealContentSheet({
           description="지금 나가면 고른 음식이 사라져요. 저장은 안 돼요."
           confirmLabel="계속 담기"
           singleAction
-          link={{ label: '버리고 나가기', onClick: onClose }}
+          link={{
+            label: discardTo === 'retake' ? '버리고 다시 찍기' : '버리고 나가기',
+            onClick: discardTo === 'retake' ? () => onRetake?.() : onClose,
+          }}
           onConfirm={() => setDiscardOpen(false)}
           onClose={() => setDiscardOpen(false)}
         />

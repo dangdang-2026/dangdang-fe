@@ -88,11 +88,19 @@ function PhotoResultScreen({
   const [sourceItem, setSourceItem] = useState<NutritionItem | null>(null)
   // 저울로 잰 그램(선택). 적으면 인분보다 먼저 씀
   const [gramText, setGramText] = useState('')
-  const grams = Number(gramText) > 0 ? Number(gramText) : undefined
   const closeSource = useCallback(() => setSourceItem(null), [])
 
   // 양은 주식만 받음. 반찬은 이름만 기록
   const staple = findStaple(selected, foods)
+  // 주식을 다른 음식으로 바꾸면 적던 그램은 비움. 처음 불러올 땐 그대로
+  const [gramFor, setGramFor] = useState(staple?.name)
+  if (staple?.name !== gramFor) {
+    if (gramFor) setGramText('')
+    setGramFor(staple?.name)
+  }
+  // 1인분 무게를 아는 주식만 그램으로 적음. 기준 무게 없으면 인분으로만
+  const servingGrams = staple?.nutrition?.grams
+  const grams = servingGrams && Number(gramText) > 0 ? Number(gramText) : undefined
   const nutritionItems: NutritionItem[] = selected
     .map((name) => findFood(name, foods))
     .filter((food) => food?.nutrition !== undefined)
@@ -187,23 +195,25 @@ function PhotoResultScreen({
                 />
               ))}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-t7 text-grey-500">
-                또는 그램으로 적기 · 저울을 쓴다면 (선택)
-              </span>
-              <label className="bg-grey-50 flex items-center gap-1 rounded-xl px-3.5 py-3">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={gramText}
-                  placeholder="예) 330"
-                  aria-label="그램"
-                  className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base leading-none outline-none"
-                  onChange={(event) => setGramText(event.target.value.replace(/[^0-9]/g, ''))}
-                />
-                <span className="text-grey-500 text-sm leading-none">g</span>
-              </label>
-            </div>
+            {servingGrams ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-t7 text-grey-500">
+                  또는 그램으로 적기 · 저울을 쓴다면 (선택)
+                </span>
+                <label className="bg-grey-50 flex items-center gap-1 rounded-xl px-3.5 py-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={gramText}
+                    placeholder="예) 330"
+                    aria-label="그램"
+                    className="text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent text-base leading-none outline-none"
+                    onChange={(event) => setGramText(event.target.value.replace(/[^0-9]/g, ''))}
+                  />
+                  <span className="text-grey-500 text-sm leading-none">g</span>
+                </label>
+              </div>
+            ) : null}
           </section>
         )}
 
