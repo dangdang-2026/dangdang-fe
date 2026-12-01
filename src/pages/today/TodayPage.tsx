@@ -191,6 +191,8 @@ function TodayPage() {
   const inHospital = useProfileStore((state) => state.hospitalized)
   // 다른 상황이에요로 알림만 멈춤. 입원과 같이 측정 카드 대신 알림 멈춤 카드
   const measurePaused = useProfileStore((state) => state.paused)
+  // 인슐린 함께 모드면 바로가기에 인슐린 칸 표시
+  const insulinMode = useProfileStore((state) => state.careMode === 'insulin')
   const hospitalized = inHospital || measurePaused
   const deliveryDate = useProfileStore((state) => state.deliveryDate)
   const contactMemo = useProfileStore((state) => state.contactMemo)
@@ -605,6 +607,7 @@ function TodayPage() {
           onInsulin={() => setInsulinSheet(true)}
           onContactMemo={() => setMemoSheet(true)}
           onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          insulinMode={insulinMode}
         />
       </div>
       {!(waitingMeasure && 'dueAt' in heroState) && (
