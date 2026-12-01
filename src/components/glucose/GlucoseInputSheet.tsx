@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import iconClock from '@/assets/icons/clock-sm.svg'
 import iconInfo from '@/assets/icons/info.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmergencyBlock from '@/components/common/EmergencyBlock'
 import Toast from '@/components/common/Toast'
 import ContactCriteriaCard from '@/components/glucose/ContactCriteriaCard'
@@ -22,7 +23,7 @@ import {
 } from '@/constants/glucose'
 import { ROUTES } from '@/constants/routes'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
-import { saveRecord, useGlucoseStore } from '@/stores/useGlucoseStore'
+import { queueReading, saveRecord, useGlucoseStore } from '@/stores/useGlucoseStore'
 import { saveContactMemo, useProfileStore } from '@/stores/useProfileStore'
 import type { MeasureSlotKey } from '@/types/criteria'
 import type { GlucoseRecord, MeasureTarget, MeterLimit } from '@/types/glucose'
@@ -120,6 +121,8 @@ function GlucoseInputSheet({
   const [saving, setSaving] = useState(false)
   // 저장 실패 안내. 서버 거절 이유가 있으면 그 말로
   const [saveFailed, setSaveFailed] = useState<string | null>(null)
+  // 연결이 끊겨 저장 실패. 기기에 둘지 묻는 다이얼로그에 저장할 값을 담음
+  const [offline, setOffline] = useState<number | MeterLimit | null>(null)
   // 연락 기준 펼침. 직접 누르기 전엔 높음 · 낮음일 때 저절로 펼침
   const [contactOpen, setContactOpen] = useState<boolean | null>(null)
   const [memoSheet, setMemoSheet] = useState(false)
@@ -186,6 +189,20 @@ function GlucoseInputSheet({
     })
   }
 
+  // 저장 시도. 연결이 끊겼으면 기기에 둘지 묻고, 그 밖의 실패는 인라인 안내
+  const persist = async (saveValue: number | MeterLimit) => {
+    setSaving(true)
+    setSaveFailed(null)
+    try {
+      onSaved(await saveRecord(target, saveValue, measuredAt))
+    } catch (error) {
+      if (isOfflineError(error)) setOffline(saveValue)
+      else setSaveFailed(toSaveError(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleSave = async () => {
     if (saving) return
     if (futureMeal && !futureConfirmed) {
@@ -194,15 +211,7 @@ function GlucoseInputSheet({
     }
     if (meterMode) {
       if (!meterLimit) return
-      setSaving(true)
-      setSaveFailed(null)
-      try {
-        onSaved(await saveRecord(target, meterLimit, measuredAt))
-      } catch (error) {
-        setSaveFailed(toSaveError(error))
-      } finally {
-        setSaving(false)
-      }
+      await persist(meterLimit)
       return
     }
     // 두 자리 낮은 값은 안내를 아직 못 봤으니 먼저 보여 주고 한 번 더 누르면 저장
@@ -210,15 +219,7 @@ function GlucoseInputSheet({
       setTriedSave(true)
       return
     }
-    setSaving(true)
-    setSaveFailed(null)
-    try {
-      onSaved(await saveRecord(target, value, measuredAt))
-    } catch (error) {
-      setSaveFailed(toSaveError(error))
-    } finally {
-      setSaving(false)
-    }
+    await persist(value)
   }
 
   const numberColor = digits === '' ? 'text-grey-400' : isInvalid ? 'text-red-500' : 'text-grey-900'
@@ -450,6 +451,32 @@ function GlucoseInputSheet({
         createPortal(
           <div className="relative z-70">
             <Toast message={MEMO_SAVE_FAILED} onClose={closeMemoFailed} />
+          </div>,
+          document.body,
+        )}
+      {/* 연결이 끊겨 저장 실패. 기기에 둘지 묻기(시트 위에 뜨게) */}
+      {offline !== null &&
+        createPortal(
+          <div className="relative z-70">
+            <ConfirmDialog
+              title="지금은 저장하지 못했어요"
+              description="인터넷이 끊겨 혈당을 저장하지 못했어요. 연결되면 다시 보낼게요"
+              confirmLabel="기기에 두고 나중에 보내기"
+              singleAction
+              link={{
+                label: '다시 시도',
+                onClick: () => {
+                  const retry = offline
+                  setOffline(null)
+                  void persist(retry)
+                },
+              }}
+              onConfirm={() => {
+                onSaved(queueReading(target, offline, measuredAt))
+                setOffline(null)
+              }}
+              onClose={() => setOffline(null)}
+            />
           </div>,
           document.body,
         )}

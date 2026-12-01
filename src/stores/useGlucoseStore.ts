@@ -337,9 +337,98 @@ async function sendPendingMeals() {
   for (const meal of pending) await sendPendingMeal(meal, true)
 }
 
-// 로그아웃 전에 못 보낸 식사 · 음식 · 건너뛰기를 한 번 보냄. 기기 기록을 지우기 전에 이 계정으로
+// 혈당계 글자의 끝값. 오프라인 저장 때 value 칸에 둠(HI 600 · LO 20)
+const METER_VALUE: Record<MeterLimit, number> = { HI: 600, LO: 20 }
+
+// 보내는 중인 혈당. 재연결·로그아웃 보내기가 겹쳐도 한 번만
+const sendingReadings = new Map<string, Promise<boolean>>()
+
+// 기기에만 있는 혈당을 서버에 보내고 서버 id로 바꿈. 실패하면 pending 그대로
+function sendPendingReading(record: GlucoseRecord) {
+  const sending = sendingReadings.get(record.id)
+  if (sending) return sending
+  // 그사이 이미 보냈으면 다시 등록하지 않음
+  const latest = useGlucoseStore.getState().records.find((item) => item.id === record.id)
+  if (!latest?.pending) return Promise.resolve(!!latest)
+  const job = registerReading(latest).finally(() => sendingReadings.delete(record.id))
+  sendingReadings.set(record.id, job)
+  return job
+}
+
+async function registerReading(record: GlucoseRecord) {
+  // 끼니가 그사이 서버 번호를 받았으면 그 번호로. 아직 못 보낸 식사면 안 붙여 보냄
+  const mealId = record.mealId && (registeredMealIds.get(record.mealId) ?? record.mealId)
+  const meal = mealId
+    ? useGlucoseStore.getState().meals.find((item) => item.id === mealId)
+    : undefined
+  const serverMealId = meal && !meal.pending ? mealId : undefined
+  const value: number | MeterLimit = record.meterLimit ?? record.value
+  try {
+    const saved = await createReading(
+      { slot: record.slot, mealType: record.mealType },
+      value,
+      new Date(record.measuredAt),
+      serverMealId,
+    )
+    const next: GlucoseRecord = {
+      ...saved,
+      mealId: saved.mealId ?? mealId,
+      mealType: record.mealType ?? saved.mealType,
+      // 못 보낸 식사에 적었으면 식사를 보낸 뒤 서버에서 이어 줌
+      ...(meal?.pending && !saved.mealId && { unlinked: true }),
+    }
+    useGlucoseStore.setState((state) => ({
+      // 서버 동기화로 같은 기록이 먼저 들어왔으면 서버 쪽만 남김
+      records: state.records
+        .filter((item) => item.id !== saved.id)
+        .map((item) => (item.id === record.id ? next : item)),
+    }))
+    // 그사이 식사를 이미 보냈으면 바로 이어 줌
+    const current = mealId
+      ? useGlucoseStore.getState().meals.find((item) => item.id === mealId)
+      : undefined
+    if (next.unlinked && current && !current.pending) void linkUnlinkedRecords()
+    return true
+  } catch {
+    return false
+  }
+}
+
+// 못 보낸 혈당을 서버로. 실패한 혈당은 pending 그대로
+async function sendPendingReadings() {
+  const pending = useGlucoseStore.getState().records.filter((record) => record.pending)
+  for (const record of pending) await sendPendingReading(record)
+}
+
+// 오프라인일 때 혈당을 기기에 두고 큐에 넣음. 연결되면 식사처럼 자동 전송
+export function queueReading(
+  target: MeasureTarget,
+  value: number | MeterLimit,
+  measuredAt: Date,
+): GlucoseRecord {
+  const meal = target.mealId
+    ? useGlucoseStore.getState().meals.find((item) => item.id === target.mealId)
+    : undefined
+  const record: GlucoseRecord = {
+    id: crypto.randomUUID(),
+    slot: target.slot,
+    mealType: target.mealType,
+    mealId: target.mealId,
+    measuredAt: measuredAt.toISOString(),
+    pending: true,
+    ...(typeof value === 'number' ? { value } : { value: METER_VALUE[value], meterLimit: value }),
+    // 못 보낸 식사에 적었으면 식사를 보낸 뒤 이어 줌
+    ...(meal?.pending && { unlinked: true }),
+  }
+  useGlucoseStore.getState().addRecord(record)
+  void sendPendingReading(record)
+  return record
+}
+
+// 로그아웃 전·재연결 때 못 보낸 식사 · 혈당 · 음식 · 건너뛰기를 한 번 보냄. 기기 기록을 지우기 전에 이 계정으로
 export async function sendUnsentGlucose() {
   await sendPendingMeals()
+  await sendPendingReadings()
   await pushUnsentItems()
 }
 
@@ -450,6 +539,7 @@ export async function syncGlucose(userId: number) {
     useGlucoseStore.setState({ insulins: [], insulinSyncedUserId: null })
   }
   await sendPendingMeals()
+  await sendPendingReadings()
   const today = startOfDay(new Date())
   await syncRange(addDays(today, -(RANGE_MAX_DAYS - 1)), today)
   useGlucoseStore.setState({ syncedUserId: userId, insulinSyncedUserId: userId })
@@ -583,7 +673,11 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
     const serverRecords = new Map(data.records.map((record) => [record.id, record]))
     const keptRecords = state.records.filter(
       (record) =>
-        !inRange(record.measuredAt) || !knownRecords.has(record.id) || serverRecords.has(record.id),
+        // 기기에만 있는 혈당(오프라인 저장)은 서버에 없어도 남김
+        record.pending ||
+        !inRange(record.measuredAt) ||
+        !knownRecords.has(record.id) ||
+        serverRecords.has(record.id),
     )
     const localRecordIds = new Set(keptRecords.map((record) => record.id))
     const records = [
