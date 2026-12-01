@@ -47,6 +47,8 @@ type MealWriteFlowProps = {
 // 이미 적은 식사는 이름으로 고치기. 사진 동의를 안 물어봤으면 동의부터, 거절했으면 이름으로
 function getFirstStep(meal: Meal, agreed: boolean | undefined): Step {
   if (meal.foods?.length) return 'name'
+  // 간식은 사진 인식 없이 바로 이름으로 적기
+  if (meal.type === 'snack') return 'name'
   if (agreed === undefined) return 'consent'
   return agreed ? 'camera' : 'name'
 }
