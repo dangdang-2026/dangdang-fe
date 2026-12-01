@@ -23,6 +23,7 @@ const MEAL_SLOT: Record<MealType, ServerMealSlot> = {
   breakfast: 'BREAKFAST',
   lunch: 'LUNCH',
   dinner: 'DINNER',
+  snack: 'SNACK',
 }
 
 const MEAL_FROM_SLOT: Partial<Record<ServerMealSlot, MealType>> = {

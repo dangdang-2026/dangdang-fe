@@ -58,7 +58,9 @@ export type ServerReport = {
 const SLOT_KEYS: SlotKey[] = ['fasting', ...MEAL_ORDER, 'bedtime']
 
 function getSlotKey(record: GlucoseRecord): SlotKey {
-  if (record.slot === 'post-meal') return record.mealType ?? 'lunch'
+  // 혈당은 간식을 안 재서 snack일 일은 없지만, 타입상 점심으로 폴백
+  if (record.slot === 'post-meal')
+    return record.mealType && record.mealType !== 'snack' ? record.mealType : 'lunch'
   return record.slot
 }
 

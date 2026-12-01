@@ -34,7 +34,12 @@ const SLOT_TARGET: Record<MeasureSlotKey, Pick<MeasureTarget, 'slot' | 'mealType
 }
 
 const toSlotKey = (record: Pick<GlucoseRecord, 'slot' | 'mealType'>): MeasureSlotKey =>
-  record.slot === 'post-meal' ? (record.mealType ?? 'lunch') : record.slot
+  // 혈당은 간식을 안 재서 mealType이 snack일 일은 없지만, 타입상 점심으로 폴백
+  record.slot === 'post-meal'
+    ? record.mealType && record.mealType !== 'snack'
+      ? record.mealType
+      : 'lunch'
+    : record.slot
 
 // 서버 거절 이유별 안내
 const SAVE_ERROR: Record<string, string> = {

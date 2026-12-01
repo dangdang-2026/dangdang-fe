@@ -1,4 +1,5 @@
-export type MealType = 'breakfast' | 'lunch' | 'dinner'
+// 간식(snack)은 측정하지 않는 끼니. 아침·점심·저녁과 달리 식후 혈당·알림이 없음
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 // 측정 시점: 공복 · 식후 · 자기 전
 export type MeasureSlot = 'fasting' | 'post-meal' | 'bedtime'
