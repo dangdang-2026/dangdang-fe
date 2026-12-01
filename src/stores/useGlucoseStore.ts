@@ -436,7 +436,11 @@ export async function sendUnsentGlucose() {
 async function linkUnlinkedRecords() {
   const { records, meals } = useGlucoseStore.getState()
   const targets = records.flatMap((record) => {
-    const meal = record.unlinked ? meals.find((item) => item.id === record.mealId) : undefined
+    // 아직 기기에만 있는(pending) 혈당은 서버에 없어 이어 주지 않음. 서버로 보낸 뒤 처리
+    const meal =
+      record.unlinked && !record.pending
+        ? meals.find((item) => item.id === record.mealId)
+        : undefined
     return meal && !meal.pending ? [{ record, meal }] : []
   })
   await Promise.all(

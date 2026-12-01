@@ -33,12 +33,20 @@ export function useSessionCheck() {
   // 다른 탭에서 동의를 철회해 기록을 지우면 이 탭도 따라 지우고 가입 동의로
   useEffect(() => listenForConsentRestart(), [])
 
-  // 다시 연결되면 기기에 둔 혈당·식사를 자동으로 보냄
+  // 다시 연결되거나 앱으로 돌아오면 기기에 둔 혈당·식사를 자동으로 보냄
+  // (서버 다운·타임아웃은 online 이벤트가 안 떠서 앱 복귀 때도 보냄)
   useEffect(() => {
     if (!method) return
     const flush = () => void sendUnsentGlucose()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') flush()
+    }
     window.addEventListener('online', flush)
-    return () => window.removeEventListener('online', flush)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('online', flush)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [method])
 
   useEffect(() => {
