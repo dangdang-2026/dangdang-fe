@@ -38,6 +38,10 @@ type VisitReportPeriodResponse = {
     enteredLate: boolean
     expectedAt: string | null
     timing: 'EARLY' | 'ON_TIME' | 'LATE' | null
+    // 저장 뒤 고친 적 있는지(수정됨). 다른 기기·재설치에서도 보이게 서버 값으로(#200)
+    edited: boolean
+    originalValue: number | null
+    originalMeterLimit: 'HI' | 'LO' | null
   }[]
   // 원값 표 · 인슐린. 맞은 시각 오래된 순
   insulinLogs?: {
@@ -55,7 +59,13 @@ function toServerReport(report: VisitReportPeriodResponse): ServerReport | null 
   if (!report.readings || !report.summary) return null
   return {
     records: report.readings.map((row) =>
-      fromServerReading({ ...row, mealId: null, targetValue: null }),
+      // 서버가 준 edited(boolean)를 수정됨 표시용 시각으로(리포트는 시각은 안 쓰고 유무만)
+      fromServerReading({
+        ...row,
+        mealId: null,
+        targetValue: null,
+        editedAt: row.edited ? row.measuredAt : undefined,
+      }),
     ),
     lateEntryIds: new Set(
       report.readings.filter((row) => row.enteredLate).map((row) => String(row.readingId)),
