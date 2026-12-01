@@ -23,7 +23,7 @@ import {
   syncPostpartum,
   useProfileStore,
 } from '@/stores/useProfileStore'
-import { claimDevice, DEMO_OWNER_ID } from '@/utils/deviceOwner'
+import { beginDeviceClaim, claimDevice, DEMO_OWNER_ID, endDeviceClaim } from '@/utils/deviceOwner'
 
 // 로그인·가입을 마치면 계정을 남기고, 서버 약관 동의 여부로 약관 화면 또는 홈으로
 export function useFinishLogin() {
@@ -35,6 +35,8 @@ export function useFinishLogin() {
   const setKakaoLinkOffer = useAuthStore((state) => state.setKakaoLinkOffer)
 
   return async (method: LoginMethod, email: string | null = null, profile?: AccountProfile) => {
+    // method를 세팅하는 순간부터 claimDevice 전까지 미전송 전송을 막음(앞 계정 기록 보호)
+    beginDeviceClaim()
     login({ method, email })
     // 앞 계정의 지난 리포트가 남지 않게. 서버 목록을 못 받아도 비어 있음
     clearReports()
@@ -42,6 +44,7 @@ export function useFinishLogin() {
     if (profile) {
       // 앞 계정 기록이 남지 않게
       claimDevice(DEMO_OWNER_ID)
+      endDeviceClaim()
       updateProfile({
         ...profile,
         hospitalized: false,
@@ -60,6 +63,8 @@ export function useFinishLogin() {
       const reportAccount = getReportAccount()
       // 기기 주인을 이 계정으로. 다른 계정 기록이면 받기 전에 비움
       const owned = claimDevice(me.userId)
+      // 소유 확인이 끝났으니 전송 허용(이후 전송은 이 계정 기록만)
+      endDeviceClaim()
       // 입원 상태도 이 계정 값으로
       updateProfile({
         name: me.displayName,
@@ -131,6 +136,8 @@ export function useFinishLogin() {
       resetOnboarding()
       navigate(ROUTES.ONBOARDING_TIMING, { replace: true })
     } catch (error) {
+      // getMe 전에 실패해 플래그가 남지 않게 해제
+      endDeviceClaim()
       // 내 정보 · 기준을 못 받으면 로그인을 풀고 화면이 실패 안내
       useAuthStore.getState().logout()
       throw error

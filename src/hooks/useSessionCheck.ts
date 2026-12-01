@@ -21,7 +21,7 @@ import {
   syncPostpartum,
   useProfileStore,
 } from '@/stores/useProfileStore'
-import { claimDevice } from '@/utils/deviceOwner'
+import { claimDevice, isDeviceClaimPending } from '@/utils/deviceOwner'
 import { listenForConsentRestart, restartForConsent } from '@/utils/auth'
 
 // 앱을 열 때 한 번 서버 로그인 확인. 스플래시 동안 뒤에서 돌아 기다리지 않음
@@ -37,7 +37,11 @@ export function useSessionCheck() {
   // (서버 다운·타임아웃은 online 이벤트가 안 떠서 앱 복귀 때도 보냄)
   useEffect(() => {
     if (!method) return
-    const flush = () => void sendUnsentGlucose()
+    // 로그인 중(claimDevice 전)엔 보내지 않음. 앞 계정 기록이 새 계정으로 가지 않게
+    const flush = () => {
+      if (isDeviceClaimPending()) return
+      void sendUnsentGlucose()
+    }
     const onVisible = () => {
       if (document.visibilityState === 'visible') flush()
     }
