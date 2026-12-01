@@ -302,8 +302,10 @@ function MealContentSheet({
           {!searching && (
             <p className="text-t6 text-grey-700">
               {editing
-                ? `${formatTime(new Date(meal.startedAt))}에 적은 식사예요`
-                : '나중에 적어도 알림은 그대로 와요'}
+                ? `${formatTime(new Date(meal.startedAt))}에 적은 ${meal.type === 'snack' ? '간식' : '식사'}예요`
+                : meal.type === 'snack'
+                  ? '간식은 식후 혈당을 재지 않아요'
+                  : '나중에 적어도 알림은 그대로 와요'}
             </p>
           )}
         </div>

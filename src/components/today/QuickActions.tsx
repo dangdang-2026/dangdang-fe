@@ -1,31 +1,31 @@
 import iconDrop from '@/assets/icons/quick/drop.svg'
-import iconFile from '@/assets/icons/quick/file.svg'
 import iconInsulin from '@/assets/icons/quick/insulin.svg'
 import iconMeal from '@/assets/icons/quick/meal.svg'
 import iconPhone from '@/assets/icons/quick/phone.svg'
+import iconSnack from '@/assets/icons/shop/snack.svg'
 
 type QuickActionsProps = {
   onInputGlucose: () => void
   onStartMeal: () => void
   onInsulin: () => void
   onContactMemo: () => void
-  onOpenReport: () => void
+  onSnack: () => void
 }
 
-// Figma 오늘 바로가기 다섯 칸: 혈당·식사·인슐린·연락 메모·리포트
+// Figma 오늘 바로가기: 혈당·식사·인슐린·연락 메모·간식 (리포트는 진료 탭·마이에서)
 function QuickActions({
   onInputGlucose,
   onStartMeal,
   onInsulin,
   onContactMemo,
-  onOpenReport,
+  onSnack,
 }: QuickActionsProps) {
   const actions = [
     { icon: iconDrop, label: '혈당 입력', onClick: onInputGlucose },
     { icon: iconMeal, label: '식사 적기', onClick: onStartMeal },
     { icon: iconInsulin, label: '인슐린', onClick: onInsulin },
     { icon: iconPhone, label: '연락 메모', onClick: onContactMemo },
-    { icon: iconFile, label: '리포트', onClick: onOpenReport },
+    { icon: iconSnack, label: '간식', onClick: onSnack },
   ]
 
   return (
