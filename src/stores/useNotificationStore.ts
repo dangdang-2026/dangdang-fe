@@ -58,11 +58,17 @@ export async function saveNotificationSettings(changes: Partial<NotificationPref
   try {
     await updateNotificationPreferences(changes)
   } catch (error) {
-    // 동시 저장 중 늦게 실패해도 나중 요청 값을 덮지 않게, 원복 대신 서버 최신 설정을 다시 읽어 반영
-    await syncNotificationSettings().catch(() => {
+    // 동시 저장 중 늦게 실패해도 다른 칸(진행 중 저장)을 덮지 않게, 바꾼 칸만 서버 최신값으로 되돌림
+    try {
+      const server = await getNotificationPreferences()
+      const restored = Object.fromEntries(
+        Object.keys(changes).map((key) => [key, server[key as keyof NotificationPreferences]]),
+      )
+      useNotificationStore.setState(restored)
+    } catch {
       // 서버도 못 읽으면 그때만 바꾼 칸을 원래 값으로
       useNotificationStore.setState(previous)
-    })
+    }
     throw error
   }
 }

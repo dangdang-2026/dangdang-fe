@@ -168,6 +168,9 @@ function TodayPage() {
   const closeMealUndo = useCallback(() => setMealUndo(null), [])
   // 첫 식사는 알림 허용 안내를 거쳐서, 안내가 끝난 뒤 되돌리기를 띄우려고 잠시 담아 둠
   const firstMealUndoRef = useRef<{ message: string; mealId: string } | null>(null)
+  // 첫 식사 저장이 아직 안 끝났는데 안내를 먼저 닫은 경우. 저장 완료 때 되돌리기를 띄우도록 표시
+  const firstMealPendingRef = useRef(false)
+  const firstMealFlushedRef = useRef(false)
   // 새로 고침 · 뒤로 가기로 토스트가 다시 뜨지 않게 주소의 state를 지움
   useEffect(() => {
     if (kakaoLinkOutcome || deliveryChanged) {
@@ -275,8 +278,15 @@ function TodayPage() {
     const saving = saveMealStart(mealType, current)
     // 첫 식사 시작 때 한 번만 알림 허용 안내(식사는 이미 기록됨)
     const firstMeal = !permissionAsked
-    if (firstMeal) setPermissionSheet(true)
+    if (firstMeal) {
+      firstMealUndoRef.current = null
+      firstMealFlushedRef.current = false
+      firstMealPendingRef.current = true
+      setPermissionSheet(true)
+    }
     const saved = await saving
+    // 저장을 기다리는 동안 안내를 닫았을 수 있어 플래그는 여기서 내림
+    if (firstMeal) firstMealPendingRef.current = false
     // 저장이 끝난 뒤 식사 id(전송됐으면 서버 id). 되돌리기가 서버 식사도 지울 수 있게
     const mealId = useGlucoseStore
       .getState()
@@ -285,7 +295,14 @@ function TodayPage() {
     const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
     // 첫 식사는 알림 안내가 끝난 뒤 되돌리기를 띄움(안내 토스트 대신)
     if (firstMeal) {
-      firstMealUndoRef.current = { message: started, mealId }
+      const undo = { message: started, mealId }
+      // 안내를 이미 닫았으면(저장이 더 늦게 끝남) 바로 띄우고, 아니면 안내가 끝날 때 띄우게 담아 둠
+      if (firstMealFlushedRef.current) {
+        firstMealFlushedRef.current = false
+        setMealUndo(undo)
+      } else {
+        firstMealUndoRef.current = undo
+      }
       return
     }
     // 병원 기준에 없는 끼니는 식후 알림 없음
@@ -311,8 +328,16 @@ function TodayPage() {
   const flushFirstMealUndo = (fallbackToast?: string) => {
     const pending = firstMealUndoRef.current
     firstMealUndoRef.current = null
-    if (pending) setMealUndo(pending)
-    else if (fallbackToast) setToast(fallbackToast)
+    if (pending) {
+      setMealUndo(pending)
+      return
+    }
+    // 첫 식사 저장이 아직 안 끝났으면 저장 완료 때 되돌리기를 띄우도록 표시(안내 토스트는 생략)
+    if (firstMealPendingRef.current) {
+      firstMealFlushedRef.current = true
+      return
+    }
+    if (fallbackToast) setToast(fallbackToast)
   }
 
   const finishPermission = (granted: boolean) => {
