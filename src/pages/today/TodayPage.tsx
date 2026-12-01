@@ -49,6 +49,7 @@ import {
 } from '@/stores/useProfileStore'
 import {
   editMealStart,
+  removeMeal,
   saveMealContent,
   saveInsulin,
   saveMealStart,
@@ -162,6 +163,9 @@ function TodayPage() {
     }),
     [],
   )
+  // 식사 시작을 실수로 눌렀을 때 되돌리기(방금 시작한 식사를 지움)
+  const [mealUndo, setMealUndo] = useState<{ message: string; mealId: string } | null>(null)
+  const closeMealUndo = useCallback(() => setMealUndo(null), [])
   // 새로 고침 · 뒤로 가기로 토스트가 다시 뜨지 않게 주소의 state를 지움
   useEffect(() => {
     if (kakaoLinkOutcome || deliveryChanged) {
@@ -265,6 +269,10 @@ function TodayPage() {
     // 기기엔 바로 적혀 화면은 기다리지 않음
     const mealType = getNextMealType(meals, current)
     const saving = saveMealStart(mealType, current)
+    // 방금 시작한 식사 id(되돌리기용)
+    const mealId = useGlucoseStore
+      .getState()
+      .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
     // 첫 식사 시작 때 한 번만 알림 허용 안내
     if (!permissionAsked) {
       setPermissionSheet(true)
@@ -274,13 +282,22 @@ function TodayPage() {
     // 병원 기준에 없는 끼니는 식후 알림 없음
     const hours = measuresAfter(mealType, criteria.measureSlots) ? criteria.postMealHours : null
     const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
-    setToast(
-      !saved
-        ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
-        : hours && !notificationsOff
-          ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
-          : started,
-    )
+    const message = !saved
+      ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
+      : hours && !notificationsOff
+        ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
+        : started
+    // 되돌리기 버튼으로 실수한 식사 시작을 취소할 수 있게
+    if (mealId) setMealUndo({ message, mealId })
+    else setToast(message)
+  }
+
+  // 식사 시작 취소: 방금 시작한 식사를 지움(서버에 보냈으면 서버도)
+  const cancelMealStart = (mealId: string) => {
+    setMealUndo(null)
+    void removeMeal(mealId)
+      .then(() => setToast('식사 시작을 취소했어요'))
+      .catch(() => setToast('취소하지 못했어요. 잠시 후 다시 시도해 주세요'))
   }
 
   const finishPermission = (granted: boolean) => {
@@ -701,7 +718,15 @@ function TodayPage() {
           onDismiss={() => setPermissionSheet(false)}
         />
       )}
-      {toast && <Toast message={toast} onClose={closeToast} />}
+      {mealUndo ? (
+        <Toast
+          message={mealUndo.message}
+          action={{ label: '되돌리기', onClick: () => cancelMealStart(mealUndo.mealId) }}
+          onClose={closeMealUndo}
+        />
+      ) : (
+        toast && <Toast message={toast} onClose={closeToast} />
+      )}
     </main>
   )
 }
