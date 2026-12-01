@@ -92,9 +92,11 @@ function NotificationsPage() {
     },
   ]
   // 권한이 없으면 측정 알림이 실제로 안 와서 꺼진 걸로 보여 줌. 홈 알림 꺼짐 배너와 같은 기준
+  const measureOn = measure && permission === 'granted'
   const values: NotificationSettings = {
-    measure: measure && permission === 'granted',
-    remind,
+    measure: measureOn,
+    // 측정 알림이 꺼져 있으면 10분 뒤 다시도 못 옴
+    remind: measureOn ? remind : false,
     hideOnLockScreen,
   }
 
@@ -130,7 +132,10 @@ function NotificationsPage() {
     }
     setConfirmOff(false)
     try {
-      await saveNotificationSettings({ [key]: checked })
+      // 측정 알림을 끄면 10분 뒤 다시도 같이 끔(측정 알림 없이는 의미 없음)
+      await saveNotificationSettings(
+        key === 'measure' && !checked ? { measure: false, remind: false } : { [key]: checked },
+      )
     } catch {
       setToast('알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요')
       return
@@ -194,6 +199,8 @@ function NotificationsPage() {
               <Switch
                 checked={values[key]}
                 label={title}
+                // 측정 알림이 꺼져 있으면 10분 뒤 다시는 끌 수 없음
+                disabled={key === 'remind' && !values.measure}
                 onChange={(checked) => void changeSetting(key, checked)}
               />
             </li>
