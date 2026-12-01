@@ -48,26 +48,36 @@ export async function syncNotificationSettings() {
   useNotificationStore.setState(settings)
 }
 
-// 화면엔 바로 바꾸고 서버에 저장. 실패하면 바꾼 칸만 원래 값으로 되돌림
+// 칸별 가장 최근 저장 요청 순번. 실패 복구가 더 최신 저장을 덮지 않게 비교용
+let saveSeq = 0
+const latestSaveSeq = new Map<keyof NotificationPreferences, number>()
+
+// 화면엔 바로 바꾸고 서버에 저장. 실패하면 바꾼 칸만 되돌림(그사이 더 최신 저장이 끼면 그 칸은 건너뜀)
 export async function saveNotificationSettings(changes: Partial<NotificationPreferences>) {
+  const keys = Object.keys(changes) as (keyof NotificationPreferences)[]
+  const seq = ++saveSeq
+  keys.forEach((key) => latestSaveSeq.set(key, seq))
   const state = useNotificationStore.getState()
-  const previous = Object.fromEntries(
-    Object.keys(changes).map((key) => [key, state[key as keyof NotificationPreferences]]),
-  )
+  const previous = Object.fromEntries(keys.map((key) => [key, state[key]]))
   useNotificationStore.setState(changes)
   try {
     await updateNotificationPreferences(changes)
   } catch (error) {
-    // 동시 저장 중 늦게 실패해도 다른 칸(진행 중 저장)을 덮지 않게, 바꾼 칸만 서버 최신값으로 되돌림
-    try {
-      const server = await getNotificationPreferences()
-      const restored = Object.fromEntries(
-        Object.keys(changes).map((key) => [key, server[key as keyof NotificationPreferences]]),
-      )
-      useNotificationStore.setState(restored)
-    } catch {
-      // 서버도 못 읽으면 그때만 바꾼 칸을 원래 값으로
-      useNotificationStore.setState(previous)
+    // 이 요청이 바꾼 칸 중, 아직 더 최근 저장이 끼지 않은 칸만 복구 대상(최신 저장이 그 칸의 주인)
+    const own = () => keys.filter((key) => latestSaveSeq.get(key) === seq)
+    const apply = (source: Partial<NotificationPreferences>) => {
+      const restored = Object.fromEntries(own().map((key) => [key, source[key]]))
+      if (Object.keys(restored).length > 0) useNotificationStore.setState(restored)
+    }
+    if (own().length > 0) {
+      try {
+        // 서버 조회 사이에 새 저장이 끼었을 수 있어, 적용 직전 own()으로 한 번 더 거름
+        const server = await getNotificationPreferences()
+        apply(server)
+      } catch {
+        // 서버도 못 읽으면 그때만 원래 값으로
+        apply(previous)
+      }
     }
     throw error
   }
