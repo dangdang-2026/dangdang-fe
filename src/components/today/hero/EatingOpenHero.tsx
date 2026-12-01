@@ -47,7 +47,11 @@ function EatingOpenHero({
       </p>
 
       <div className="mt-auto" />
-      <EatingButtons onWriteMeal={onWriteMeal} onEditStart={onEditStart} />
+      <EatingButtons
+        onWriteMeal={onWriteMeal}
+        onEditStart={onEditStart}
+        recorded={!!meal.foods?.length}
+      />
     </HeroShell>
   )
 }
