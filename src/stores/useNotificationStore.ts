@@ -42,10 +42,14 @@ export const useNotificationStore = create<NotificationState>()(
   ),
 )
 
+// 서버가 확정한 마지막 값. 저장 실패 후 서버 조회도 안 되면 낙관적 값이 아니라 이 값으로 되돌림
+const confirmed: Partial<NotificationPreferences> = {}
+
 // 서버 알림 설정으로 바꿈. 다른 기기에서 바꾼 설정도 반영. 권한 안내 여부는 기기 값 유지
 export async function syncNotificationSettings() {
   const settings = await getNotificationPreferences()
   useNotificationStore.setState(settings)
+  Object.assign(confirmed, settings)
 }
 
 // 칸별 가장 최근 저장 요청 순번. 실패 복구가 더 최신 저장을 덮지 않게 비교용
@@ -58,25 +62,33 @@ export async function saveNotificationSettings(changes: Partial<NotificationPref
   const seq = ++saveSeq
   keys.forEach((key) => latestSaveSeq.set(key, seq))
   const state = useNotificationStore.getState()
-  const previous = Object.fromEntries(keys.map((key) => [key, state[key]]))
+  const previous = Object.fromEntries(
+    keys.map((key) => [key, state[key]]),
+  ) as Partial<NotificationPreferences>
   useNotificationStore.setState(changes)
   try {
     await updateNotificationPreferences(changes)
+    // 서버가 받아들인 값이니 확정값으로 기록
+    Object.assign(confirmed, changes)
   } catch (error) {
     // 이 요청이 바꾼 칸 중, 아직 더 최근 저장이 끼지 않은 칸만 복구 대상(최신 저장이 그 칸의 주인)
     const own = () => keys.filter((key) => latestSaveSeq.get(key) === seq)
-    const apply = (source: Partial<NotificationPreferences>) => {
-      const restored = Object.fromEntries(own().map((key) => [key, source[key]]))
-      if (Object.keys(restored).length > 0) useNotificationStore.setState(restored)
-    }
     if (own().length > 0) {
       try {
-        // 서버 조회 사이에 새 저장이 끼었을 수 있어, 적용 직전 own()으로 한 번 더 거름
         const server = await getNotificationPreferences()
-        apply(server)
+        // 서버 조회 사이에 새 저장이 끼었을 수 있어, 적용 직전 own()으로 한 번 더 거름
+        const applied = own()
+        if (applied.length > 0) {
+          const restored = Object.fromEntries(applied.map((key) => [key, server[key]]))
+          useNotificationStore.setState(restored)
+          Object.assign(confirmed, restored)
+        }
       } catch {
-        // 서버도 못 읽으면 그때만 원래 값으로
-        apply(previous)
+        // 서버도 못 읽으면 낙관적 previous가 아니라 서버가 확정한 값으로(확정값 없는 칸만 previous)
+        const restored = Object.fromEntries(
+          own().map((key) => [key, key in confirmed ? confirmed[key] : previous[key]]),
+        )
+        if (Object.keys(restored).length > 0) useNotificationStore.setState(restored)
       }
     }
     throw error
