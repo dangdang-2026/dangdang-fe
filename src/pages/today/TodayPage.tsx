@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { canServerPush, subscribePush } from '@/api/push'
@@ -166,6 +166,8 @@ function TodayPage() {
   // 식사 시작을 실수로 눌렀을 때 되돌리기(방금 시작한 식사를 지움)
   const [mealUndo, setMealUndo] = useState<{ message: string; mealId: string } | null>(null)
   const closeMealUndo = useCallback(() => setMealUndo(null), [])
+  // 첫 식사는 알림 허용 안내를 거쳐서, 안내가 끝난 뒤 되돌리기를 띄우려고 잠시 담아 둠
+  const firstMealUndoRef = useRef<{ message: string; mealId: string } | null>(null)
   // 새로 고침 · 뒤로 가기로 토스트가 다시 뜨지 않게 주소의 state를 지움
   useEffect(() => {
     if (kakaoLinkOutcome || deliveryChanged) {
@@ -271,27 +273,30 @@ function TodayPage() {
     // 기기엔 바로 적혀 화면은 기다리지 않음
     const mealType = getNextMealType(meals, current)
     const saving = saveMealStart(mealType, current)
-    // 첫 식사 시작 때 한 번만 알림 허용 안내
-    if (!permissionAsked) {
-      setPermissionSheet(true)
-      return
-    }
+    // 첫 식사 시작 때 한 번만 알림 허용 안내(식사는 이미 기록됨)
+    const firstMeal = !permissionAsked
+    if (firstMeal) setPermissionSheet(true)
     const saved = await saving
     // 저장이 끝난 뒤 식사 id(전송됐으면 서버 id). 되돌리기가 서버 식사도 지울 수 있게
     const mealId = useGlucoseStore
       .getState()
       .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
+    if (!mealId) return
+    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
+    // 첫 식사는 알림 안내가 끝난 뒤 되돌리기를 띄움(안내 토스트 대신)
+    if (firstMeal) {
+      firstMealUndoRef.current = { message: started, mealId }
+      return
+    }
     // 병원 기준에 없는 끼니는 식후 알림 없음
     const hours = measuresAfter(mealType, criteria.measureSlots) ? criteria.postMealHours : null
-    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
     const message = !saved
       ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
       : hours && !notificationsOff
         ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
         : started
     // 되돌리기 버튼으로 실수한 식사 시작을 취소할 수 있게
-    if (mealId) setMealUndo({ message, mealId })
-    else setToast(message)
+    setMealUndo({ message, mealId })
   }
 
   // 식사 시작 취소: 방금 시작한 식사를 지움(서버에 보냈으면 서버도). 실제로 지웠을 때만 성공 안내
@@ -302,12 +307,20 @@ function TodayPage() {
       .catch(() => setToast('취소하지 못했어요. 잠시 후 다시 시도해 주세요'))
   }
 
+  // 알림 안내가 끝나면 첫 식사 되돌리기를 띄움(있으면). 없으면(배너 켜기 등) 안내 토스트
+  const flushFirstMealUndo = (fallbackToast?: string) => {
+    const pending = firstMealUndoRef.current
+    firstMealUndoRef.current = null
+    if (pending) setMealUndo(pending)
+    else if (fallbackToast) setToast(fallbackToast)
+  }
+
   const finishPermission = (granted: boolean) => {
     markPermissionAsked()
     // 서버에 못 저장하면 원래 설정 그대로 둠
     saveNotificationSettings({ measure: granted }).catch(() => {})
     setPermissionSheet(false)
-    setToast(granted ? '측정 시간에 알려 드릴게요' : '알림 없이 기록만 할게요')
+    flushFirstMealUndo(granted ? '측정 시간에 알려 드릴게요' : '알림 없이 기록만 할게요')
   }
 
   const allowNotification = async () => {
@@ -321,6 +334,7 @@ function TodayPage() {
       markPermissionAsked()
       setPermissionSheet(false)
       setDeniedSheet(true)
+      flushFirstMealUndo()
       return
     }
     const permission = await Notification.requestPermission()
@@ -718,7 +732,10 @@ function TodayPage() {
           onAllow={allowNotification}
           onSkip={() => finishPermission(false)}
           // 실수로 닫은 건 나중에로 봄. 알림 설정은 그대로, 다음 식사 시작 때 다시 물어봄
-          onDismiss={() => setPermissionSheet(false)}
+          onDismiss={() => {
+            setPermissionSheet(false)
+            flushFirstMealUndo()
+          }}
         />
       )}
       {mealUndo ? (

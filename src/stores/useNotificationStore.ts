@@ -58,7 +58,11 @@ export async function saveNotificationSettings(changes: Partial<NotificationPref
   try {
     await updateNotificationPreferences(changes)
   } catch (error) {
-    useNotificationStore.setState(previous)
+    // 동시 저장 중 늦게 실패해도 나중 요청 값을 덮지 않게, 원복 대신 서버 최신 설정을 다시 읽어 반영
+    await syncNotificationSettings().catch(() => {
+      // 서버도 못 읽으면 그때만 바꾼 칸을 원래 값으로
+      useNotificationStore.setState(previous)
+    })
     throw error
   }
 }
