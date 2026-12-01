@@ -1,4 +1,10 @@
-import { apiClient, getErrorCode, getErrorData, type BaseResponse } from '@/api/axios'
+import {
+  apiClient,
+  getErrorCode,
+  getErrorData,
+  isOfflineError,
+  type BaseResponse,
+} from '@/api/axios'
 import type { AccountProfile } from '@/mocks/auth'
 import { clearPendingKakao, getPendingKakaoToken, savePendingKakao } from '@/utils/kakaoPending'
 
@@ -353,6 +359,25 @@ export async function resetPassword(token: string, password: string): Promise<Re
     throw error
   }
   return { status: 'ok' }
+}
+
+export type VerifyResetResult =
+  { status: 'ok'; email: string } | { status: 'expired' } | { status: 'offline' }
+
+// 링크 토큰이 아직 쓸 수 있는지 미리 확인. 쓸 수 있으면 가린 이메일, 아니면 만료(이미 썼거나 30분 지남)
+export async function verifyResetToken(token: string): Promise<VerifyResetResult> {
+  try {
+    const { data } = await apiClient.get<BaseResponse<{ email: string; expiresAt: string }>>(
+      '/auth/password/reset/verify',
+      { params: { token } },
+    )
+    return { status: 'ok', email: data.data?.email ?? '' }
+  } catch (error) {
+    // 끊김이면 폼으로 넘어가 제출할 때 확인(오프라인에서도 쓰게)
+    if (isOfflineError(error)) return { status: 'offline' }
+    // 만료 · 이미 쓴 링크 · 없는 토큰
+    return { status: 'expired' }
+  }
 }
 
 export type ChangePasswordResult = { status: 'ok' } | { status: 'wrong' } | { status: 'same' }
