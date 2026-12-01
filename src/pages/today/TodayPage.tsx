@@ -271,16 +271,16 @@ function TodayPage() {
     // 기기엔 바로 적혀 화면은 기다리지 않음
     const mealType = getNextMealType(meals, current)
     const saving = saveMealStart(mealType, current)
-    // 방금 시작한 식사 id(되돌리기용)
-    const mealId = useGlucoseStore
-      .getState()
-      .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
     // 첫 식사 시작 때 한 번만 알림 허용 안내
     if (!permissionAsked) {
       setPermissionSheet(true)
       return
     }
     const saved = await saving
+    // 저장이 끝난 뒤 식사 id(전송됐으면 서버 id). 되돌리기가 서버 식사도 지울 수 있게
+    const mealId = useGlucoseStore
+      .getState()
+      .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
     // 병원 기준에 없는 끼니는 식후 알림 없음
     const hours = measuresAfter(mealType, criteria.measureSlots) ? criteria.postMealHours : null
     const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
@@ -294,11 +294,11 @@ function TodayPage() {
     else setToast(message)
   }
 
-  // 식사 시작 취소: 방금 시작한 식사를 지움(서버에 보냈으면 서버도)
+  // 식사 시작 취소: 방금 시작한 식사를 지움(서버에 보냈으면 서버도). 실제로 지웠을 때만 성공 안내
   const cancelMealStart = (mealId: string) => {
     setMealUndo(null)
     void removeMeal(mealId)
-      .then(() => setToast('식사 시작을 취소했어요'))
+      .then((removed) => removed && setToast('식사 시작을 취소했어요'))
       .catch(() => setToast('취소하지 못했어요. 잠시 후 다시 시도해 주세요'))
   }
 

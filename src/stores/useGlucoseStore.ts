@@ -786,18 +786,25 @@ export async function editMealStart(id: string, startedAt: Date, expectedUpdated
   }
 }
 
-// 서버에서 지운 뒤 기기에서도 뺌. 아직 서버에 안 간 끼니는 기기에서만
+// 서버에서 지운 뒤 기기에서도 뺌. 아직 서버에 안 간 끼니는 기기에서만. 실제로 지웠으면 true
 export async function removeMeal(id: string) {
-  const meal = useGlucoseStore.getState().meals.find((item) => item.id === id)
-  if (meal && !meal.pending) await deleteMeal(id)
-  if (meal) {
-    removedMeals.set(id, meal)
-    // 되돌릴 수 있는 5분이 지나면 잊음
-    window.setTimeout(() => removedMeals.delete(id), UNDO_MS)
-  }
-  useGlucoseStore.setState((state) => ({ meals: state.meals.filter((item) => item.id !== id) }))
+  // 전송 중이면 끝난 뒤(서버 id를 받은 뒤) 지움. 안 그러면 서버에 식사가 남음
+  const sending = sendingMeals.get(id)
+  if (sending) await sending
+  // 전송으로 id가 서버 id로 바뀌었을 수 있음
+  const targetId = registeredMealIds.get(id) ?? id
+  const meal = useGlucoseStore.getState().meals.find((item) => item.id === targetId)
+  if (!meal) return false
+  if (!meal.pending) await deleteMeal(targetId)
+  removedMeals.set(targetId, meal)
+  // 되돌릴 수 있는 5분이 지나면 잊음
+  window.setTimeout(() => removedMeals.delete(targetId), UNDO_MS)
+  useGlucoseStore.setState((state) => ({
+    meals: state.meals.filter((item) => item.id !== targetId),
+  }))
   // 이 식사에 붙었던 혈당 판정이 바뀌어 그날을 다시 받음
-  if (meal && !meal.pending) void resyncDays([meal.startedAt])
+  if (!meal.pending) void resyncDays([meal.startedAt])
+  return true
 }
 
 // 날짜들을 하루씩 다시 받음(같은 날은 한 번). 실패하면 그대로

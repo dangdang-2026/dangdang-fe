@@ -24,9 +24,19 @@ function ScrollManager() {
   }, [])
 
   useLayoutEffect(() => {
+    let frame = 0
     if (navType === 'POP') {
       // 뒤로/앞으로: 저장해 둔 위치로(없으면 맨 위)
-      window.scrollTo(0, positions.get(key) ?? 0)
+      const target = positions.get(key) ?? 0
+      let tries = 0
+      const restore = () => {
+        window.scrollTo(0, target)
+        // 목록 데이터가 아직 안 와 화면이 짧으면 좌표가 잘리므로, 길어질 때까지 몇 프레임 더 시도
+        if (Math.abs(window.scrollY - target) > 1 && tries++ < 50) {
+          frame = requestAnimationFrame(restore)
+        }
+      }
+      restore()
     } else if (pathname !== prevPathname.current) {
       // 새 페이지로 이동: 맨 위로
       window.scrollTo(0, 0)
@@ -34,6 +44,7 @@ function ScrollManager() {
     prevPathname.current = pathname
     // 이 페이지를 떠날 때 현재 스크롤을 저장(복원 레이아웃 전에 실행됨)
     return () => {
+      if (frame) cancelAnimationFrame(frame)
       positions.set(key, window.scrollY)
     }
   }, [key, pathname, navType])
