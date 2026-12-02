@@ -210,9 +210,17 @@ function CommunityPage() {
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                       onClick={() => openAnnouncement(announcement)}
                     >
-                      <span className="rounded-tag text-caption text-grey-800 flex size-14 shrink-0 items-start bg-white p-2 font-bold">
-                        {linkedCard ? `${linkedCard.slideCount}장` : '소식'}
-                      </span>
+                      {announcement.imageUrl ? (
+                        <img
+                          src={announcement.imageUrl}
+                          alt=""
+                          className="rounded-tag size-14 shrink-0 object-cover"
+                        />
+                      ) : (
+                        <span className="rounded-tag text-caption text-grey-800 flex size-14 shrink-0 items-start bg-white p-2 font-bold">
+                          {linkedCard ? `${linkedCard.slideCount}장` : '소식'}
+                        </span>
+                      )}
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-caption text-grey-800 flex items-center gap-1 font-bold">
                           <img src={iconNewsCheck} alt="" width={12} height={12} />
