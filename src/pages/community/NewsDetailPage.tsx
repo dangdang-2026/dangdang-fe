@@ -6,8 +6,10 @@ import iconAskPencil from '@/assets/icons/community/ask-pencil.svg'
 import iconCorrection from '@/assets/icons/community/correction.svg'
 import iconNewsCheck from '@/assets/icons/community/news-check.svg'
 import iconNewsLike from '@/assets/icons/community/news-like.svg'
+import iconNewsLikeActive from '@/assets/icons/community/news-like-active.svg'
 import iconNewsLink from '@/assets/icons/community/news-link.svg'
 import iconNewsSave from '@/assets/icons/community/news-save.svg'
+import iconNewsSaveActive from '@/assets/icons/community/news-save-active.svg'
 import iconSourceArrow from '@/assets/icons/community/source-arrow.svg'
 import iconSourceInfo from '@/assets/icons/community/source-info.svg'
 import iconWithdrawn from '@/assets/icons/community/withdrawn.svg'
@@ -191,13 +193,13 @@ function NewsDetailPage() {
 
   const actions = [
     {
-      icon: iconNewsLike,
+      icon: liked ? iconNewsLikeActive : iconNewsLike,
       label: '공감',
       active: liked,
       onClick: toggleLike,
     },
     {
-      icon: iconNewsSave,
+      icon: saved ? iconNewsSaveActive : iconNewsSave,
       label: saved ? '저장됨' : '저장',
       active: saved,
       onClick: toggleSave,
@@ -376,7 +378,7 @@ function NewsDetailPage() {
               aria-pressed={active}
               className={`text-t7 flex items-center gap-1.5 rounded-full border py-2 pr-3.5 pl-3 ${
                 active
-                  ? 'border-primary text-grey-900 font-bold'
+                  ? 'border-primary font-bold text-yellow-600'
                   : 'border-grey-200 text-grey-700 font-medium'
               }`}
               onClick={onClick}
@@ -407,7 +409,20 @@ function NewsDetailPage() {
           <h2 className="text-t4 text-grey-900">출처 {card.sources.length}곳</h2>
           <ul className="text-body-2 text-grey-800 flex list-disc flex-col gap-1.5 pl-5 font-normal">
             {card.sources.map((source) => (
-              <li key={source}>{source}</li>
+              <li key={source.title}>
+                {source.url ? (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-grey-800 underline"
+                  >
+                    {source.title}
+                  </a>
+                ) : (
+                  source.title
+                )}
+              </li>
             ))}
           </ul>
           <p className="text-t7 text-grey-500">
