@@ -68,6 +68,16 @@ function resetAccountData() {
   )
 }
 
+// 로그인 중(아직 claimDevice 전)엔 미전송 전송을 막음. 앞 계정 기록이 새 계정으로 가지 않게
+let claimPending = false
+export const beginDeviceClaim = () => {
+  claimPending = true
+}
+export const endDeviceClaim = () => {
+  claimPending = false
+}
+export const isDeviceClaimPending = () => claimPending
+
 // 기기 주인을 이 계정으로, 다른 계정 기록이면 먼저 비움
 export function claimDevice(userId: number) {
   const owned = ownsDevice(userId)

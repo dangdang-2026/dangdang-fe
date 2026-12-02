@@ -340,6 +340,16 @@ function TodayPage() {
     if (fallbackToast) setToast(fallbackToast)
   }
 
+  // 간식 적기: 측정·알림 없이 간식 끼니를 만들고 바로 음식 적기로
+  const handleStartSnack = () => {
+    const current = new Date()
+    void saveMealStart('snack', current)
+    const snack = useGlucoseStore
+      .getState()
+      .meals.find((item) => item.type === 'snack' && item.startedAt === current.toISOString())
+    if (snack) setWritingMeal(snack)
+  }
+
   const finishPermission = (granted: boolean) => {
     markPermissionAsked()
     // 서버에 못 저장하면 원래 설정 그대로 둠
@@ -645,7 +655,7 @@ function TodayPage() {
           onStartMeal={handleStartMeal}
           onInsulin={() => setInsulinSheet(true)}
           onContactMemo={() => setMemoSheet(true)}
-          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          onSnack={handleStartSnack}
           insulinMode={insulinMode}
         />
       </div>

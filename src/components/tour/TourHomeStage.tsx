@@ -64,7 +64,7 @@ function TourHomeStage({ eating }: TourHomeStageProps) {
           onStartMeal={noop}
           onInsulin={noop}
           onContactMemo={noop}
-          onOpenReport={noop}
+          onSnack={noop}
         />
       </div>
       <div className="mt-5.5">

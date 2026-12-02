@@ -38,7 +38,8 @@ export type ServerJudgment = {
   meterLimit?: MeterLimit | null
 }
 
-const MEAL_SLOT: Record<MealType, ServerSlot> = {
+// 간식은 식후 측정을 안 해서 식후 슬롯이 없음(혈당 기록은 아침·점심·저녁만)
+const MEAL_SLOT: Partial<Record<MealType, ServerSlot>> = {
   breakfast: 'BREAKFAST_AFTER',
   lunch: 'LUNCH_AFTER',
   dinner: 'DINNER_AFTER',
@@ -56,7 +57,7 @@ function toServerType(target: Pick<MeasureTarget, 'slot' | 'mealType'>) {
   if (target.slot === 'bedtime') return { readingType: 'OTHER', slot: 'BEDTIME' } as const
   return {
     readingType: 'POST_MEAL',
-    slot: target.mealType ? MEAL_SLOT[target.mealType] : null,
+    slot: target.mealType ? (MEAL_SLOT[target.mealType] ?? null) : null,
   } as const
 }
 
@@ -241,7 +242,7 @@ function toPeriodStats(
     judged: summary.judged,
     inTarget: summary.inTarget,
     belowLow: summary.belowLow,
-    byMeal: { breakfast: null, lunch: null, dinner: null, ...byMeal },
+    byMeal: { breakfast: null, lunch: null, dinner: null, snack: null, ...byMeal },
   }
 }
 
