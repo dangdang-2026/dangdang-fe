@@ -369,6 +369,8 @@ async function registerReading(record: GlucoseRecord) {
       value,
       new Date(record.measuredAt),
       serverMealId,
+      // 기기 id를 멱등키로. 앞서 서버엔 닿았는데 응답만 유실돼 다시 보낼 때 중복 생성 막음
+      record.id,
     )
     const next: GlucoseRecord = {
       ...saved,
