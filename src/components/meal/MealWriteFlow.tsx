@@ -14,7 +14,7 @@ import PhotoUnclearScreen from '@/components/meal/photo/PhotoUnclearScreen'
 import { MEAL_LABEL } from '@/constants/glucose'
 import { savePhotoConsent, useAiStore } from '@/stores/useAiStore'
 import { useFoodStore } from '@/stores/useFoodStore'
-import { useGlucoseStore } from '@/stores/useGlucoseStore'
+import { saveMealPhotoInfo } from '@/stores/useGlucoseStore'
 import type { DetectedFood, TableItem } from '@/types/foodPhoto'
 import type { Meal, MyFood, NutritionEdits, Portion } from '@/types/glucose'
 
@@ -72,7 +72,6 @@ function MealWriteFlow({ meal, onClose, onSaved }: MealWriteFlowProps) {
   const setConsent = useAiStore((state) => state.setConsent)
   const addMyFood = useFoodStore((state) => state.addMyFood)
   const rememberFood = useFoodStore((state) => state.rememberFood)
-  const setMealPhotoInfo = useGlucoseStore((state) => state.setMealPhotoInfo)
   // 찾는 중에 이름으로 넘어가면 분석은 이어서 하고 식사 시트에 결과를 보여 줌(F-03·F-04)
   const [analysis, setAnalysis] = useState<Omit<PhotoAnalysis, 'photoUrl'> | null>(null)
   const handoffRef = useRef(false)
@@ -120,7 +119,7 @@ function MealWriteFlow({ meal, onClose, onSaved }: MealWriteFlowProps) {
     edits?: NutritionEdits,
     stapleGrams?: number,
   ) => {
-    setMealPhotoInfo(meal.id, info)
+    saveMealPhotoInfo(meal.id, info)
     onSaved(names, savedPortion, edits, stapleGrams)
   }
 

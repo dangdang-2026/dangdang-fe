@@ -317,6 +317,12 @@ export function saveMealContent(
   return pushMealItems(id)
 }
 
+// 사진으로 적은 정보(후보 · 음식별 양)도 저장 직전 서버 번호로 보정. 옛 로컬 id면 끼니를 못 찾아 양이 유실됨
+export function saveMealPhotoInfo(mealId: string, info: Pick<Meal, 'aiCandidates' | 'portions'>) {
+  const id = registeredMealIds.get(mealId) ?? mealId
+  useGlucoseStore.getState().setMealPhotoInfo(id, info)
+}
+
 // 시작 중인 식사. 같은 끼니를 연달아 눌러도 하나만(다른 끼니는 따로)
 const startingMeals = new Map<MealType, Promise<boolean>>()
 
