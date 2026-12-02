@@ -48,7 +48,7 @@ function CommentComposer({
           <img src={iconClose} alt="" width={16} height={16} />
         </button>
       </div>
-      <div className="border-primary flex items-end gap-2 rounded-2xl border-2 py-2 pr-2 pl-4">
+      <div className="border-grey-200 focus-within:border-primary flex items-center gap-2 rounded-2xl border-2 py-2 pr-2 pl-4">
         <textarea
           // 열리면 바로 쓰기
           autoFocus
