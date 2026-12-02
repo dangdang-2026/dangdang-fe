@@ -2,7 +2,7 @@ import { apiClient, type BaseResponse } from '@/api/axios'
 import type { MealItemSummary } from '@/api/mealItems'
 import type { Meal, MealType } from '@/types/glucose'
 
-// 백엔드 MealSlot. 간식(SNACK)은 프론트 끼니에 없음
+// 백엔드 MealSlot
 export type ServerMealSlot = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK'
 
 // 백엔드 MealResponse
@@ -30,6 +30,7 @@ const MEAL_FROM_SLOT: Partial<Record<ServerMealSlot, MealType>> = {
   BREAKFAST: 'breakfast',
   LUNCH: 'lunch',
   DINNER: 'dinner',
+  SNACK: 'snack',
 }
 
 // 서버 식사의 화면 칸 + 먹은 음식 항목(응답에 있을 때만)
@@ -39,7 +40,7 @@ export type ServerMeal = Pick<Meal, 'id' | 'type' | 'startedAt' | 'updatedAt'> &
   skipped?: true
 }
 
-// 서버 식사 → 화면 식사의 서버 칸. 간식은 null
+// 서버 식사 → 화면 식사의 서버 칸. 모르는 칸은 null
 export function fromServerMeal(item: {
   mealId: number
   mealSlot: ServerMealSlot
