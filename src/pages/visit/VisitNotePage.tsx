@@ -65,7 +65,8 @@ function VisitNotePage() {
       const { noteVisitId, noteId, nextVisitAt } = useVisitStore.getState()
       if (!noteVisitId || !noteId) throw new Error('저장된 진료 메모가 없음')
       const result = await organizeVisitNote(noteVisitId, noteId, criteria, nextVisitAt)
-      if (mounted.current) navigate(ROUTES.VISIT_NOTE_RESULT, { state: { result } })
+      // 메모는 서버에 저장됨. 작성창을 히스토리에서 빼 완료 후 뒤로가기가 작성창으로 역주행하지 않게
+      if (mounted.current) navigate(ROUTES.VISIT_NOTE_RESULT, { replace: true, state: { result } })
     } catch (error) {
       const code = getErrorCode(error)
       if (code === 'AI_40301') {
