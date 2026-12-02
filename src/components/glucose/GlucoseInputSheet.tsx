@@ -123,6 +123,8 @@ function GlucoseInputSheet({
   const [saveFailed, setSaveFailed] = useState<string | null>(null)
   // 연결이 끊겨 저장 실패. 기기에 둘지 묻는 다이얼로그에 저장할 값을 담음
   const [offline, setOffline] = useState<number | MeterLimit | null>(null)
+  // 이 입력 1건의 멱등키. 저장·다시 시도·기기 큐가 같은 번호를 써서 응답 유실 뒤 재전송해도 중복 생성 안 함
+  const requestId = useRef(crypto.randomUUID())
   // 연락 기준 펼침. 직접 누르기 전엔 높음 · 낮음일 때 저절로 펼침
   const [contactOpen, setContactOpen] = useState<boolean | null>(null)
   const [memoSheet, setMemoSheet] = useState(false)
@@ -194,7 +196,7 @@ function GlucoseInputSheet({
     setSaving(true)
     setSaveFailed(null)
     try {
-      onSaved(await saveRecord(target, saveValue, measuredAt))
+      onSaved(await saveRecord(target, saveValue, measuredAt, requestId.current))
     } catch (error) {
       if (isOfflineError(error)) setOffline(saveValue)
       else setSaveFailed(toSaveError(error))
@@ -472,7 +474,7 @@ function GlucoseInputSheet({
                 },
               }}
               onConfirm={() => {
-                onSaved(queueReading(target, offline, measuredAt))
+                onSaved(queueReading(target, offline, measuredAt, requestId.current))
                 setOffline(null)
               }}
               onClose={() => setOffline(null)}

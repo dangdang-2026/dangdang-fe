@@ -318,7 +318,8 @@ export async function precheckPost(title: string, body: string) {
   >('/posts/precheck', { title, content: body })
   if (!data.data?.checked) return undefined
   const { issues } = data.data
-  const urgent = issues.find((issue) => !['DOSE', 'LOW_GLUCOSE'].includes(issue.kind))
+  // PHONE(전화번호)은 글쓰기에서 findPhoneNumber로 미리 잡아 PhoneWarningSheet로 안내하므로 여기선 경고로 안 올림(응급으로 오분류 방지)
+  const urgent = issues.find((issue) => !['DOSE', 'LOW_GLUCOSE', 'PHONE'].includes(issue.kind))
   const hypo = issues.find((issue) => issue.kind === 'LOW_GLUCOSE')
   const dose = issues.find((issue) => issue.kind === 'DOSE')
   if (urgent) return { kind: 'urgent' as const, quote: urgent.quote }
