@@ -61,10 +61,10 @@ function TourHomeStage({ eating }: TourHomeStageProps) {
       <div className="mt-5">
         <QuickActions
           onInputGlucose={noop}
-          onStartMeal={noop}
+          onSnack={noop}
+          onOpenRecords={noop}
           onInsulin={noop}
           onContactMemo={noop}
-          onSnack={noop}
         />
       </div>
       <div className="mt-5.5">
