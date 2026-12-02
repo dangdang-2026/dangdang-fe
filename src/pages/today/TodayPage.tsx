@@ -652,10 +652,10 @@ function TodayPage() {
       <div className="mt-5">
         <QuickActions
           onInputGlucose={openGlucoseSheet}
+          onStartMeal={() => void handleStartMeal()}
           onSnack={handleStartSnack}
           onOpenRecords={() => navigate(ROUTES.RECORDS)}
           onInsulin={() => setInsulinSheet(true)}
-          onContactMemo={() => setMemoSheet(true)}
           insulinMode={insulinMode}
         />
       </div>
