@@ -311,8 +311,10 @@ export function saveMealContent(
   nutritionEdits?: NutritionEdits,
   stapleGrams?: number,
 ) {
-  useGlucoseStore.getState().setMealContent(mealId, foods, portion, nutritionEdits, stapleGrams)
-  return pushMealItems(mealId)
+  // 방금 만든 끼니가 그사이 서버 번호를 받았으면 그 번호로. 옛 로컬 id로 저장하면 어긋나 음식이 안 올라감
+  const id = registeredMealIds.get(mealId) ?? mealId
+  useGlucoseStore.getState().setMealContent(id, foods, portion, nutritionEdits, stapleGrams)
+  return pushMealItems(id)
 }
 
 // 시작 중인 식사. 같은 끼니를 연달아 눌러도 하나만(다른 끼니는 따로)
