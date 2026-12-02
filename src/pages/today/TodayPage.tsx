@@ -30,6 +30,7 @@ import TodayRecordSection from '@/components/today/TodayRecordSection'
 import VisitCard from '@/components/today/VisitCard'
 import WaitingMeasureCard from '@/components/today/WaitingMeasureCard'
 import MealWriteFlow from '@/components/meal/MealWriteFlow'
+import PastMealSheet from '@/components/meal/PastMealSheet'
 import PostpartumToday from '@/components/postpartum/PostpartumToday'
 import { GLUCOSE_LOW, JUST_SAVED_MS, MEAL_LABEL, METER_MESSAGE } from '@/constants/glucose'
 import { MEMO_SAVE_FAILED } from '@/constants/criteria'
@@ -61,7 +62,14 @@ import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import { useInboxStore } from '@/stores/useInboxStore'
 import { saveNotificationSettings, useNotificationStore } from '@/stores/useNotificationStore'
 import { useVisitStore } from '@/stores/useVisitStore'
-import type { GlucoseRecord, Meal, MeasureTarget, NutritionEdits, Portion } from '@/types/glucose'
+import type {
+  GlucoseRecord,
+  Meal,
+  MealType,
+  MeasureTarget,
+  NutritionEdits,
+  Portion,
+} from '@/types/glucose'
 import { getCriteriaAt } from '@/utils/criteria'
 import { formatTime, isSameDay, startOfDay } from '@/utils/date'
 import { formatPregnancyAge, getPregnancyAge } from '@/utils/pregnancy'
@@ -69,6 +77,7 @@ import { formatVisitDay, getHomeVisitCard } from '@/utils/visit'
 import {
   formatGlucose,
   getHeroState,
+  getMealTypeByHour,
   getMeasureTarget,
   getMissedMeals,
   getNextMealType,
@@ -141,6 +150,8 @@ function TodayPage() {
   }, [reminderId])
   const hasUnread = useInboxStore((state) => state.items.some((item) => !item.readAt))
   const [writingMeal, setWritingMeal] = useState<Meal | null>(null)
+  // 바로가기 '식사 입력': 까먹고 뒤늦게 적는 식사(끼니·시각 고르고 음식 입력)
+  const [pastMealSheet, setPastMealSheet] = useState(false)
   // 카카오 연결을 다녀오면 결과 토스트
   const kakaoLinkOutcome = (location.state as { kakaoLink?: KakaoLinkOutcome } | null)?.kakaoLink
   const [toast, setToast] = useState<string | null>(() =>
@@ -348,6 +359,16 @@ function TodayPage() {
       .getState()
       .meals.find((item) => item.type === 'snack' && item.startedAt === current.toISOString())
     if (snack) setWritingMeal(snack)
+  }
+
+  // 지난 식사 입력: 고른 끼니·시각으로 끼니를 만들고 바로 음식 적기로(실시간 시작은 히어로 카드에서)
+  const logPastMeal = async (type: Exclude<MealType, 'snack'>, startedAt: Date) => {
+    setPastMealSheet(false)
+    await saveMealStart(type, startedAt)
+    const meal = useGlucoseStore
+      .getState()
+      .meals.find((item) => item.type === type && item.startedAt === startedAt.toISOString())
+    if (meal) setWritingMeal(meal)
   }
 
   const finishPermission = (granted: boolean) => {
@@ -652,7 +673,7 @@ function TodayPage() {
       <div className="mt-5">
         <QuickActions
           onInputGlucose={openGlucoseSheet}
-          onStartMeal={() => void handleStartMeal()}
+          onStartMeal={() => setPastMealSheet(true)}
           onSnack={handleStartSnack}
           onOpenRecords={() => navigate(ROUTES.RECORDS)}
           onInsulin={() => setInsulinSheet(true)}
@@ -698,6 +719,14 @@ function TodayPage() {
                 }
               : undefined
           }
+        />
+      )}
+      {pastMealSheet && (
+        <PastMealSheet
+          defaultType={getMealTypeByHour(now)}
+          now={now}
+          onConfirm={(type, startedAt) => void logPastMeal(type, startedAt)}
+          onClose={() => setPastMealSheet(false)}
         />
       )}
       {writingMeal && (
