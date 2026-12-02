@@ -369,6 +369,8 @@ async function registerReading(record: GlucoseRecord) {
       value,
       new Date(record.measuredAt),
       serverMealId,
+      // 기기 id를 멱등키로. 앞서 서버엔 닿았는데 응답만 유실돼 다시 보낼 때 중복 생성 막음
+      record.id,
     )
     const next: GlucoseRecord = {
       ...saved,
@@ -405,12 +407,14 @@ export function queueReading(
   target: MeasureTarget,
   value: number | MeterLimit,
   measuredAt: Date,
+  // 온라인 저장이 끊겨 기기에 둘 때, 그 저장이 쓰던 멱등키를 이어받아 중복 전송을 막음
+  id = crypto.randomUUID(),
 ): GlucoseRecord {
   const meal = target.mealId
     ? useGlucoseStore.getState().meals.find((item) => item.id === target.mealId)
     : undefined
   const record: GlucoseRecord = {
-    id: crypto.randomUUID(),
+    id,
     slot: target.slot,
     mealType: target.mealType,
     mealId: target.mealId,
@@ -556,10 +560,11 @@ export async function saveRecord(
   target: MeasureTarget,
   value: number | MeterLimit,
   measuredAt: Date,
+  clientRequestId?: string,
 ) {
   const meal = useGlucoseStore.getState().meals.find((item) => item.id === target.mealId)
   const serverMealId = meal && !meal.pending ? meal.id : undefined
-  const saved = await createReading(target, value, measuredAt, serverMealId)
+  const saved = await createReading(target, value, measuredAt, serverMealId, clientRequestId)
   // 저장하는 사이 식사가 서버 번호를 받았으면 새 번호로
   const mealId = target.mealId && (registeredMealIds.get(target.mealId) ?? target.mealId)
   const record = {

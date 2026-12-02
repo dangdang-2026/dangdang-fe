@@ -120,17 +120,20 @@ export function toGlucoseRecord(item: ReadingResponse): GlucoseRecord {
 
 // 혈당 등록. 잰 날짜의 병원 기준은 서버가 붙임. 식사를 붙이면 서버가 그 식사 측정 알림을 끝냄
 // value가 HI · LO면 숫자 대신 meterLimit으로(둘 다 보내면 서버가 400)
+// clientRequestId: 기기 record.id(선택). 응답이 유실돼 같은 기록을 다시 보낼 때 같은 번호면 서버가 새로 안 만들고 그 기록을 돌려줌(#230)
 export async function createReading(
   target: MeasureTarget,
   value: number | MeterLimit,
   measuredAt: Date,
   mealId?: string,
+  clientRequestId?: string,
 ) {
   const { data } = await apiClient.post<BaseResponse<ReadingResponse>>('/readings', {
     ...(typeof value === 'number' ? { value } : { meterLimit: value }),
     measuredAt: measuredAt.toISOString(),
     ...toServerType(target),
     mealId: mealId ? Number(mealId) : undefined,
+    clientRequestId,
   })
   if (!data.data) throw new Error('혈당 등록 응답이 비어 있음')
   return toGlucoseRecord(data.data)

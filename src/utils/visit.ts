@@ -50,9 +50,13 @@ export function getVisitedDay(nextVisitAt: string | null, now: Date) {
 }
 
 // 진료 메모 줄 머리. 예: 11월 4일 (화) 진료 / 날짜 미정 진료
-export function formatVisitNoteDay(visitAt: string | null) {
-  if (!visitAt) return '날짜 미정 진료'
-  const at = new Date(visitAt)
+// visitDate는 서버가 주는 한국 날짜 yyyy-MM-dd(미정이면 null). 로컬 날짜로 읽어 요일 어긋남 방지
+export function formatVisitNoteDay(visitDate: string | null) {
+  if (!visitDate) return '날짜 미정 진료'
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(visitDate)
+  const at = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(visitDate)
   return `${formatMonthDay(at)} (${WEEKDAYS[at.getDay()]}) 진료`
 }
 
