@@ -48,7 +48,8 @@ function CommunityPage() {
   const focusSearch = !!(useLocation().state as { focusSearch?: boolean } | null)?.focusSearch
   const now = useNow()
   const { online, recheck } = useOnline()
-  const [sort, setSort] = useState<PostSort>('popular')
+  // 처음 들어오면 최신순으로(토글로 인기순 전환)
+  const [sort, setSort] = useState<PostSort>('latest')
   // 메인은 전체 게시판. 검색 중엔 검색 결과가 따로 받음
   const list = usePostList({ sort }, !searching)
   // 다른 기기에서 안 보기 · 다시 보기를 바꿨을 수 있어 화면을 열 때 다시 받음
@@ -209,9 +210,17 @@ function CommunityPage() {
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                       onClick={() => openAnnouncement(announcement)}
                     >
-                      <span className="rounded-tag text-caption text-grey-800 flex size-14 shrink-0 items-start bg-white p-2 font-bold">
-                        {linkedCard ? `${linkedCard.slideCount}장` : '소식'}
-                      </span>
+                      {announcement.imageUrl ? (
+                        <img
+                          src={announcement.imageUrl}
+                          alt=""
+                          className="rounded-tag size-14 shrink-0 object-cover"
+                        />
+                      ) : (
+                        <span className="rounded-tag text-caption text-grey-800 flex size-14 shrink-0 items-start bg-white p-2 font-bold">
+                          {linkedCard ? `${linkedCard.slideCount}장` : '소식'}
+                        </span>
+                      )}
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-caption text-grey-800 flex items-center gap-1 font-bold">
                           <img src={iconNewsCheck} alt="" width={12} height={12} />

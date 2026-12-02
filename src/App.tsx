@@ -1,6 +1,7 @@
 import { Navigate, Routes, Route, useLocation } from 'react-router'
 import AlertBanner from '@/components/common/AlertBanner'
 import ErrorBoundary from '@/components/common/ErrorBoundary'
+import ScrollManager from '@/components/common/ScrollManager'
 import SplashScreen from '@/components/onboarding/SplashScreen'
 import { ROUTES } from '@/constants/routes'
 import { SPLASH_TOTAL_MS } from '@/constants/splashMotion'
@@ -118,6 +119,8 @@ function App() {
 
   return (
     <>
+      {/* 페이지 이동 시 스크롤 관리: 새 페이지 맨 위로 · 뒤로가기 복원 */}
+      <ScrollManager />
       {/* 앱 안 알림 배너. 화면 위에 떠서 어느 화면에서나 보임 */}
       <AlertBanner />
       {splash && (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import iconClose from '@/assets/icons/close.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import VisitDateSheet from '@/components/visit/VisitDateSheet'
@@ -178,23 +179,26 @@ function HospitalSheet({
         </button>
       )}
 
-      {dateSheet && (
-        <VisitDateSheet
-          editing={!!visitAt}
-          hospitalName={name.trim() || info.name}
-          initialAt={visitAt}
-          today={startOfDay(new Date())}
-          onSave={(at) => {
-            setVisitAt(at)
-            setDateSheet(false)
-          }}
-          onUnknown={() => {
-            setVisitAt(null)
-            setDateSheet(false)
-          }}
-          onClose={() => setDateSheet(false)}
-        />
-      )}
+      {/* 병원 추가 시트(transform)가 안쪽 fixed 시트를 가둬 글씨가 짤려서 body로 띄움 */}
+      {dateSheet &&
+        createPortal(
+          <VisitDateSheet
+            editing={!!visitAt}
+            hospitalName={name.trim() || info.name}
+            initialAt={visitAt}
+            today={startOfDay(new Date())}
+            onSave={(at) => {
+              setVisitAt(at)
+              setDateSheet(false)
+            }}
+            onUnknown={() => {
+              setVisitAt(null)
+              setDateSheet(false)
+            }}
+            onClose={() => setDateSheet(false)}
+          />,
+          document.body,
+        )}
     </BottomSheet>
   )
 }

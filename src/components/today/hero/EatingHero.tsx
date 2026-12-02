@@ -61,7 +61,11 @@ function EatingHero({
         </span>
       </div>
 
-      <EatingButtons onWriteMeal={onWriteMeal} onEditStart={onEditStart} />
+      <EatingButtons
+        onWriteMeal={onWriteMeal}
+        onEditStart={onEditStart}
+        recorded={!!meal.foods?.length}
+      />
     </HeroShell>
   )
 }

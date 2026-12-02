@@ -10,20 +10,23 @@ type QuickActionsProps = {
   onInsulin: () => void
   onContactMemo: () => void
   onSnack: () => void
+  // 인슐린 함께 모드일 때만 인슐린 칸 표시
+  insulinMode?: boolean
 }
 
-// Figma 오늘 바로가기: 혈당·식사·인슐린·연락 메모·간식 (리포트는 진료 탭·마이에서)
+// Figma 오늘 바로가기: 혈당·식사·(인슐린)·연락 메모·간식. 인슐린은 인슐린 함께 모드만, 리포트는 진료 탭·마이에서
 function QuickActions({
   onInputGlucose,
   onStartMeal,
   onInsulin,
   onContactMemo,
   onSnack,
+  insulinMode = false,
 }: QuickActionsProps) {
   const actions = [
     { icon: iconDrop, label: '혈당 입력', onClick: onInputGlucose },
     { icon: iconMeal, label: '식사 적기', onClick: onStartMeal },
-    { icon: iconInsulin, label: '인슐린', onClick: onInsulin },
+    ...(insulinMode ? [{ icon: iconInsulin, label: '인슐린', onClick: onInsulin }] : []),
     { icon: iconPhone, label: '연락 메모', onClick: onContactMemo },
     { icon: iconSnack, label: '간식', onClick: onSnack },
   ]
