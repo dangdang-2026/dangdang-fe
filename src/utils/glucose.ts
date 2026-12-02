@@ -36,7 +36,16 @@ export function getMealTypeByHour(now: Date): Exclude<MealType, 'snack'> {
   return 'dinner'
 }
 
-// 지금 시간대 이후 끼니 중 오늘 아직 시작 안 한 첫 끼니
+// 지금 시간대 이후로 오늘 아직 시작 안 한 끼니가 남았는지
+function hasUnstartedMeal(meals: Meal[], now: Date) {
+  const startedToday = meals
+    .filter((meal) => isSameDay(new Date(meal.startedAt), now))
+    .map((meal) => meal.type)
+  const fromIndex = MEAL_ORDER.indexOf(getMealTypeByHour(now))
+  return MEAL_ORDER.slice(fromIndex).some((type) => !startedToday.includes(type))
+}
+
+// 지금 시간대 이후 끼니 중 오늘 아직 시작 안 한 첫 끼니. 남은 끼니가 없으면 저녁으로
 export function getNextMealType(meals: Meal[], now: Date): MealType {
   const startedToday = meals
     .filter((meal) => isSameDay(new Date(meal.startedAt), now))
@@ -330,6 +339,14 @@ export function getHeroState(
   }
   if (missed.length > 0) return { kind: 'day-end', ...missed[missed.length - 1] }
   if (meals.length === 0 && records.length === 0) return { kind: 'first-day' }
+
+  // 저녁까지 다 시작해 더 시작할 끼니가 없으면 끝낸 끼니를 다시 제안하지 않고 하루 정리로
+  if (!hasUnstartedMeal(meals, now)) {
+    const todayCount = records.filter((record) =>
+      isSameDay(new Date(record.measuredAt), now),
+    ).length
+    if (todayCount > 0) return { kind: 'all-done', count: todayCount }
+  }
 
   const lastRecordToday =
     lastRecord && isSameDay(new Date(lastRecord.measuredAt), now) ? lastRecord : undefined
