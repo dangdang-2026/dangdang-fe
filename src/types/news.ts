@@ -15,7 +15,8 @@ export type NewsCard = {
   id: string
   series: string
   title: string
-  sources: string[]
+  // 출처 기관 이름과 링크. url이 비면 링크 없이 이름만
+  sources: { title: string; url: string }[]
   // 출처를 마지막으로 확인한 날. YYYY-MM-DD
   checkedAt: string
   slides: NewsSlide[]

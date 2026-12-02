@@ -9,6 +9,7 @@ import iconBack from '@/assets/icons/back.svg'
 import iconCommentBar from '@/assets/icons/community/comment-bar.svg'
 import iconDots from '@/assets/icons/community/dots.svg'
 import iconHeart from '@/assets/icons/community/heart.svg'
+import iconHeartFill from '@/assets/icons/community/heart-fill.svg'
 import iconHeartBar from '@/assets/icons/community/heart-bar.svg'
 import iconHiddenPost from '@/assets/icons/community/hidden-post.svg'
 import iconPathChevron from '@/assets/icons/community/path-chevron.svg'
@@ -359,7 +360,7 @@ function PostDetailPage() {
                 onClick={likePost}
               >
                 공감 {formatCount(post.likes)}
-                <img src={iconHeart} alt="" width={18} height={18} />
+                <img src={liked ? iconHeartFill : iconHeart} alt="" width={18} height={18} />
               </button>
               <button
                 type="button"
