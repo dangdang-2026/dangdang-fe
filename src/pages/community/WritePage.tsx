@@ -335,7 +335,7 @@ function WriteForm({ editing }: { editing?: Post }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white pt-1.5 pb-18">
+    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white pt-1.5 pb-20">
       <header className="border-grey-100 flex h-14 items-center justify-between border-b pr-4 pl-5">
         <button type="button" className="text-body-2 text-grey-600" onClick={cancel}>
           취소
@@ -412,7 +412,7 @@ function WriteForm({ editing }: { editing?: Post }) {
         )}
       </div>
 
-      <div className="border-grey-100 fixed bottom-0 left-1/2 flex h-18 w-full max-w-107.5 -translate-x-1/2 items-center justify-between border-t bg-white px-5 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
+      <div className="border-grey-100 fixed bottom-0 left-1/2 flex h-20 w-full max-w-107.5 -translate-x-1/2 items-center justify-between border-t bg-white px-5 pt-3 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
         {editing ? (
           <span />
         ) : (
