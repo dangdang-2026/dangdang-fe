@@ -323,8 +323,15 @@ export function getHeroState(
   if (freeMeal) return { kind: 'eating-free', meal: freeMeal }
 
   const nextMeal = getNextMealType(meals, now)
+  // 저녁까지 다 시작해 더 시작할 끼니가 없는 상태. 끝낸 끼니를 다시 제안하지 않게
+  const noMoreMeals = !hasUnstartedMeal(meals, now)
   const lastRecord = records.at(-1)
-  if (lastRecord && now.getTime() - new Date(lastRecord.measuredAt).getTime() < JUST_SAVED_MS) {
+  // 저장 직후 카드도 다음 끼니를 제안하므로, 남은 끼니가 없으면 건너뛰고 하루 정리로
+  if (
+    !noMoreMeals &&
+    lastRecord &&
+    now.getTime() - new Date(lastRecord.measuredAt).getTime() < JUST_SAVED_MS
+  ) {
     return { kind: 'saved', record: lastRecord, nextMeal }
   }
 
@@ -333,19 +340,21 @@ export function getHeroState(
     meals.some((meal) => meal.type === type && isSameDay(new Date(meal.startedAt), now)),
   )
   const doneCount = getAllDoneCount(meals, records, now, slots)
-  const noMissed = getMissedMeals(meals, records, hours, now, slots).length === 0
+  const missedNow = getMissedMeals(meals, records, hours, now, slots)
+  const noMissed = missedNow.length === 0
   if (doneCount !== null && noMissed && (isDayEnd(now) || allMealsStarted)) {
     return { kind: 'all-done', count: doneCount }
   }
   if (missed.length > 0) return { kind: 'day-end', ...missed[missed.length - 1] }
   if (meals.length === 0 && records.length === 0) return { kind: 'first-day' }
 
-  // 저녁까지 다 시작해 더 시작할 끼니가 없으면 끝낸 끼니를 다시 제안하지 않고 하루 정리로
-  if (!hasUnstartedMeal(meals, now)) {
+  // 더 시작할 끼니가 없으면 끝낸 끼니를 다시 제안하지 않음. 놓친 식후 측정은 채우도록, 없으면 하루 정리
+  if (noMoreMeals) {
+    if (missedNow.length > 0) return { kind: 'day-end', ...missedNow[missedNow.length - 1] }
     const todayCount = records.filter((record) =>
       isSameDay(new Date(record.measuredAt), now),
     ).length
-    if (todayCount > 0) return { kind: 'all-done', count: todayCount }
+    return { kind: 'all-done', count: doneCount ?? todayCount }
   }
 
   const lastRecordToday =
