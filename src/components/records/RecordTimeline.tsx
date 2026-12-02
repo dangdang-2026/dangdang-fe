@@ -1,5 +1,6 @@
 import iconDropSm from '@/assets/icons/drop-sm.svg'
 import iconMealSm from '@/assets/icons/meal-sm.svg'
+import iconSnackSm from '@/assets/icons/quick/snack.svg'
 import iconInsulin from '@/assets/icons/quick/insulin.svg'
 import { GLUCOSE_LOW } from '@/constants/glucose'
 import { useFoods } from '@/hooks/useFoods'
@@ -92,7 +93,12 @@ function RecordTimeline({
                 onClick={() => onSelectMeal?.(row.meal)}
               >
                 {time}
-                <img src={iconMealSm} alt="" width={16} height={16} />
+                <img
+                  src={row.meal.type === 'snack' ? iconSnackSm : iconMealSm}
+                  alt=""
+                  width={16}
+                  height={16}
+                />
                 <span className="text-grey-800 min-w-0 flex-1 truncate text-sm leading-normal font-medium">
                   {formatMealLabel(row.meal, foods)}
                 </span>
