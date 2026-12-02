@@ -1,21 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import iconChevronMd from '@/assets/icons/chevron-md.svg'
-import { getAllVisitNotes, type VisitNoteEntry } from '@/api/visits'
+import { getAllVisitNotes, type MyVisitNote } from '@/api/visits'
 import SubPageHeader from '@/components/common/SubPageHeader'
 import { ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
-import { useHospitalStore } from '@/stores/useHospitalStore'
 import { formatVisitNoteDay, visitNotePath } from '@/utils/visit'
 
 type NotesState =
-  { status: 'loading' } | { status: 'error' } | { status: 'done'; entries: VisitNoteEntry[] }
+  { status: 'loading' } | { status: 'error' } | { status: 'done'; entries: MyVisitNote[] }
 
 // 진료 메모 모아 보기. 디자인에 없는 화면이라 지난 진료 리포트 목록 모양을 빌려 씀
 function VisitNotesPage() {
   const navigate = useNavigate()
   const goBack = useGoBack(ROUTES.VISIT)
-  const hospitals = useHospitalStore((state) => state.hospitals)
   const [notes, setNotes] = useState<NotesState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -34,10 +32,6 @@ function VisitNotesPage() {
     setNotes({ status: 'loading' })
     setAttempt((count) => count + 1)
   }
-
-  // 지운 병원이면 이름 없이
-  const hospitalName = (careSiteId: number | null) =>
-    hospitals.find((item) => item.id === String(careSiteId))?.name
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-107.5 bg-white px-5 pt-2 pb-10">
@@ -80,8 +74,8 @@ function VisitNotesPage() {
           </div>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">
-            {notes.entries.map(({ visit, note }) => {
-              const detail = [formatVisitNoteDay(visit.visitAt), hospitalName(visit.careSiteId)]
+            {notes.entries.map((note) => {
+              const detail = [formatVisitNoteDay(note.visitDate), note.careSiteName]
                 .filter(Boolean)
                 .join(' · ')
               return (
@@ -90,7 +84,7 @@ function VisitNotesPage() {
                     type="button"
                     className="border-grey-200 flex w-full items-center gap-3 rounded-2xl border px-4.5 py-4 text-left"
                     onClick={() =>
-                      navigate(visitNotePath(String(visit.visitId), String(note.noteId)))
+                      navigate(visitNotePath(String(note.visitId), String(note.noteId)))
                     }
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1 leading-snug">

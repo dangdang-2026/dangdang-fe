@@ -139,24 +139,49 @@ export async function getVisitDetail(visitId: string) {
   return data.data
 }
 
-// 진료 메모 모아 보기 한 줄
-export type VisitNoteEntry = { visit: VisitResponse; note: VisitNoteResponse }
+// 백엔드 MyVisitNotePageResponse.Item. 메모 한 줄 + 그 진료의 날짜·병원 이름
+export type MyVisitNote = {
+  noteId: number
+  visitId: number
+  // 진료 날짜(한국) yyyy-MM-dd. 미정이면 null
+  visitDate: string | null
+  // 병원 이름. 안 골랐으면 null(지운 병원이어도 이름은 옴)
+  careSiteName: string | null
+  content: string
+  createdAt: string
+  // AI 정리 결과가 있으면 true('AI 정리' 배지용)
+  aiExtract: boolean
+}
 
-// 진료마다 메모를 받는 서버라 한 번에 몇 개씩만 동시에 요청
-const NOTE_FETCH_BATCH = 5
+// 백엔드 MyVisitNotePageResponse. 커서 페이지
+type MyVisitNotePage = {
+  items: MyVisitNote[]
+  hasNext: boolean
+  nextCursorAt: string | null
+  nextCursorId: number | null
+}
 
-// 모든 진료 일정의 메모. 진료일 늦은 순, 날짜 미정은 메모 쓴 때로 섞음
+// 모아 보기는 한 번에 100개씩. 보통 한 번으로 끝나고, 더 많으면 커서로 이어 받음
+const NOTE_PAGE_SIZE = 100
+
+// 내 진료 메모 전부. 진료마다 부르던 걸 /me/visit-notes 한 번(넘치면 커서로 이어)으로. 메모 만든 시각 최신순(서버 순서)
 export async function getAllVisitNotes() {
-  const visits = await getAllVisits()
-  const entries: VisitNoteEntry[] = []
-  for (let start = 0; start < visits.length; start += NOTE_FETCH_BATCH) {
-    const batch = visits.slice(start, start + NOTE_FETCH_BATCH)
-    const notes = await Promise.all(batch.map((visit) => getVisitNotes(String(visit.visitId))))
-    batch.forEach((visit, index) => notes[index].forEach((note) => entries.push({ visit, note })))
-  }
-  const sortKey = ({ visit, note }: VisitNoteEntry) =>
-    new Date(visit.visitAt ?? note.createdAt).getTime()
-  return entries.sort((a, b) => sortKey(b) - sortKey(a) || b.note.noteId - a.note.noteId)
+  const items: MyVisitNote[] = []
+  // 커서는 둘 다 같이 보내야 함(하나만 보내면 서버 400). 첫 페이지는 둘 다 안 보냄
+  let cursor: { cursorAt: string; cursorId: number } | undefined
+  do {
+    const { data } = await apiClient.get<BaseResponse<MyVisitNotePage>>('/me/visit-notes', {
+      params: { size: NOTE_PAGE_SIZE, ...cursor },
+    })
+    const page = data.data
+    if (!page) break
+    items.push(...page.items)
+    cursor =
+      page.hasNext && page.nextCursorAt != null && page.nextCursorId != null
+        ? { cursorAt: page.nextCursorAt, cursorId: page.nextCursorId }
+        : undefined
+  } while (cursor)
+  return items
 }
 
 // 진료 메모 등록(5000자). 적은 그대로 저장, AI 정리는 안 돌림
