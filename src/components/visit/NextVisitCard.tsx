@@ -26,7 +26,7 @@ function NextVisitCard({ status, onEdit }: NextVisitCardProps) {
   return (
     <button
       type="button"
-      className="from-hero-to flex w-full flex-col items-start gap-1.5 rounded-3xl bg-linear-to-b to-yellow-400 p-5 text-left"
+      className="next-visit-card flex w-full flex-col items-start gap-1.5 rounded-3xl p-5 text-left"
       onClick={onEdit}
     >
       <span className="text-grey-900 rounded-full bg-white px-2.5 py-1 text-xs leading-normal font-bold">

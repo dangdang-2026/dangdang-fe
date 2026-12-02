@@ -31,7 +31,7 @@ function AuthResultScreen({
         <p className="text-subtitle-1 text-grey-900">{headerTitle}</p>
       </AuthHeader>
 
-      <div className="mt-7 flex flex-col gap-1.5">
+      <div className="mt-7 flex flex-col items-center gap-1.5 text-center">
         <h1 className="text-title-2 text-grey-900">{title}</h1>
         <p className="text-grey-500 text-sm leading-normal">{description}</p>
       </div>

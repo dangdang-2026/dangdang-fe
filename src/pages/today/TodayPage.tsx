@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { getErrorCode } from '@/api/axios'
 import { canServerPush, subscribePush } from '@/api/push'
@@ -49,6 +49,7 @@ import {
 } from '@/stores/useProfileStore'
 import {
   editMealStart,
+  removeMeal,
   saveMealContent,
   saveInsulin,
   saveMealStart,
@@ -98,7 +99,10 @@ const BIRTH_ENTRY_WEEKS = 37
 const WAITING_KINDS: HeroState['kind'][] = ['eating', 'measure-time', 'overdue']
 
 // 10분 뒤 다시를 맡겼을 때
-const SNOOZED_TOAST = '10분 뒤에 한 번 더 알려 드릴게요'
+const SNOOZE_MS = 10 * 60 * 1000
+// 10분 뒤 실제 시각으로 안내(예: 13:20에 한 번 더 알려 드릴게요)
+const snoozedToast = () =>
+  `${formatTime(new Date(Date.now() + SNOOZE_MS))}에 한 번 더 알려 드릴게요`
 
 function TodayPage() {
   const meals = useGlucoseStore((state) => state.meals)
@@ -159,6 +163,14 @@ function TodayPage() {
     }),
     [],
   )
+  // 식사 시작을 실수로 눌렀을 때 되돌리기(방금 시작한 식사를 지움)
+  const [mealUndo, setMealUndo] = useState<{ message: string; mealId: string } | null>(null)
+  const closeMealUndo = useCallback(() => setMealUndo(null), [])
+  // 첫 식사는 알림 허용 안내를 거쳐서, 안내가 끝난 뒤 되돌리기를 띄우려고 잠시 담아 둠
+  const firstMealUndoRef = useRef<{ message: string; mealId: string } | null>(null)
+  // 첫 식사 저장이 아직 안 끝났는데 안내를 먼저 닫은 경우. 저장 완료 때 되돌리기를 띄우도록 표시
+  const firstMealPendingRef = useRef(false)
+  const firstMealFlushedRef = useRef(false)
   // 새로 고침 · 뒤로 가기로 토스트가 다시 뜨지 않게 주소의 state를 지움
   useEffect(() => {
     if (kakaoLinkOutcome || deliveryChanged) {
@@ -184,9 +196,10 @@ function TodayPage() {
   const inHospital = useProfileStore((state) => state.hospitalized)
   // 다른 상황이에요로 알림만 멈춤. 입원과 같이 측정 카드 대신 알림 멈춤 카드
   const measurePaused = useProfileStore((state) => state.paused)
+  // 인슐린 함께 모드면 바로가기에 인슐린 칸 표시
+  const insulinMode = useProfileStore((state) => state.careMode === 'insulin')
   const hospitalized = inHospital || measurePaused
   const deliveryDate = useProfileStore((state) => state.deliveryDate)
-  const insulinMode = useProfileStore((state) => state.careMode === 'insulin')
   const contactMemo = useProfileStore((state) => state.contactMemo)
 
   const { pushReady, markPushReady } = useTodaySync()
@@ -263,22 +276,78 @@ function TodayPage() {
     // 기기엔 바로 적혀 화면은 기다리지 않음
     const mealType = getNextMealType(meals, current)
     const saving = saveMealStart(mealType, current)
-    // 첫 식사 시작 때 한 번만 알림 허용 안내
-    if (!permissionAsked) {
+    // 첫 식사 시작 때 한 번만 알림 허용 안내(식사는 이미 기록됨)
+    const firstMeal = !permissionAsked
+    if (firstMeal) {
+      firstMealUndoRef.current = null
+      firstMealFlushedRef.current = false
+      firstMealPendingRef.current = true
       setPermissionSheet(true)
-      return
     }
     const saved = await saving
+    // 저장을 기다리는 동안 안내를 닫았을 수 있어 플래그는 여기서 내림
+    if (firstMeal) firstMealPendingRef.current = false
+    // 저장이 끝난 뒤 식사 id(전송됐으면 서버 id). 되돌리기가 서버 식사도 지울 수 있게
+    const mealId = useGlucoseStore
+      .getState()
+      .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
+    if (!mealId) return
+    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
+    // 첫 식사는 알림 안내가 끝난 뒤 되돌리기를 띄움(안내 토스트 대신)
+    if (firstMeal) {
+      const undo = { message: started, mealId }
+      // 안내를 이미 닫았으면(저장이 더 늦게 끝남) 바로 띄우고, 아니면 안내가 끝날 때 띄우게 담아 둠
+      if (firstMealFlushedRef.current) {
+        firstMealFlushedRef.current = false
+        setMealUndo(undo)
+      } else {
+        firstMealUndoRef.current = undo
+      }
+      return
+    }
     // 병원 기준에 없는 끼니는 식후 알림 없음
     const hours = measuresAfter(mealType, criteria.measureSlots) ? criteria.postMealHours : null
-    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
-    setToast(
-      !saved
-        ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
-        : hours && !notificationsOff
-          ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
-          : started,
-    )
+    const message = !saved
+      ? `${started} · 연결이 안 돼 알림 예약은 못 했어요`
+      : hours && !notificationsOff
+        ? `${started} · ${formatTime(new Date(current.getTime() + hours * 3600000))}에 알려 드릴게요`
+        : started
+    // 되돌리기 버튼으로 실수한 식사 시작을 취소할 수 있게
+    setMealUndo({ message, mealId })
+  }
+
+  // 식사 시작 취소: 방금 시작한 식사를 지움(서버에 보냈으면 서버도). 실제로 지웠을 때만 성공 안내
+  const cancelMealStart = (mealId: string) => {
+    setMealUndo(null)
+    void removeMeal(mealId)
+      .then((removed) => removed && setToast('식사 시작을 취소했어요'))
+      .catch(() => setToast('취소하지 못했어요. 잠시 후 다시 시도해 주세요'))
+  }
+
+  // 알림 안내가 끝나면 첫 식사 되돌리기를 띄움(있으면). 없으면(배너 켜기 등) 안내 토스트
+  const flushFirstMealUndo = (fallbackToast?: string) => {
+    const pending = firstMealUndoRef.current
+    firstMealUndoRef.current = null
+    if (pending) {
+      setMealUndo(pending)
+      return
+    }
+    // 첫 식사 저장이 아직 안 끝났으면 저장 완료 때 되돌리기를 띄우도록 표시(안내 토스트는 생략)
+    if (firstMealPendingRef.current) {
+      firstMealFlushedRef.current = true
+      return
+    }
+    if (fallbackToast) setToast(fallbackToast)
+  }
+
+  // 간식 적기: 측정·알림 없이 간식 끼니를 만들고 바로 음식 적기로
+  const handleStartSnack = () => {
+    const current = new Date()
+    void saveMealStart('snack', current)
+    const snack = useGlucoseStore
+      .getState()
+      .meals.find((item) => item.type === 'snack' && item.startedAt === current.toISOString())
+    if (snack) setWritingMeal(snack)
   }
 
   const finishPermission = (granted: boolean) => {
@@ -286,7 +355,7 @@ function TodayPage() {
     // 서버에 못 저장하면 원래 설정 그대로 둠
     saveNotificationSettings({ measure: granted }).catch(() => {})
     setPermissionSheet(false)
-    setToast(granted ? '측정 시간에 알려 드릴게요' : '알림 없이 기록만 할게요')
+    flushFirstMealUndo(granted ? '측정 시간에 알려 드릴게요' : '알림 없이 기록만 할게요')
   }
 
   const allowNotification = async () => {
@@ -300,6 +369,7 @@ function TodayPage() {
       markPermissionAsked()
       setPermissionSheet(false)
       setDeniedSheet(true)
+      flushFirstMealUndo()
       return
     }
     const permission = await Notification.requestPermission()
@@ -348,16 +418,24 @@ function TodayPage() {
     if (fromMeasureAlert) navigate(ROUTES.TODAY, { replace: true })
   }, [fromMeasureAlert, navigate])
   // 10분 뒤 다시. 서버 알림으로 열었으면 서버가, 아니면 이 기기가 다시 알림
-  const snoozeMeasure = (mealId?: string) => {
+  // 예약이 실제로 잡힌 뒤에만 성공 문구를 띄움
+  const snoozeMeasure = async (mealId?: string) => {
     if (reminderId) {
-      snoozeReminder(reminderId).catch(() => {
-        if (mealId) snoozeOnDevice(mealId)
-      })
-      setToast(SNOOZED_TOAST)
+      try {
+        await snoozeReminder(reminderId)
+      } catch {
+        // 서버가 못 잡으면 이 기기로라도
+        const scheduled = !!mealId && snoozeOnDevice(mealId)
+        setToast(
+          scheduled ? snoozedToast() : '지금은 다시 알림을 잡지 못했어요. 잠시 후 다시 해 주세요',
+        )
+        return
+      }
+      setToast(snoozedToast())
       return
     }
     const scheduled = !!mealId && snoozeOnDevice(mealId)
-    setToast(scheduled ? SNOOZED_TOAST : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
+    setToast(scheduled ? snoozedToast() : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
   }
   const closeMealSheet = useCallback(() => setWritingMeal(null), [])
   const closeToast = useCallback(() => setToast(null), [])
@@ -430,7 +508,12 @@ function TodayPage() {
   const handleSaved = (record: GlucoseRecord) => {
     closeGlucoseSheet()
     const label = getSlotLabel(record.slot, record.mealType, criteria.postMealHours)
-    setToast(`${label} ${formatGlucose(record)} 저장했어요`)
+    // 기기에만 둔(오프라인) 혈당은 연결되면 보낸다고 알림
+    setToast(
+      record.pending
+        ? `${label} ${formatGlucose(record)} 기기에 저장했어요 · 연결되면 보낼게요`
+        : `${label} ${formatGlucose(record)} 저장했어요`,
+    )
   }
 
   const handleMealSaved = (
@@ -568,12 +651,12 @@ function TodayPage() {
       {/* 식사 중 · 측정 기다림 · 첫날에도 식전 인슐린 · 혈당을 적을 수 있게 늘 보임 */}
       <div className="mt-5">
         <QuickActions
-          insulinMode={insulinMode}
           onInputGlucose={openGlucoseSheet}
-          onOpenRecords={() => navigate(ROUTES.RECORDS)}
-          onOpenReport={() => navigate(ROUTES.VISIT_REPORTS)}
+          onStartMeal={handleStartMeal}
           onInsulin={() => setInsulinSheet(true)}
           onContactMemo={() => setMemoSheet(true)}
+          onSnack={handleStartSnack}
+          insulinMode={insulinMode}
         />
       </div>
       {!(waitingMeasure && 'dueAt' in heroState) && (
@@ -610,7 +693,7 @@ function TodayPage() {
           onSnooze={
             reminderId || (sheetTarget.mealId && criteria.postMealHours)
               ? () => {
-                  snoozeMeasure(sheetTarget.mealId)
+                  void snoozeMeasure(sheetTarget.mealId)
                   closeGlucoseSheet()
                 }
               : undefined
@@ -684,10 +767,21 @@ function TodayPage() {
           onAllow={allowNotification}
           onSkip={() => finishPermission(false)}
           // 실수로 닫은 건 나중에로 봄. 알림 설정은 그대로, 다음 식사 시작 때 다시 물어봄
-          onDismiss={() => setPermissionSheet(false)}
+          onDismiss={() => {
+            setPermissionSheet(false)
+            flushFirstMealUndo()
+          }}
         />
       )}
-      {toast && <Toast message={toast} onClose={closeToast} />}
+      {mealUndo ? (
+        <Toast
+          message={mealUndo.message}
+          action={{ label: '되돌리기', onClick: () => cancelMealStart(mealUndo.mealId) }}
+          onClose={closeMealUndo}
+        />
+      ) : (
+        toast && <Toast message={toast} onClose={closeToast} />
+      )}
     </main>
   )
 }

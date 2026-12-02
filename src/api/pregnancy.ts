@@ -47,8 +47,12 @@ export async function undoDeliveryDate() {
   return data.data
 }
 
-// 백엔드 GraduationResponse. 저장한 혈당 수 · 가입한 날부터 함께한 주
-export type GraduationStats = { keptMeasurements: number; weeksTogether: number }
+// 백엔드 GraduationResponse. 저장한 혈당 수 · 함께한 주(예전 화면용) · 함께한 날
+export type GraduationStats = {
+  keptMeasurements: number
+  weeksTogether: number
+  daysTogether: number
+}
 
 // 졸업. 임신이 끝남(ENDED)이 돼서 뒤로는 산후 홈 · 검사 API를 못 씀. 산후가 아니면 409
 export async function graduate() {

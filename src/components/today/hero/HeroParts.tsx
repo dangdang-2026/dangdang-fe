@@ -74,10 +74,11 @@ export function HeroChip({ icon, children, onClick }: HeroChipProps) {
   return <p className={className}>{content}</p>
 }
 
-type EatingButtonsProps = { onWriteMeal: () => void; onEditStart: () => void }
+type EatingButtonsProps = { onWriteMeal: () => void; onEditStart: () => void; recorded?: boolean }
 
 // Figma H-03 · H-03b 식사 중 카드 아래: 먹은 것 적기 + 시작 시각 고치기
-export function EatingButtons({ onWriteMeal, onEditStart }: EatingButtonsProps) {
+// 이미 적었으면 '고치기'로
+export function EatingButtons({ onWriteMeal, onEditStart, recorded }: EatingButtonsProps) {
   return (
     <div className="mt-4.5 -mb-1.5 flex flex-col gap-0.5">
       <button
@@ -86,7 +87,7 @@ export function EatingButtons({ onWriteMeal, onEditStart }: EatingButtonsProps) 
         onClick={onWriteMeal}
       >
         <img src={iconUtensilsWhiteSm} alt="" width={18} height={18} />
-        먹은 것 적기
+        {recorded ? '먹은 것 고치기' : '먹은 것 적기'}
       </button>
       <button type="button" className="text-grey-700 h-9 text-sm font-medium" onClick={onEditStart}>
         시작 시각 고치기

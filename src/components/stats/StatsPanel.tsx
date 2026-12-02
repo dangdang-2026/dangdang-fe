@@ -44,7 +44,7 @@ const EMPTY_STATS: PeriodStats = {
   judged: 0,
   inTarget: 0,
   belowLow: 0,
-  byMeal: { breakfast: null, lunch: null, dinner: null },
+  byMeal: { breakfast: null, lunch: null, dinner: null, snack: null },
 }
 
 const monthDay = (date: Date) => `${date.getMonth() + 1}월 ${date.getDate()}일`

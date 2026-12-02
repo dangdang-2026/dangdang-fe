@@ -29,7 +29,7 @@ export type Targets = {
 }
 
 // 10시 전 아침, 16시 전 점심, 이후 저녁
-export function getMealTypeByHour(now: Date): MealType {
+export function getMealTypeByHour(now: Date): Exclude<MealType, 'snack'> {
   const hour = now.getHours()
   if (hour < 10) return 'breakfast'
   if (hour < 16) return 'lunch'
@@ -63,7 +63,8 @@ export function getDueAt(meal: Meal, hours: number) {
 
 // 병원 기준에서 이 끼니 식후를 재는지. 비워 뒀으면(아직 모름) 시작한 끼니는 다 잼
 export const measuresAfter = (type: MealType, slots: MeasureSlotKey[]) =>
-  slots.length === 0 || slots.includes(type)
+  // 간식은 식후 측정을 하지 않음
+  type !== 'snack' && (slots.length === 0 || slots.includes(type))
 
 // 식후 측정을 기다리는 끼니(건너뜀·기록함·만료 · 병원 기준에 없는 끼니 제외)
 export function getPendingMeal(
@@ -74,8 +75,9 @@ export function getPendingMeal(
   slots: MeasureSlotKey[] = MEASURE_SLOT_ORDER,
 ) {
   if (!hours) return null
-  const meal = meals.at(-1)
-  if (!meal || meal.skipped || !measuresAfter(meal.type, slots)) return null
+  // 간식처럼 측정 안 하는 끼니는 건너뛰고, 측정 대상 중 가장 최근 끼니
+  const meal = [...meals].reverse().find((item) => measuresAfter(item.type, slots))
+  if (!meal || meal.skipped) return null
   if (records.some((record) => record.mealId === meal.id)) return null
 
   const dueAt = getDueAt(meal, hours)
@@ -90,8 +92,9 @@ export function getOpenMeal(
   now: Date,
   slots: MeasureSlotKey[] = MEASURE_SLOT_ORDER,
 ) {
-  const meal = meals.at(-1)
-  if (!meal || meal.skipped || !measuresAfter(meal.type, slots)) return null
+  // 간식처럼 측정 안 하는 끼니는 건너뛰고, 측정 대상 중 가장 최근 끼니
+  const meal = [...meals].reverse().find((item) => measuresAfter(item.type, slots))
+  if (!meal || meal.skipped) return null
   if (records.some((record) => record.mealId === meal.id)) return null
   if (now.getTime() - new Date(meal.startedAt).getTime() > PENDING_EXPIRE_MS) return null
   return meal
@@ -99,7 +102,8 @@ export function getOpenMeal(
 
 // 병원 기준에 없는 끼니를 먹는 중. 혈당을 적거나 3시간 지나면 끝
 function getFreeMeal(meals: Meal[], records: GlucoseRecord[], now: Date, slots: MeasureSlotKey[]) {
-  const meal = meals.at(-1)
+  // 간식은 히어로를 바꾸지 않는 side-log라 제외하고, 그 전 끼니로
+  const meal = [...meals].reverse().find((item) => item.type !== 'snack')
   if (!meal || meal.skipped || measuresAfter(meal.type, slots)) return null
   const startedAt = new Date(meal.startedAt)
   if (now.getTime() - startedAt.getTime() > PENDING_EXPIRE_MS) return null
@@ -151,7 +155,9 @@ export function getMeasureTarget(
 
 // 기록의 측정 시점 칸. 끼니를 모르는 식후는 점심으로
 function toSlotKey(record: GlucoseRecord): MeasureSlotKey {
-  if (record.slot === 'post-meal') return record.mealType ?? 'lunch'
+  // 혈당은 간식을 안 재서 snack일 일은 없지만, 타입상 점심으로 폴백
+  if (record.slot === 'post-meal')
+    return record.mealType && record.mealType !== 'snack' ? record.mealType : 'lunch'
   return record.slot
 }
 
@@ -162,12 +168,14 @@ function toMeasureTarget(key: MeasureSlotKey): MeasureTarget {
 
 // 아직 시작 안 한 뒤 끼니의 식후인지. 지금 시간대보다 뒤 끼니인데 오늘 식사 시작이 없으면
 export function isFutureMeal(meals: Meal[], mealType: MealType, now: Date) {
+  // 간식은 측정 끼니가 아니라 '뒤 끼니 식후' 대상이 아님
+  if (mealType === 'snack') return false
   if (MEAL_ORDER.indexOf(mealType) <= MEAL_ORDER.indexOf(getMealTypeByHour(now))) return false
   return !meals.some((meal) => meal.type === mealType && isSameDay(new Date(meal.startedAt), now))
 }
 
 // 지금 시간대 끼니. 병원 기준에 없으면 그 앞(없으면 처음) 기준 끼니로
-function getSlotMealType(now: Date, slots: MeasureSlotKey[]): MealType {
+function getSlotMealType(now: Date, slots: MeasureSlotKey[]): Exclude<MealType, 'snack'> {
   const byHour = getMealTypeByHour(now)
   const measured = MEAL_ORDER.filter((type) => measuresAfter(type, slots))
   if (measured.length === 0 || measured.includes(byHour)) return byHour

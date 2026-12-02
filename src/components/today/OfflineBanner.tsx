@@ -15,7 +15,7 @@ function OfflineBanner({ unscheduled }: OfflineBannerProps) {
         <p className="text-grey-300 text-xs leading-normal">
           {unscheduled
             ? '측정 알림이 아직 예약되지 않았어요'
-            : '혈당 저장은 연결된 뒤에 할 수 있어요'}
+            : '혈당은 기기에 저장했다가 연결되면 보내요'}
         </p>
       </div>
     </div>

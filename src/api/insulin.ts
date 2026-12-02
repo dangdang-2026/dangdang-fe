@@ -50,6 +50,7 @@ const MEAL_SLOT: Record<MealType, ServerMealSlot> = {
   breakfast: 'BREAKFAST',
   lunch: 'LUNCH',
   dinner: 'DINNER',
+  snack: 'SNACK',
 }
 
 // 화면에서 적는 값. 식사 때면 끼니가 꼭 있음

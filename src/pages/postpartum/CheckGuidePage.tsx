@@ -13,7 +13,7 @@ const GUIDES = [
   },
   {
     org: '미국당뇨병학회 ADA (2026)',
-    timing: '출산 후 4~12주',
+    timing: '출산 후 4~12주 · 75g 경구당부하검사',
     after: '이후 평생 1~3년마다',
     source: 'Diabetes Care 2026',
   },

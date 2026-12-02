@@ -18,10 +18,15 @@ type SearchResultsProps = {
   // 진료와 관련된 검색어면 진료 때 물어볼 것으로
   onAsk: () => void
   onWrite: () => void
+  // 추천어를 누르면 그 말로 다시 검색
+  onSuggest: (term: string) => void
 }
 
+// 결과 없을 때 추천 검색어
+const SUGGESTIONS = ['측정 시간', '식후 알림', '진료 준비']
+
 // Figma U-06 검색 결과 · U-07 검색 결과 없음
-function SearchResults({ query, now, onOpen, onAsk, onWrite }: SearchResultsProps) {
+function SearchResults({ query, now, onOpen, onAsk, onWrite, onSuggest }: SearchResultsProps) {
   const [sort, setSort] = useState<PostSort>('popular')
   // 입력을 멈추면 찾음
   const keyword = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
@@ -50,20 +55,39 @@ function SearchResults({ query, now, onOpen, onAsk, onWrite }: SearchResultsProp
 
   if (results.length === 0) {
     return (
-      <CommunityEmpty
-        variant="sorry"
-        title={`‘${query.trim()}’ 글이 없어요`}
-        description={
-          medical
-            ? '용량처럼 진료와 관련된 건 커뮤니티보다\n병원에 묻는 게 정확해요.'
-            : '다른 말로 찾아보거나 직접 물어봐 주세요.'
-        }
-        action={
-          medical
-            ? { label: '당당이와 물어볼 말 정리하기', onClick: onAsk }
-            : { label: '질문 글 쓰기', onClick: onWrite }
-        }
-      />
+      <div className="flex flex-col">
+        <CommunityEmpty
+          variant="sorry"
+          title={`‘${query.trim()}’ 글이 없어요`}
+          description={
+            medical
+              ? '용량처럼 진료와 관련된 건 커뮤니티보다\n병원에 묻는 게 정확해요.'
+              : '다른 말로 찾아보거나 직접 물어봐 주세요.'
+          }
+          action={
+            medical
+              ? { label: '당당이와 물어볼 말 정리하기', onClick: onAsk }
+              : { label: '질문 글 쓰기', onClick: onWrite }
+          }
+        />
+        {!medical && (
+          <div className="flex flex-col items-center gap-2.5 px-5 pb-8">
+            <p className="text-t7 text-grey-500">이런 말로 찾아보세요</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {SUGGESTIONS.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  className="bg-grey-100 text-grey-700 rounded-full px-3.5 py-2 text-sm leading-snug font-medium"
+                  onClick={() => onSuggest(term)}
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     )
   }
 

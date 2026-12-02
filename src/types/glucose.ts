@@ -1,4 +1,5 @@
-export type MealType = 'breakfast' | 'lunch' | 'dinner'
+// 간식(snack)은 측정하지 않는 끼니. 아침·점심·저녁과 달리 식후 혈당·알림이 없음
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 // 측정 시점: 공복 · 식후 · 자기 전
 export type MeasureSlot = 'fasting' | 'post-meal' | 'bedtime'
@@ -108,6 +109,8 @@ export type GlucoseRecord = {
   meterLimit?: MeterLimit | null
   // 못 보낸 식사에 적어 서버에서 아직 끼니와 안 이어짐. 식사를 보낸 뒤 이어 줌
   unlinked?: boolean
+  // 기기에만 있는 혈당(오프라인 저장). 연결되면 서버로 보내고 서버 id로 교체
+  pending?: boolean
 }
 
 // 백엔드 ReadingTiming. 재야 할 시각과 비교(±15분)

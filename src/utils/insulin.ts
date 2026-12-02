@@ -12,6 +12,7 @@ export const INSULIN_MEAL_LABEL: Record<MealType, string> = {
   breakfast: '아침 식사',
   lunch: '점심 식사',
   dinner: '저녁 식사',
+  snack: '간식',
 }
 
 // 맞은 시각으로 끼니 짐작. 11시 전 아침 · 16시 전 점심 · 그 뒤 저녁

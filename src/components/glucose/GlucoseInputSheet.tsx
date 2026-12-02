@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import iconClock from '@/assets/icons/clock-sm.svg'
 import iconInfo from '@/assets/icons/info.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import EmergencyBlock from '@/components/common/EmergencyBlock'
 import Toast from '@/components/common/Toast'
 import ContactCriteriaCard from '@/components/glucose/ContactCriteriaCard'
@@ -22,7 +23,7 @@ import {
 } from '@/constants/glucose'
 import { ROUTES } from '@/constants/routes'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
-import { saveRecord, useGlucoseStore } from '@/stores/useGlucoseStore'
+import { queueReading, saveRecord, useGlucoseStore } from '@/stores/useGlucoseStore'
 import { saveContactMemo, useProfileStore } from '@/stores/useProfileStore'
 import type { MeasureSlotKey } from '@/types/criteria'
 import type { GlucoseRecord, MeasureTarget, MeterLimit } from '@/types/glucose'
@@ -105,6 +106,13 @@ function GlucoseInputSheet({
     !backfillAt &&
     !!target.dueAt &&
     openedAt.getTime() - new Date(target.dueAt).getTime() > ON_TIME_MS
+  // 제시간에 재도 잰 시각을 고칠 수 있게. 늦게 잼이면 피커가 저절로 뜸
+  const [editingTime, setEditingTime] = useState(false)
+  // 고치기로 피커를 열면 첫 시각 칩으로 포커스 옮김
+  const pickerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (editingTime) pickerRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus()
+  }, [editingTime])
   const [digits, setDigits] = useState('')
   // 혈당계에 HI · LO가 떠서 숫자 대신 글자로 적는 중. 고른 글자
   const [meterMode, setMeterMode] = useState(false)
@@ -113,6 +121,8 @@ function GlucoseInputSheet({
   const [saving, setSaving] = useState(false)
   // 저장 실패 안내. 서버 거절 이유가 있으면 그 말로
   const [saveFailed, setSaveFailed] = useState<string | null>(null)
+  // 연결이 끊겨 저장 실패. 기기에 둘지 묻는 다이얼로그에 저장할 값을 담음
+  const [offline, setOffline] = useState<number | MeterLimit | null>(null)
   // 연락 기준 펼침. 직접 누르기 전엔 높음 · 낮음일 때 저절로 펼침
   const [contactOpen, setContactOpen] = useState<boolean | null>(null)
   const [memoSheet, setMemoSheet] = useState(false)
@@ -179,6 +189,20 @@ function GlucoseInputSheet({
     })
   }
 
+  // 저장 시도. 연결이 끊겼으면 기기에 둘지 묻고, 그 밖의 실패는 인라인 안내
+  const persist = async (saveValue: number | MeterLimit) => {
+    setSaving(true)
+    setSaveFailed(null)
+    try {
+      onSaved(await saveRecord(target, saveValue, measuredAt))
+    } catch (error) {
+      if (isOfflineError(error)) setOffline(saveValue)
+      else setSaveFailed(toSaveError(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleSave = async () => {
     if (saving) return
     if (futureMeal && !futureConfirmed) {
@@ -187,15 +211,7 @@ function GlucoseInputSheet({
     }
     if (meterMode) {
       if (!meterLimit) return
-      setSaving(true)
-      setSaveFailed(null)
-      try {
-        onSaved(await saveRecord(target, meterLimit, measuredAt))
-      } catch (error) {
-        setSaveFailed(toSaveError(error))
-      } finally {
-        setSaving(false)
-      }
+      await persist(meterLimit)
       return
     }
     // 두 자리 낮은 값은 안내를 아직 못 봤으니 먼저 보여 주고 한 번 더 누르면 저장
@@ -203,15 +219,7 @@ function GlucoseInputSheet({
       setTriedSave(true)
       return
     }
-    setSaving(true)
-    setSaveFailed(null)
-    try {
-      onSaved(await saveRecord(target, value, measuredAt))
-    } catch (error) {
-      setSaveFailed(toSaveError(error))
-    } finally {
-      setSaving(false)
-    }
+    await persist(value)
   }
 
   const numberColor = digits === '' ? 'text-grey-400' : isInvalid ? 'text-red-500' : 'text-grey-900'
@@ -225,11 +233,23 @@ function GlucoseInputSheet({
               ? '언제 잰 혈당인가요?'
               : getSlotLabel(target.slot, target.mealType, criteria.postMealHours)}
           </h2>
-          <p className="text-grey-800 flex items-center gap-1 rounded-full bg-yellow-50 px-2.5 py-1 text-xs leading-normal font-bold">
-            <img src={iconClock} alt="" width={12} height={12} />
-            {backfillAt && `${formatMonthDay(backfillAt)} · `}
-            {getMeasuredLabel(measuredAt, target.dueAt)}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-grey-800 flex items-center gap-1 rounded-full bg-yellow-50 px-2.5 py-1 text-xs leading-normal font-bold">
+              <img src={iconClock} alt="" width={12} height={12} />
+              {backfillAt && `${formatMonthDay(backfillAt)} · `}
+              {getMeasuredLabel(measuredAt, target.dueAt)}
+            </p>
+            {/* 제시간에 재도 잰 시각 고치기. 식사 시작 하한이 있는 식후만(공복·짐작은 빼고) */}
+            {!backfillAt && !late && !editingTime && !!target.dueAt && (
+              <button
+                type="button"
+                className="text-grey-500 text-xs leading-normal font-medium underline"
+                onClick={() => setEditingTime(true)}
+              >
+                고치기
+              </button>
+            )}
+          </div>
         </div>
         {/* 지난 날 채우기엔 없음 */}
         {onSnooze && !backfillAt && (
@@ -321,7 +341,7 @@ function GlucoseInputSheet({
         <>
           <div className="flex flex-col items-center gap-1.5 py-3.5">
             <p className="flex items-baseline gap-1.5" aria-live="polite">
-              <span className={`text-display ${numberColor}`}>{digits || '0'}</span>
+              <span className={`text-display ${numberColor}`}>{digits || '—'}</span>
               <span className="text-grey-400 text-base leading-normal font-medium">mg/dL</span>
             </p>
             {showResult && (
@@ -360,13 +380,15 @@ function GlucoseInputSheet({
         </>
       )}
 
-      {late && (
-        <MeasuredTimePicker
-          now={openedAt}
-          earliest={getMealStart(target.dueAt, criteria.postMealHours)}
-          value={measuredAt}
-          onChange={setMeasuredAt}
-        />
+      {(late || editingTime) && (
+        <div ref={pickerRef}>
+          <MeasuredTimePicker
+            now={openedAt}
+            earliest={getMealStart(target.dueAt, criteria.postMealHours)}
+            value={measuredAt}
+            onChange={setMeasuredAt}
+          />
+        </div>
       )}
 
       {showResult && (comparison === 'high' || (isLow && goal !== null)) && (
@@ -429,6 +451,32 @@ function GlucoseInputSheet({
         createPortal(
           <div className="relative z-70">
             <Toast message={MEMO_SAVE_FAILED} onClose={closeMemoFailed} />
+          </div>,
+          document.body,
+        )}
+      {/* 연결이 끊겨 저장 실패. 기기에 둘지 묻기(시트 위에 뜨게) */}
+      {offline !== null &&
+        createPortal(
+          <div className="relative z-70">
+            <ConfirmDialog
+              title="지금은 저장하지 못했어요"
+              description="인터넷이 끊겨 혈당을 저장하지 못했어요. 연결되면 다시 보낼게요"
+              confirmLabel="기기에 두고 나중에 보내기"
+              singleAction
+              link={{
+                label: '다시 시도',
+                onClick: () => {
+                  const retry = offline
+                  setOffline(null)
+                  void persist(retry)
+                },
+              }}
+              onConfirm={() => {
+                onSaved(queueReading(target, offline, measuredAt))
+                setOffline(null)
+              }}
+              onClose={() => setOffline(null)}
+            />
           </div>,
           document.body,
         )}

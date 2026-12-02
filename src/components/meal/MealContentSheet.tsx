@@ -31,6 +31,7 @@ import {
   findFood,
   findStaple,
   formatPortion,
+  formatSaveLabel,
   getRecentFoods,
   gramsToServings,
   toNearestPortion,
@@ -60,6 +61,8 @@ type MealContentSheetProps = {
   // 찾는 중에 이름으로 넘어온 경우(F-03·F-04). 분석이 끝나면 후보 칩으로
   photoAnalysis?: PhotoAnalysis
   onClose: () => void
+  // 사진 실패(F-05)에서 다시 찍기. 사진 흐름일 때만
+  onRetake?: () => void
   // 고칠 때만. 이 기록 지우기
   onDelete?: () => void
   // 주식을 고르지 않으면 portion 없음. nutritionEdits는 내가 잰 영양값, stapleGrams는 그램으로 적은 주식 무게
@@ -78,6 +81,7 @@ function MealContentSheet({
   photoFailed,
   photoAnalysis,
   onClose,
+  onRetake,
   onDelete,
   onSaved,
 }: MealContentSheetProps) {
@@ -89,12 +93,25 @@ function MealContentSheet({
   const [gramText, setGramText] = useState(meal.stapleGrams ? String(meal.stapleGrams) : '')
   // 고른 음식 · 그램을 바꿨으면 닫기 전에 버릴지 물어봄
   const [discardOpen, setDiscardOpen] = useState(false)
+  // 버리기 확인 뒤 할 동작: 닫기 | 다시 찍기
+  const [discardTo, setDiscardTo] = useState<'close' | 'retake'>('close')
   const initialFoods = meal.foods ?? []
   const dirty =
     selected.length !== initialFoods.length ||
     selected.some((name) => !initialFoods.includes(name)) ||
     gramText !== (meal.stapleGrams ? String(meal.stapleGrams) : '')
-  const requestClose = () => (dirty ? setDiscardOpen(true) : onClose())
+  const requestClose = () => {
+    if (!dirty) return onClose()
+    setDiscardTo('close')
+    setDiscardOpen(true)
+  }
+  // 다시 찍기도 고른 음식이 있으면 먼저 버릴지 물어봄
+  const requestRetake = () => {
+    if (!onRetake) return
+    if (!dirty) return onRetake()
+    setDiscardTo('retake')
+    setDiscardOpen(true)
+  }
   // 설정이 그램이면 그램 칸을 먼저(M-20)
   const gramFirst = useMealSettingsStore((state) => state.portionUnit === 'GRAM')
   const [nutritionEdits, setNutritionEdits] = useState<NutritionEdits>(meal.nutritionEdits ?? {})
@@ -285,8 +302,10 @@ function MealContentSheet({
           {!searching && (
             <p className="text-t6 text-grey-700">
               {editing
-                ? `${formatTime(new Date(meal.startedAt))}에 적은 식사예요`
-                : '나중에 적어도 알림은 그대로 와요'}
+                ? `${formatTime(new Date(meal.startedAt))}에 적은 ${meal.type === 'snack' ? '간식' : '식사'}예요`
+                : meal.type === 'snack'
+                  ? '간식은 식후 혈당을 재지 않아요'
+                  : '나중에 적어도 알림은 그대로 와요'}
             </p>
           )}
         </div>
@@ -311,11 +330,20 @@ function MealContentSheet({
         {photoFailed && (
           <div className="bg-grey-50 rounded-bubble flex items-start gap-2.5 px-4 py-3.5">
             <img src={iconAlert} alt="" width={18} height={18} className="mt-0.5 shrink-0" />
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col items-start gap-0.5">
               <p className="text-t6 text-grey-800 font-bold">음식 후보를 찾지 못했어요</p>
               <p className="text-t7 text-grey-700">
                 이름으로 바로 적을 수 있어요. 알림은 그대로 와요.
               </p>
+              {onRetake && (
+                <button
+                  type="button"
+                  className="text-t7 text-grey-600 mt-1 font-bold"
+                  onClick={requestRetake}
+                >
+                  다시 찍기 ›
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -495,7 +523,9 @@ function MealContentSheet({
           className="text-subtitle-1 disabled:bg-grey-100 disabled:text-grey-400 bg-primary h-14 rounded-xl leading-none text-white"
           onClick={() => onSaved(selected, savedPortion, nutritionEdits, stapleGrams)}
         >
-          {editing ? '수정 저장' : '확인한 것만 저장'}
+          {editing
+            ? '수정 저장'
+            : (formatSaveLabel(selected, foods, savedPortion, stapleGrams) ?? '음식을 골라 주세요')}
         </button>
         {editing && onDelete && (
           <button
@@ -514,11 +544,14 @@ function MealContentSheet({
       {discardOpen && (
         <ConfirmDialog
           title="고른 음식을 버릴까요?"
-          description="닫으면 지금 고른 음식은 저장되지 않아요."
-          confirmLabel="버리기"
-          danger
-          cancel={{ label: '계속 고르기', onClick: () => setDiscardOpen(false) }}
-          onConfirm={onClose}
+          description="지금 나가면 고른 음식이 사라져요. 저장은 안 돼요."
+          confirmLabel="계속 담기"
+          singleAction
+          link={{
+            label: discardTo === 'retake' ? '버리고 다시 찍기' : '버리고 나가기',
+            onClick: discardTo === 'retake' ? () => onRetake?.() : onClose,
+          }}
+          onConfirm={() => setDiscardOpen(false)}
           onClose={() => setDiscardOpen(false)}
         />
       )}

@@ -4,9 +4,11 @@ export const MEAL_LABEL: Record<MealType, string> = {
   breakfast: '아침',
   lunch: '점심',
   dinner: '저녁',
+  snack: '간식',
 }
 
-export const MEAL_ORDER: MealType[] = ['breakfast', 'lunch', 'dinner']
+// 측정하는 끼니 순환(간식 제외)
+export const MEAL_ORDER: Exclude<MealType, 'snack'>[] = ['breakfast', 'lunch', 'dinner']
 
 // 입력 가능한 혈당 범위(mg/dL)
 export const GLUCOSE_MIN = 20
