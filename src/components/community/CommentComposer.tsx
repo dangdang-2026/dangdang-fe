@@ -57,7 +57,7 @@ function CommentComposer({
           maxLength={COMMENT_MAX_LENGTH}
           aria-label={replyTo ? '답글' : '댓글'}
           placeholder="따뜻한 한마디를 남겨 주세요"
-          className="text-t6 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 resize-none py-1 outline-none"
+          className="text-input text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 resize-none py-1 outline-none"
           onChange={(event) => setBody(event.target.value)}
         />
         <button

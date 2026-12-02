@@ -136,7 +136,7 @@ function CommunityPage() {
             aria-label="커뮤니티 검색"
             autoFocus={focusSearch}
             placeholder="궁금한 걸 검색해 보세요"
-            className="text-t6 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="text-input text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent outline-none [&::-webkit-search-cancel-button]:hidden"
             onChange={(event) =>
               setParams(event.target.value ? { q: event.target.value } : {}, { replace: true })
             }

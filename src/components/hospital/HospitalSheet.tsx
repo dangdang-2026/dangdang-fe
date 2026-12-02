@@ -80,7 +80,7 @@ function HospitalSheet({
           value={name}
           maxLength={40}
           placeholder="병원 이름을 적어 주세요"
-          className="bg-grey-50 text-body-2 text-grey-900 placeholder:text-grey-400 rounded-key focus:ring-primary px-3.5 py-3 outline-none focus:ring-2"
+          className="bg-grey-50 text-input text-grey-900 placeholder:text-grey-400 rounded-key focus:ring-primary px-3.5 py-3 outline-none focus:ring-2"
           onChange={(event) => setName(event.target.value)}
         />
         {details && <span className="text-t7 text-grey-600">{details}</span>}
@@ -94,7 +94,7 @@ function HospitalSheet({
             inputMode="tel"
             maxLength={20}
             placeholder="예: 02-000-0000"
-            className="bg-grey-50 text-body-2 text-grey-900 placeholder:text-grey-400 rounded-key focus:ring-primary px-3.5 py-3 outline-none focus:ring-2"
+            className="bg-grey-50 text-input text-grey-900 placeholder:text-grey-400 rounded-key focus:ring-primary px-3.5 py-3 outline-none focus:ring-2"
             onChange={(event) => setPhone(event.target.value.replace(/[^\d-]/g, ''))}
           />
         </label>

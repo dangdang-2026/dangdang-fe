@@ -21,7 +21,7 @@ function DraftEditSheet({ initialText, onSave, onClose }: DraftEditSheetProps) {
         rows={4}
         maxLength={DRAFT_MAX_LENGTH}
         aria-label="물어볼 말"
-        className="border-primary rounded-key text-t6 text-grey-900 resize-none border-2 px-4 py-3.5 leading-relaxed outline-none"
+        className="border-primary rounded-key text-input text-grey-900 resize-none border-2 px-4 py-3.5 leading-relaxed outline-none"
         onChange={(event) => setText(event.target.value)}
       />
       <button

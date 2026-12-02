@@ -384,7 +384,7 @@ function WriteForm({ editing }: { editing?: Post }) {
           aria-label="본문"
           placeholder={BODY_PLACEHOLDER}
           // 비어 있으면 안내 글 높이만큼만, 투표가 있으면 투표가 바로 아래 오게
-          className={`text-t6 text-grey-900 placeholder:text-grey-400 resize-none leading-relaxed outline-none ${
+          className={`text-input text-grey-900 placeholder:text-grey-400 resize-none leading-relaxed outline-none ${
             draft.body ? (draft.poll ? 'min-h-24' : 'min-h-60 flex-1') : 'h-34'
           }`}
           onChange={(event) => update({ body: event.target.value })}
