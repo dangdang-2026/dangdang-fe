@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import iconChevronSm from '@/assets/icons/chevron-sm.svg'
 import SubPageHeader from '@/components/common/SubPageHeader'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 import ConfirmSheet from '@/components/common/ConfirmSheet'
 import Toast from '@/components/common/Toast'
 import PostMealTimeSegment from '@/components/criteria/PostMealTimeSegment'
@@ -58,6 +59,8 @@ function CriteriaPage() {
   )
   const [pickingDate, setPickingDate] = useState(false)
   const [confirmUnusual, setConfirmUnusual] = useState(false)
+  // 바꾼 게 있는데 그냥 나가면 입력값이 날아가서, 커뮤니티 글쓰기처럼 한 번 확인
+  const [leaving, setLeaving] = useState(false)
   // 진료 후 메모 정리에서 왔으면 체크한 값으로 채움
   const prefill = (useLocation().state as { prefill?: CriteriaPrefill } | null)?.prefill ?? {}
   const [hours, setHours] = useState(prefill.postMealHours ?? current.postMealHours ?? 1)
@@ -108,7 +111,10 @@ function CriteriaPage() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-107.5 bg-white px-5 pt-2 pb-30">
-      <SubPageHeader title="기준 바꾸기" onBack={goBack} />
+      <SubPageHeader
+        title="기준 바꾸기"
+        onBack={() => (changes.length > 0 ? setLeaving(true) : goBack())}
+      />
 
       <div className="mt-3 flex flex-col gap-1.5">
         <h2 className="text-title-2 text-grey-900">
@@ -243,6 +249,16 @@ function CriteriaPage() {
           loading={saving}
           onConfirm={() => void handleSave()}
           onClose={() => setConfirmUnusual(false)}
+        />
+      )}
+      {leaving && (
+        <ConfirmDialog
+          title="쓰던 내용을 버릴까요?"
+          description="나가면 입력한 내용은 저장되지 않아요."
+          confirmLabel="나가기"
+          cancel={{ label: '계속 쓰기', onClick: () => setLeaving(false) }}
+          onConfirm={goBack}
+          onClose={() => setLeaving(false)}
         />
       )}
       {toast && (
