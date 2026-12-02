@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import iconClose from '@/assets/icons/close.svg'
 import BottomSheet from '@/components/common/BottomSheet'
 import MonthCalendar from '@/components/visit/MonthCalendar'
 
@@ -30,7 +31,12 @@ function ProfileDateSheet({
   return (
     <BottomSheet label={title} onClose={onClose}>
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-t4 text-grey-900">{title}</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-t4 text-grey-900">{title}</h2>
+          <button type="button" aria-label="닫기" onClick={onClose}>
+            <img src={iconClose} alt="" width={22} height={22} />
+          </button>
+        </div>
         <p className="text-t6 text-grey-700">{description}</p>
       </div>
 
