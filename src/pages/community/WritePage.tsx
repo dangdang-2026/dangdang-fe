@@ -49,9 +49,9 @@ const TITLE_MAX_LENGTH = 40
 const BODY_MAX_LENGTH = 2000
 
 const BODY_PLACEHOLDER = [
-  '진단·처방, 약 이름·용량, 혈당 수치 비교, 광고·판매 글은 가려지거나 커뮤니티 활동이 제한될 수 있어요.',
-  '같은 길을 걷는 산모끼리, 서로 존중하는 따뜻한 당당 커뮤니티를 함께 만들어 가요.',
-].join('\n\n')
+  '따뜻한 이야기를 나눠 주세요.',
+  '진단·약 이름·용량·광고 글은 가려질 수 있어요.',
+].join('\n')
 
 // 새 글은 쓰기 게시판만. 자유 · 질문엔 새 글 안 받음(옛 글 수정은 그대로 둠)
 const isWritableBoard = (value: string | null): value is BoardKey =>
@@ -335,7 +335,7 @@ function WriteForm({ editing }: { editing?: Post }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white pt-1.5 pb-18">
+    <main className="mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white pt-1.5 pb-20">
       <header className="border-grey-100 flex h-14 items-center justify-between border-b pr-4 pl-5">
         <button type="button" className="text-body-2 text-grey-600" onClick={cancel}>
           취소
@@ -384,8 +384,8 @@ function WriteForm({ editing }: { editing?: Post }) {
           aria-label="본문"
           placeholder={BODY_PLACEHOLDER}
           // 비어 있으면 안내 글 높이만큼만, 투표가 있으면 투표가 바로 아래 오게
-          className={`text-t6 text-grey-900 placeholder:text-grey-400 resize-none leading-relaxed outline-none ${
-            draft.body ? (draft.poll ? 'min-h-24' : 'min-h-60 flex-1') : 'h-34'
+          className={`text-input text-grey-900 placeholder:text-grey-400 resize-none leading-relaxed outline-none ${
+            draft.body ? (draft.poll ? 'min-h-24' : 'min-h-60 flex-1') : 'h-24'
           }`}
           onChange={(event) => update({ body: event.target.value })}
         />
@@ -412,7 +412,7 @@ function WriteForm({ editing }: { editing?: Post }) {
         )}
       </div>
 
-      <div className="border-grey-100 fixed bottom-0 left-1/2 flex h-18 w-full max-w-107.5 -translate-x-1/2 items-center justify-between border-t bg-white px-5 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
+      <div className="border-grey-100 fixed bottom-0 left-1/2 flex h-20 w-full max-w-107.5 -translate-x-1/2 items-center justify-between border-t bg-white px-5 pt-3 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
         {editing ? (
           <span />
         ) : (

@@ -35,7 +35,7 @@ function PollEditor({ options, onChange, onRemove }: PollEditorProps) {
           maxLength={OPTION_MAX_LENGTH}
           aria-label={`투표 항목 ${index + 1}`}
           placeholder="항목 입력"
-          className="border-grey-200 focus:border-primary text-t6 text-grey-800 placeholder:text-grey-400 rounded-xl border bg-white px-4 py-3.5 outline-none"
+          className="border-grey-200 focus:border-primary text-input text-grey-800 placeholder:text-grey-400 rounded-xl border bg-white px-4 py-3.5 outline-none"
           onChange={(event) => update(index, event.target.value)}
         />
       ))}
