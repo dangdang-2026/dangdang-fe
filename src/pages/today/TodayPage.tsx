@@ -304,7 +304,8 @@ function TodayPage() {
       .getState()
       .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
     if (!mealId) return
-    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
+    const warning = mealTimeWarning(mealType, current)
+    const started = `${warning ? `${warning} · ` : ''}${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
     // 첫 식사는 알림 안내가 끝난 뒤 되돌리기를 띄움(안내 토스트 대신)
     if (firstMeal) {
       const undo = { message: started, mealId }
@@ -498,7 +499,9 @@ function TodayPage() {
       await editMealStart(meal.id, startedAt, meal.updatedAt)
       // 고친 시각이 그 끼니 시간대를 벗어나면 안내를 붙임(막지는 않음)
       const warning = mealTimeWarning(meal.type, startedAt)
-      setToast(warning ? `${warning} · 시작을 ${time}로 고쳤어요` : `식사 시작을 ${time}로 고쳤어요`)
+      setToast(
+        warning ? `${warning} · 시작을 ${time}로 고쳤어요` : `식사 시작을 ${time}로 고쳤어요`,
+      )
     } catch (error) {
       // 식후 혈당을 잰 시각보다 늦게 고치면 서버가 거절(MEAL_40008), 다른 곳에서 먼저 고쳤으면 MEAL_40901
       const code = getErrorCode(error)
