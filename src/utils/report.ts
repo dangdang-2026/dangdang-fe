@@ -41,6 +41,17 @@ export type ReportMissed = {
 
 export const missedCellKey = (date: Date, key: SlotKey) => `${toDateKey(date)}|${key}`
 
+// 서버 리포트 식단 원값. 해석·영양값 없이 끼니 · 먹은 시각 · 음식 · 메모 · 수정됨만
+export type ReportMeal = {
+  id: string
+  startedAt: string
+  type: MealType
+  // 먹은 음식 이름(저장 순). 없으면 []
+  foods: string[]
+  note: string | null
+  edited: boolean
+}
+
 // 서버 리포트 본문. 목표 밖 · 늦게 잼은 서버 판정, 나중 입력은 서버 enteredLate
 export type ServerReport = {
   records: GlucoseRecord[]
@@ -52,6 +63,8 @@ export type ServerReport = {
   // 잴 때별 측정 · 목표 밖(그때 기준으로 서버가 셈)
   slotCounts: Partial<Record<SlotKey, { measured: number; outOfTarget: number }>>
   insulins: InsulinRecord[]
+  // 원값 표 · 식단(먹은 시각 오래된 순)
+  meals: ReportMeal[]
 }
 
 // 리포트 표의 열 순서
@@ -117,6 +130,8 @@ export type Report = {
   highs: GlucoseRecord[]
   // 원값 표 · 인슐린(맞은 시각 순). 서버 리포트만
   insulins: InsulinRecord[]
+  // 원값 표 · 식단(먹은 시각 순). 서버 리포트만
+  meals: ReportMeal[]
 }
 
 type BuildReportParams = {
@@ -249,6 +264,7 @@ export function buildReport({
     lows: allInRange.filter((record) => record.value < LOW_GLUCOSE),
     highs: allInRange.filter((record) => record.value >= HIGH_GLUCOSE),
     insulins: server?.insulins ?? [],
+    meals: server?.meals ?? [],
   }
 }
 
@@ -280,6 +296,7 @@ export function formatReportText({
     '시점별 목표 밖 / 측정',
     ...slotLines,
     `70 미만: ${report.lows.length ? `${report.lows.length}번` : '없음'}`,
+    `식단: ${report.meals.length ? `${report.meals.length}끼` : '없음'}`,
     ...(questionLines.length ? ['', '물어볼 것', ...questionLines] : []),
     '',
     '해석이나 권고 없이 기록만 담았어요',
