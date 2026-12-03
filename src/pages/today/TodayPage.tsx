@@ -458,7 +458,13 @@ function TodayPage() {
     const scheduled = !!mealId && snoozeOnDevice(mealId)
     setToast(scheduled ? snoozedToast() : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
   }
-  const closeMealSheet = useCallback(() => setWritingMeal(null), [])
+  const closeMealSheet = useCallback(() => {
+    // 간식을 열었다가 아무것도 안 적고 닫으면 깡통 기록을 남기지 않음
+    setWritingMeal((meal) => {
+      if (meal?.type === 'snack' && !meal.foods?.length) void removeMeal(meal.id)
+      return null
+    })
+  }, [])
   const closeToast = useCallback(() => setToast(null), [])
 
   // 시작 시각 고치기. 같은 날 그 시각으로, 지금보다 늦으면 안 됨. 서버가 식후 알림도 다시 잡음
