@@ -23,13 +23,14 @@ function getRecentTimes(now: Date) {
   return [new Date(latest), new Date(latest - STEP_MS)]
 }
 
-// 'HH:MM'을 그 시각으로. 지금보다 뒤면 자정을 넘긴 어제 시각. 식사 시작 ~ 지금 안으로
+// 'HH:MM'을 그 시각으로. 지금보다 뒤면 자정을 넘긴 어제 시각. 식사 시작 ~ 지금 안으로(미래로 안 넘김)
 function toMeasuredTime(time: string, earliest: Date) {
   const now = new Date()
   const [hours, minutes] = time.split(':').map(Number)
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes)
   const picked = today > now ? new Date(today.getTime() - DAY_MS) : today
-  return picked < earliest ? earliest : picked
+  const atLeast = picked < earliest ? earliest : picked
+  return atLeast > now ? now : atLeast
 }
 
 // Figma G-07 늦게 잴 때 언제 쟀는지 고르기 · G-10 직접 고르기는 시간 시트로

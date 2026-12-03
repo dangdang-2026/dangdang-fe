@@ -1,4 +1,4 @@
-import { apiClient, type BaseResponse } from '@/api/axios'
+import { apiClient, serverNow, type BaseResponse } from '@/api/axios'
 import type {
   GlucoseRecord,
   MealType,
@@ -128,9 +128,12 @@ export async function createReading(
   mealId?: string,
   clientRequestId?: string,
 ) {
+  // 기기 시계가 서버보다 앞서도 '미래 시각'으로 거절되지 않게 서버 지금을 넘지 않도록 맞춤
+  const now = serverNow()
+  const safeMeasuredAt = measuredAt.getTime() > now.getTime() ? now : measuredAt
   const { data } = await apiClient.post<BaseResponse<ReadingResponse>>('/readings', {
     ...(typeof value === 'number' ? { value } : { meterLimit: value }),
-    measuredAt: measuredAt.toISOString(),
+    measuredAt: safeMeasuredAt.toISOString(),
     ...toServerType(target),
     mealId: mealId ? Number(mealId) : undefined,
     clientRequestId,
