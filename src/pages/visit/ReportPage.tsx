@@ -305,6 +305,7 @@ function ReportPage() {
     slots: report.slots.map(({ label, outOfTarget, total }) => [label, outOfTarget, total]),
     lows: report.lows.length,
     highs: report.highs.length,
+    insulins: report.insulins.length,
     questions: questions.length,
     // 원값 표도 사진에 담겨 날짜·각 칸 값·표시가 바뀌면 사진을 새로 만들게
     days: report.days.map(({ date, cells }) =>
