@@ -30,10 +30,15 @@ type LoadState = { id: string; product: ProductDetail } | { id: string; error: '
 // 상품 사진을 옆으로 넘겨 봄. 없으면 회색 상자 하나
 function PhotoSlider({ urls }: { urls: string[] }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  // 애니메이션 중 연속 탭이 같은 장을 노리지 않게, 지금 향하는 목표를 따로 둠
+  const navTarget = useRef(0)
   const [index, setIndex] = useState(0)
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const { scrollLeft, clientWidth } = event.currentTarget
-    setIndex(Math.round(scrollLeft / clientWidth))
+    const i = Math.round(scrollLeft / clientWidth)
+    setIndex(i)
+    // 스냅이 멈춘 자리에서만 목표를 현재 장으로 맞춤(손으로 넘긴 경우 포함)
+    if (Math.abs(scrollLeft - i * clientWidth) < 1) navTarget.current = i
   }
   const photos = urls.length > 0 ? urls : [null]
 
@@ -41,7 +46,9 @@ function PhotoSlider({ urls }: { urls: string[] }) {
   const goTo = (next: number) => {
     const el = scrollRef.current
     if (!el) return
-    el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' })
+    const clamped = Math.min(Math.max(next, 0), photos.length - 1)
+    navTarget.current = clamped
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' })
   }
 
   return (
@@ -71,7 +78,7 @@ function PhotoSlider({ urls }: { urls: string[] }) {
           type="button"
           aria-label="이전 사진"
           className="absolute top-1/2 left-2 flex size-8 -translate-y-1/2 items-center justify-center"
-          onClick={() => goTo(index - 1)}
+          onClick={() => goTo(navTarget.current - 1)}
         >
           <img src={iconNext} alt="" width={22} height={22} className="rotate-180" />
         </button>
@@ -82,7 +89,7 @@ function PhotoSlider({ urls }: { urls: string[] }) {
           type="button"
           aria-label="다음 사진"
           className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center"
-          onClick={() => goTo(index + 1)}
+          onClick={() => goTo(navTarget.current + 1)}
         >
           <img src={iconNext} alt="" width={22} height={22} />
         </button>

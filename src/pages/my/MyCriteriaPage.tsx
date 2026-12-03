@@ -153,6 +153,8 @@ function MyCriteriaPage() {
   const save = async () => {
     if (saving) return
     setSaving(true)
+    // 기준은 저장됐는데 관리 모드만 실패하면, 안내를 구분하고 재시도 땐 관리 모드만 다시 저장됨
+    let criteriaSaved = false
     try {
       // 바뀐 것만 저장. 기준은 진료 탭 이력에 남고, 관리 모드는 프로필 값
       if (criteriaChanged) {
@@ -162,6 +164,7 @@ function MyCriteriaPage() {
           measureSlots: slots,
           targets,
         })
+        criteriaSaved = true
       }
       if (modeChanged) await saveCareMode(mode)
       setConfirming(false)
@@ -169,7 +172,11 @@ function MyCriteriaPage() {
         criteriaChanged ? '병원 기준을 바꿨어요 · 진료 탭 이력에 남아요' : '관리 모드를 바꿨어요',
       )
     } catch {
-      setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요')
+      setToast(
+        criteriaSaved
+          ? '관리 모드만 저장하지 못했어요. 잠시 후 다시 시도해 주세요'
+          : '저장하지 못했어요. 잠시 후 다시 시도해 주세요',
+      )
     } finally {
       setSaving(false)
     }

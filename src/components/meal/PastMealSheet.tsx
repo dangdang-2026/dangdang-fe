@@ -26,10 +26,9 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
   // 지금보다 늦은 시각은 못 고름(식후 측정 시각이 꼬이지 않게)
   const future = startedAt.getTime() > now.getTime()
 
-  // 고른 끼니와 시각대가 다르면 토스트로 알림(막지는 않음)
+  // 고른 끼니와 시각대가 다르면 토스트로 알림(막지는 않음). 다시 맞으면 경고를 지움
   const warnMismatch = (nextType: PastType, at: Date) => {
-    const warning = mealTimeWarning(nextType, at)
-    if (warning) setToast(warning)
+    setToast(mealTimeWarning(nextType, at))
   }
 
   return (
