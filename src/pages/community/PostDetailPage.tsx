@@ -264,7 +264,7 @@ function PostDetailPage() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-107.5 bg-white pt-1.5 pb-24">
+    <main className="mx-auto min-h-dvh w-full max-w-107.5 bg-white pt-1.5 pb-[calc(--spacing(24)+env(safe-area-inset-bottom))]">
       <header className="status-bar-bleed sticky top-0 z-30 flex h-14 items-center justify-between bg-white px-4">
         <button type="button" aria-label="뒤로" onClick={goBack}>
           <img src={iconBack} alt="" width={24} height={24} />
@@ -478,7 +478,7 @@ function PostDetailPage() {
           ) : (
             <nav
               aria-label="글 메뉴"
-              className="border-grey-100 fixed bottom-0 left-1/2 z-40 flex h-18 w-full max-w-107.5 -translate-x-1/2 items-center justify-between border-t bg-white px-5 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
+              className="border-grey-100 fixed bottom-0 left-1/2 z-40 flex min-h-[calc(--spacing(20)+env(safe-area-inset-bottom))] w-full max-w-107.5 -translate-x-1/2 items-center justify-between border-t bg-white px-5 pb-[env(safe-area-inset-bottom)]"
             >
               <button
                 type="button"
@@ -495,7 +495,12 @@ function PostDetailPage() {
                   className={`flex items-center gap-1 ${liked ? 'font-bold text-red-500' : 'text-grey-600'}`}
                   onClick={likePost}
                 >
-                  <img src={liked ? iconHeartBarFill : iconHeartBar} alt="" width={20} height={20} />
+                  <img
+                    src={liked ? iconHeartBarFill : iconHeartBar}
+                    alt=""
+                    width={20}
+                    height={20}
+                  />
                   공감 {formatCount(post.likes)}
                 </button>
                 <button
