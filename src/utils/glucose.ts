@@ -36,6 +36,12 @@ export function getMealTypeByHour(now: Date): Exclude<MealType, 'snack'> {
   return 'dinner'
 }
 
+// 고른 시각이 그 끼니 시간대가 아니면 안내 문구, 맞거나 간식이면 null. 막지 않고 경고만
+export function mealTimeWarning(type: MealType, at: Date): string | null {
+  if (type === 'snack' || getMealTypeByHour(at) === type) return null
+  return `고른 시각이 ${MEAL_LABEL[type]} 시간대가 아니에요`
+}
+
 // 지금 시간대 이후로 오늘 아직 시작 안 한 끼니가 남았는지
 function hasUnstartedMeal(meals: Meal[], now: Date) {
   const startedToday = meals
