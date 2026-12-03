@@ -369,6 +369,7 @@ function RecordsPage() {
                     records={dayRecords}
                     insulins={dayInsulins}
                     allMeals={meals}
+                    day={selected}
                     onSelectRecord={setEditing}
                     onSelectMeal={setEditingMeal}
                     onSelectInsulin={selectInsulin}
