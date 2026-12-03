@@ -13,6 +13,8 @@ export type OnboardingAnswers = {
   // 식후 측정 시점. 아직 모르면 null, 안 고르면 undefined
   postMealHours: number | null | undefined
   measureSlots: MeasureSlotKey[]
+  // 목표 혈당(mg/dL 미만). 안 적으면 null이라 리포트에서 비교하지 않음
+  targets: { fasting: number | null; postMeal: number | null }
   // YYYY-MM-DD. 나중에 적으면 null
   dueDate: string | null
   // 이 가입에서 서버에 저장된 AI · 해외 전송 동의. 뺄 때 거부 저장이 성공해야 false
@@ -37,6 +39,7 @@ const INITIAL: OnboardingAnswers & Pick<OnboardingState, 'completed' | 'complete
   agreements: [],
   postMealHours: undefined,
   measureSlots: [],
+  targets: { fasting: null, postMeal: null },
   dueDate: null,
 }
 

@@ -39,7 +39,7 @@ function DueDatePage() {
   const date = parseDateKey(dueDate)
   const pregnancyLabel = formatPregnancyAge(dueDate, today)
 
-  // 목표는 병원에서 들은 값만 쓰므로 비워 두고, 진료 후 기준 바꾸기에서 적음
+  // 목표는 재는 때 화면에서 받은 값으로. 안 적었으면 null이라 비교하지 않고, 진료 후 기준 바꾸기에서 적음
   const finish = async (finalDueDate: string | null) => {
     if (saving) return
     setSaving(true)
@@ -86,7 +86,8 @@ function DueDatePage() {
         source: '첫 진입 때 입력',
         postMealHours: answers.postMealHours ?? null,
         measureSlots: answers.measureSlots,
-        targets: { fasting: null, postMeal: null },
+        // 재는 때 화면에서 적은 목표. 안 적었으면 null이라 비교하지 않음
+        targets: answers.targets,
       })
     } catch {
       setToast('기준을 저장하지 못했어요. 잠시 후 다시 시도해 주세요')
