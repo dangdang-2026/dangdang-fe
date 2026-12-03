@@ -26,9 +26,11 @@ function AllDoneHero({ postMealHours, count }: AllDoneHeroProps) {
         오늘 잴 것은
         <br />다 재었어요
       </h2>
-      <div className="mt-7.5">
-        <HeroChip icon={iconCheck}>오늘 {count}번 모두 기록함</HeroChip>
-      </div>
+      {count > 0 && (
+        <div className="mt-7.5">
+          <HeroChip icon={iconCheck}>오늘 {count}번 모두 기록함</HeroChip>
+        </div>
+      )}
       <HeroButton icon={iconClipboard} onClick={() => navigate(ROUTES.RECORDS)}>
         오늘 기록 보기
       </HeroButton>

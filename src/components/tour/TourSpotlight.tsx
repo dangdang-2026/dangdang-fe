@@ -72,8 +72,14 @@ function TourSpotlight({ rootRef, step, index, total, onNext, onSkip }: TourSpot
     if (!root) return
     let cancelled = false
     const measure = () => {
+      if (cancelled) return
       const element = findTarget(root, step.target)
-      if (element && !cancelled) setHole(measureHole(element, step, index))
+      // 대상을 못 찾아도 이 단계로 표시해 말풍선·'다음'이 사라지지 않게(가드)
+      setHole(
+        element
+          ? measureHole(element, step, index)
+          : { top: 0, left: 0, width: 0, height: 0, radius: 0, index },
+      )
     }
     // 시트 올라옴·화면 전환처럼 끝나는 애니메이션이 멈춘 뒤 잼(둥둥 같은 반복은 제외)
     const measureWhenSettled = async () => {
@@ -92,9 +98,12 @@ function TourSpotlight({ rootRef, step, index, total, onNext, onSkip }: TourSpot
     }
   }, [rootRef, step, index])
 
-  const bottom = hole ? hole.top + hole.height : 0
-  const below = hole ? bottom + GUIDE_SPACE <= window.innerHeight : true
-  const centerX = hole ? hole.left + hole.width / 2 : 0
+  // 이번 단계를 쟀는지(대상이 없어 빈 값이어도 포함). 고리는 크기가 있을 때만 그림
+  const active = hole && hole.index === index ? hole : null
+  const ring = active && active.width > 0 ? active : null
+  const bottom = ring ? ring.top + ring.height : 0
+  const below = ring ? bottom + GUIDE_SPACE <= window.innerHeight : true
+  const centerX = ring ? ring.left + ring.width / 2 : 0
 
   return (
     <div
@@ -103,84 +112,85 @@ function TourSpotlight({ rootRef, step, index, total, onNext, onSkip }: TourSpot
       aria-label="가이드 투어"
       className="animate-fade-in fixed inset-0 z-70 motion-reduce:animate-none"
     >
-      {hole ? (
+      {ring ? (
         <>
           {/* 단계가 바뀌면 고리가 다음 대상으로 미끄러져 감 */}
           <div
             aria-hidden
             className={`shadow-spotlight absolute border-3 border-yellow-500 ${HOLE_MOTION}`}
             style={{
-              top: hole.top,
-              left: hole.left,
-              width: hole.width,
-              height: hole.height,
-              borderRadius: hole.radius,
+              top: ring.top,
+              left: ring.left,
+              width: ring.width,
+              height: ring.height,
+              borderRadius: ring.radius,
             }}
           />
           <div
             aria-hidden
             className={`animate-spotlight-pulse absolute border-2 border-yellow-500 motion-reduce:animate-none ${HOLE_MOTION}`}
             style={{
-              top: hole.top - PULSE_GAP,
-              left: hole.left - PULSE_GAP,
-              width: hole.width + PULSE_GAP * 2,
-              height: hole.height + PULSE_GAP * 2,
-              borderRadius: hole.radius + PULSE_GAP,
+              top: ring.top - PULSE_GAP,
+              left: ring.left - PULSE_GAP,
+              width: ring.width + PULSE_GAP * 2,
+              height: ring.height + PULSE_GAP * 2,
+              borderRadius: ring.radius + PULSE_GAP,
             }}
           />
-          {/* 이번 단계 위치를 잰 뒤에만, 단계마다 새로 그려 말풍선 등장을 다시 보여 줌 */}
-          {hole.index === index && (
-            <div
-              key={index}
-              className="animate-guide-in absolute inset-0 motion-reduce:animate-none"
-            >
-              {/* 꼬리는 대상 가운데를 가리킴 */}
-              <img
-                src={tail}
-                alt=""
-                className={`absolute -translate-x-1/2 ${below ? '-translate-y-full' : 'rotate-180'}`}
-                style={{ left: centerX, top: below ? bottom + GUIDE_GAP : hole.top - GUIDE_GAP }}
-              />
-              <div
-                className="absolute inset-x-0 mx-auto flex w-full max-w-107.5 items-start gap-2 px-5"
-                style={
-                  below
-                    ? { top: bottom + GUIDE_GAP }
-                    : { bottom: window.innerHeight - hole.top + GUIDE_GAP }
-                }
-              >
-                <span
-                  aria-hidden
-                  className="relative size-13 shrink-0 overflow-hidden rounded-full bg-yellow-50"
-                >
-                  <span className="absolute -top-0.5 -left-1 size-15.5">
-                    <img src={body52} alt="" className="absolute top-2/15 left-7/40 max-w-none" />
-                    <img src={hello52} alt="" className="absolute inset-0 max-w-none" />
-                  </span>
-                </span>
-                <div className="shadow-guide rounded-banner flex min-w-0 flex-1 flex-col gap-1.5 bg-white px-4.5 py-4">
-                  <h2 className="text-grey-900 text-base leading-normal font-bold">{step.title}</h2>
-                  <p className="text-grey-700 text-sm leading-normal">{step.description}</p>
-                  <div className="flex items-center justify-between pt-1.5">
-                    <span className="text-t7 text-grey-500 font-medium">
-                      {index + 1} / {total}
-                    </span>
-                    <button
-                      type="button"
-                      autoFocus
-                      className="bg-primary rounded-full px-4 py-2 text-sm leading-snug font-bold text-white"
-                      onClick={onNext}
-                    >
-                      {last ? '완료' : '다음'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </>
       ) : (
         <div aria-hidden className="bg-veil absolute inset-0" />
+      )}
+      {/* 이번 단계를 잰 뒤에만. 대상을 못 찾았으면 고리·꼬리 없이 가운데에 말풍선만(멈춤 방지) */}
+      {active && (
+        <div key={index} className="animate-guide-in absolute inset-0 motion-reduce:animate-none">
+          {/* 꼬리는 대상 가운데를 가리킴 */}
+          {ring && (
+            <img
+              src={tail}
+              alt=""
+              className={`absolute -translate-x-1/2 ${below ? '-translate-y-full' : 'rotate-180'}`}
+              style={{ left: centerX, top: below ? bottom + GUIDE_GAP : ring.top - GUIDE_GAP }}
+            />
+          )}
+          <div
+            className="absolute inset-x-0 mx-auto flex w-full max-w-107.5 items-start gap-2 px-5"
+            style={
+              ring
+                ? below
+                  ? { top: bottom + GUIDE_GAP }
+                  : { bottom: window.innerHeight - ring.top + GUIDE_GAP }
+                : { top: '40%' }
+            }
+          >
+            <span
+              aria-hidden
+              className="relative size-13 shrink-0 overflow-hidden rounded-full bg-yellow-50"
+            >
+              <span className="absolute -top-0.5 -left-1 size-15.5">
+                <img src={body52} alt="" className="absolute top-2/15 left-7/40 max-w-none" />
+                <img src={hello52} alt="" className="absolute inset-0 max-w-none" />
+              </span>
+            </span>
+            <div className="shadow-guide rounded-banner flex min-w-0 flex-1 flex-col gap-1.5 bg-white px-4.5 py-4">
+              <h2 className="text-grey-900 text-base leading-normal font-bold">{step.title}</h2>
+              <p className="text-grey-700 text-sm leading-normal">{step.description}</p>
+              <div className="flex items-center justify-between pt-1.5">
+                <span className="text-t7 text-grey-500 font-medium">
+                  {index + 1} / {total}
+                </span>
+                <button
+                  type="button"
+                  autoFocus
+                  className="bg-primary rounded-full px-4 py-2 text-sm leading-snug font-bold text-white"
+                  onClick={onNext}
+                >
+                  {last ? '완료' : '다음'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       <button

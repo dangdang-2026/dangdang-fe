@@ -3,6 +3,7 @@ import { fromServerInsulin, type ServerInsulinType } from '@/api/insulin'
 import type { ServerMealSlot } from '@/api/meals'
 import { fromServerReading, type ReadingType, type ServerSlot } from '@/api/readings'
 import type { MeasureSlotKey } from '@/types/criteria'
+import type { MealType } from '@/types/glucose'
 import { parseDateKey } from '@/utils/date'
 import type { ReportMissed, ServerReport } from '@/utils/report'
 
@@ -52,6 +53,24 @@ type VisitReportPeriodResponse = {
     units: number
     edited: boolean
   }[]
+  // 원값 표 · 식단. 먹은 시각 오래된 순
+  meals?: {
+    mealId: number
+    startedAt: string
+    mealSlot: ServerMealSlot
+    // 먹은 음식 이름(저장 순, 없으면 [])
+    foods: string[]
+    note: string | null
+    edited: boolean
+  }[]
+}
+
+// 백엔드 MealSlot → 화면 끼니
+const MEAL_FROM_SLOT: Record<ServerMealSlot, MealType> = {
+  BREAKFAST: 'breakfast',
+  LUNCH: 'lunch',
+  DINNER: 'dinner',
+  SNACK: 'snack',
 }
 
 // 서버 리포트 본문 → 화면 리포트 재료. 원값 표 칸이 없는 예전 응답이면 null(기기 기록으로 그림)
@@ -86,6 +105,14 @@ function toServerReport(report: VisitReportPeriodResponse): ServerReport | null 
     insulins: (report.insulinLogs ?? []).map((log) =>
       fromServerInsulin({ ...log, editedAt: log.edited ? log.takenAt : null }),
     ),
+    meals: (report.meals ?? []).map((meal) => ({
+      id: String(meal.mealId),
+      startedAt: meal.startedAt,
+      type: MEAL_FROM_SLOT[meal.mealSlot],
+      foods: meal.foods,
+      note: meal.note,
+      edited: meal.edited,
+    })),
   }
 }
 

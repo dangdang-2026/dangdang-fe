@@ -85,6 +85,7 @@ import {
   getTarget,
   isAboveTarget,
   isDayEnd,
+  mealTimeWarning,
   measuresAfter,
   type HeroState,
 } from '@/utils/glucose'
@@ -458,7 +459,13 @@ function TodayPage() {
     const scheduled = !!mealId && snoozeOnDevice(mealId)
     setToast(scheduled ? snoozedToast() : '알림이 꺼져 있어 다시 알려 드릴 수 없어요')
   }
-  const closeMealSheet = useCallback(() => setWritingMeal(null), [])
+  const closeMealSheet = useCallback(() => {
+    // 간식을 열었다가 아무것도 안 적고 닫으면 깡통 기록을 남기지 않음
+    setWritingMeal((meal) => {
+      if (meal?.type === 'snack' && !meal.foods?.length) void removeMeal(meal.id)
+      return null
+    })
+  }, [])
   const closeToast = useCallback(() => setToast(null), [])
 
   // 시작 시각 고치기. 같은 날 그 시각으로, 지금보다 늦으면 안 됨. 서버가 식후 알림도 다시 잡음
@@ -489,7 +496,9 @@ function TodayPage() {
     }
     try {
       await editMealStart(meal.id, startedAt, meal.updatedAt)
-      setToast(`식사 시작을 ${time}로 고쳤어요`)
+      // 고친 시각이 그 끼니 시간대를 벗어나면 안내를 붙임(막지는 않음)
+      const warning = mealTimeWarning(meal.type, startedAt)
+      setToast(warning ? `${warning} · 시작을 ${time}로 고쳤어요` : `식사 시작을 ${time}로 고쳤어요`)
     } catch (error) {
       // 식후 혈당을 잰 시각보다 늦게 고치면 서버가 거절(MEAL_40008), 다른 곳에서 먼저 고쳤으면 MEAL_40901
       const code = getErrorCode(error)

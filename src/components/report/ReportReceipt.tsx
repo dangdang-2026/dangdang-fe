@@ -35,8 +35,10 @@ function ReportReceipt({
   const details = [
     ['70 미만', report.lows.length ? `${report.lows.length}번` : '없음'],
     ['200 이상', report.highs.length ? `${report.highs.length}번` : '없음'],
-    // 원값 표는 아래 화면에 바로. 사진은 이 카드만 담아서 인슐린이 있는 곳(PDF · 인쇄)을 알려 줌
-    ['인슐린', 'PDF · 인쇄에서 확인'],
+    // 70 미만 · 200 이상처럼 횟수로. 맞은 시각 · 단위 상세는 PDF · 인쇄 목록에
+    ['인슐린', report.insulins.length ? `${report.insulins.length}번` : '없음'],
+    // 끼니 수만. 끼니 · 음식 · 메모 상세는 PDF · 인쇄 목록에
+    ['식단', report.meals.length ? `${report.meals.length}끼` : '없음'],
     ['물어볼 것', `${questionCount}개`],
   ]
 

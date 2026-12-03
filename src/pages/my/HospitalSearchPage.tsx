@@ -170,7 +170,7 @@ function HospitalSearchPage() {
             enterKeyHint="search"
             aria-label="병원 이름"
             placeholder="병원 이름을 적어 주세요"
-            className="text-body-2 text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent outline-none"
+            className="text-input text-grey-900 placeholder:text-grey-400 min-w-0 flex-1 bg-transparent outline-none"
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>

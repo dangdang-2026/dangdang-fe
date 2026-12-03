@@ -3,6 +3,7 @@ import { missedCellKey, REPORT_SLOT_KEYS, type Report } from '@/utils/report'
 import type { Question } from '@/types/visit'
 import { formatGlucose } from '@/utils/glucose'
 import { formatInsulinLabel } from '@/utils/insulin'
+import { MEAL_LABEL } from '@/constants/glucose'
 
 type ReportDocumentProps = {
   report: Report
@@ -141,6 +142,25 @@ function ReportDocument({
               })
               .join(' · ')}
           </p>
+        </section>
+      )}
+
+      {report.meals.length > 0 && (
+        <section>
+          <h2 className="mb-1 font-bold">식단</h2>
+          <ul className="flex flex-col gap-0.5">
+            {report.meals.map((meal) => {
+              const at = new Date(meal.startedAt)
+              const foods = meal.foods.length ? meal.foods.join(', ') : '음식 기록 없음'
+              return (
+                <li key={meal.id}>
+                  {formatMonthDay(at)} {formatTime(at)} {MEAL_LABEL[meal.type]} · {foods}
+                  {meal.note ? ` (${meal.note})` : ''}
+                  {meal.edited ? ' (수정됨)' : ''}
+                </li>
+              )
+            })}
+          </ul>
         </section>
       )}
 

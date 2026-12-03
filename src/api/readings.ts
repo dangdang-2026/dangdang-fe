@@ -1,4 +1,4 @@
-import { apiClient, type BaseResponse } from '@/api/axios'
+import { apiClient, serverNow, type BaseResponse } from '@/api/axios'
 import type {
   GlucoseRecord,
   MealType,
@@ -128,9 +128,12 @@ export async function createReading(
   mealId?: string,
   clientRequestId?: string,
 ) {
+  // 기기 시계가 서버보다 앞서도 '미래 시각'으로 거절되지 않게 서버 지금을 넘지 않도록 맞춤
+  const now = serverNow()
+  const safeMeasuredAt = measuredAt.getTime() > now.getTime() ? now : measuredAt
   const { data } = await apiClient.post<BaseResponse<ReadingResponse>>('/readings', {
     ...(typeof value === 'number' ? { value } : { meterLimit: value }),
-    measuredAt: measuredAt.toISOString(),
+    measuredAt: safeMeasuredAt.toISOString(),
     ...toServerType(target),
     mealId: mealId ? Number(mealId) : undefined,
     clientRequestId,
@@ -192,6 +195,9 @@ type StatsSummary = {
   judgedDays: number
   inTargetDays: number
   belowLow: number
+  // LO(극저혈당) · HI(측정 상한 초과) 횟수. 평균엔 안 들어가고 따로 셈
+  lo: number
+  hi: number
 }
 
 type StatsPoint = { date: string; average: number | null; count: number }
@@ -245,6 +251,8 @@ function toPeriodStats(
     judged: summary.judged,
     inTarget: summary.inTarget,
     belowLow: summary.belowLow,
+    lo: summary.lo,
+    hi: summary.hi,
     byMeal: { breakfast: null, lunch: null, dinner: null, snack: null, ...byMeal },
   }
 }

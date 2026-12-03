@@ -44,6 +44,8 @@ const EMPTY_STATS: PeriodStats = {
   judged: 0,
   inTarget: 0,
   belowLow: 0,
+  lo: 0,
+  hi: 0,
   byMeal: { breakfast: null, lunch: null, dinner: null, snack: null },
 }
 
@@ -420,6 +422,13 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
               description="낮게 잰 횟수"
               value={stats.belowLow === 0 ? '없어요' : `${stats.belowLow}번`}
               note={compare(stats.belowLow, previous.belowLow, 'count', '번')}
+            />
+            <StatRow
+              title="LO·HI"
+              description="측정 범위를 벗어나 LO·HI로 잰 때 (평균엔 안 들어감)"
+              value={stats.lo + stats.hi === 0 ? '없어요' : `${stats.lo + stats.hi}번`}
+              sub={stats.lo + stats.hi === 0 ? undefined : `(LO ${stats.lo} · HI ${stats.hi})`}
+              note={compare(stats.lo + stats.hi, previous.lo + previous.hi, 'count', '번')}
             />
           </Section>
 

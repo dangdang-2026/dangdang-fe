@@ -16,6 +16,7 @@ import { getErrorCode } from '@/api/axios'
 import { getVisitReportPeriod } from '@/api/visitReports'
 import { ROUTES } from '@/constants/routes'
 import { useNow } from '@/hooks/useNow'
+import { useHospitalStore } from '@/stores/useHospitalStore'
 import {
   deleteQuestion,
   restoreDeletedQuestion,
@@ -38,6 +39,8 @@ function VisitPage() {
   const navigate = useNavigate()
   const nextVisitAt = useVisitStore((state) => state.nextVisitAt)
   const asked = useVisitStore((state) => state.asked)
+  // 등록한 병원이 하나도 없으면 진료일 시트의 병원 칩으로 등록 안내
+  const hospitalMissing = useHospitalStore((state) => state.hospitals.length === 0)
   // 첫 진입 시트는 서버 일정을 받은 뒤에 띄움
   const [dateSheet, setDateSheet] = useState<DateSheet>(null)
   const questions = useVisitStore((state) => state.questions)
@@ -214,6 +217,8 @@ function VisitPage() {
       {dateSheet && (
         <VisitDateSheet
           editing={dateSheet === 'edit'}
+          hospitalMissing={hospitalMissing}
+          onRegisterHospital={() => navigate(ROUTES.MY_HOSPITALS)}
           initialAt={status.kind === 'unknown' ? null : status.at}
           today={startOfDay(now)}
           onSave={handleSave}

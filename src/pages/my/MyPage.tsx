@@ -40,9 +40,10 @@ import { CARE_MODE_LABEL, useProfileStore } from '@/stores/useProfileStore'
 import { useVisitStore } from '@/stores/useVisitStore'
 import { leaveAfterLogout } from '@/utils/auth'
 import { getPregnancyAge } from '@/utils/pregnancy'
+import { formatSinceDelivery } from '@/utils/postpartum'
 import { getVisitStatus } from '@/utils/visit'
 import { formatDuration } from '@/utils/criteria'
-import { formatMeridiemTime } from '@/utils/date'
+import { formatMeridiemTime, parseDateKey } from '@/utils/date'
 
 const APP_VERSION = '1.0.0'
 // 로그아웃 전 못 보낸 식사를 보내며 기다리는 최대 시간
@@ -63,7 +64,7 @@ function MyPage() {
   const aiChat = useAiStore((state) => !!state.overseas?.agreed)
   const navigate = useNavigate()
   const now = useNow()
-  const { name, dueDate, careMode } = useProfileStore()
+  const { name, dueDate, deliveryDate, careMode } = useProfileStore()
   const portionUnit = useMealSettingsStore((state) => state.portionUnit)
   const criteria = useCriteria()
   const myFoodCount = useFoodStore((state) => state.myFoods.length)
@@ -89,6 +90,13 @@ function MyPage() {
   }, [])
 
   const age = getPregnancyAge(dueDate, now)
+  // 홈과 같은 기준: 출산일이 있으면 산후 라벨, 없으면 임신 주수. 화면마다 따로 계산하지 않음
+  const delivered = deliveryDate ? parseDateKey(deliveryDate) : null
+  const stageLabel = delivered
+    ? formatSinceDelivery(delivered, now)
+    : age
+      ? `임신 ${age.weeks}주 ${age.days}일 · 출산까지 ${age.daysToDue}일`
+      : '출산예정일을 적어 주세요'
   const visit = getVisitStatus(nextVisitAt, now)
   // 다음 진료 일정의 병원. 없으면 대표 병원 이름으로
   const visitHospital = visitCareSiteId
@@ -173,11 +181,7 @@ function MyPage() {
             <span className="text-t3 text-grey-900">{name ? `${name}님` : '내 정보'}</span>
             <img src={iconChevronDark} alt="" width={16} height={16} />
           </span>
-          <span className="text-grey-800 text-sm leading-snug font-medium">
-            {age
-              ? `임신 ${age.weeks}주 ${age.days}일 · 출산까지 ${age.daysToDue}일`
-              : '출산예정일을 적어 주세요'}
-          </span>
+          <span className="text-grey-800 text-sm leading-snug font-medium">{stageLabel}</span>
         </span>
       </button>
 

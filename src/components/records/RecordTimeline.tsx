@@ -7,8 +7,8 @@ import { useFoods } from '@/hooks/useFoods'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import type { Criteria } from '@/types/criteria'
 import type { GlucoseRecord, InsulinRecord, Meal } from '@/types/glucose'
-import { getCriteriaAt } from '@/utils/criteria'
-import { formatTime } from '@/utils/date'
+import { diffCriteria, getCriteriaAt } from '@/utils/criteria'
+import { formatTime, isSameDay } from '@/utils/date'
 import {
   formatGlucose,
   getLateMinutes,
@@ -25,6 +25,8 @@ type RecordTimelineProps = {
   insulins?: InsulinRecord[]
   // 늦게 잼 계산용 전체 끼니
   allMeals: Meal[]
+  // 이 날 병원 기준이 바뀌었으면 맨 위에 변경 표시
+  day?: Date
   onSelectRecord?: (record: GlucoseRecord) => void
   onSelectMeal?: (meal: Meal) => void
   onSelectInsulin?: (insulin: InsulinRecord) => void
@@ -54,12 +56,19 @@ function RecordTimeline({
   records,
   insulins = [],
   allMeals,
+  day,
   onSelectRecord,
   onSelectMeal,
   onSelectInsulin,
 }: RecordTimelineProps) {
   const foods = useFoods()
   const versions = useCriteriaStore((state) => state.versions)
+  // 적용 단위가 날짜라 그날 바뀐 버전은 하나. 첫 버전(처음 설정)은 빼고 이전 버전과 비교
+  const changed = day
+    ? versions.find((item) => item.version > 1 && isSameDay(new Date(item.appliedFrom), day))
+    : undefined
+  const previous = changed ? versions[versions.indexOf(changed) - 1] : undefined
+  const changeRows = changed && previous ? diffCriteria(previous, changed) : []
   const rows: Row[] = [
     ...meals.map((meal) => ({ kind: 'meal' as const, at: new Date(meal.startedAt), meal })),
     ...records.map((record) => ({
@@ -76,6 +85,24 @@ function RecordTimeline({
 
   return (
     <ul className="rounded-3xl bg-white py-1.5">
+      {changeRows.length > 0 && (
+        <li className="px-4 py-2">
+          {/* 이날부터 새 병원 기준으로 비교. 적용 단위가 날짜라 이날 기록은 모두 새 기준 */}
+          <div className="bg-grey-50 flex flex-col gap-1 rounded-2xl px-3.5 py-2.5">
+            <span className="text-grey-700 text-sm leading-normal font-bold">병원 기준 변경</span>
+            <ul className="flex flex-col gap-0.5">
+              {changeRows.map((item) => (
+                <li
+                  key={item.label}
+                  className="text-caption text-grey-500 leading-normal font-medium"
+                >
+                  {item.label} {item.from} → {item.to}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      )}
       {rows.map((row) => {
         const time = (
           <time dateTime={row.at.toISOString()} className="text-body-3 text-grey-400">

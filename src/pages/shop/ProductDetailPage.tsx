@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type UIEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type UIEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 // 사진 위라 기본 회색 뒤로 대신 진한 색
 import iconBack from '@/assets/icons/shop/back-dark.svg'
+// 다음 사진 있음 표시용 연한 회색 화살표(>)
+import iconNext from '@/assets/icons/chevron-right-light.svg'
 import iconHeartFilled from '@/assets/icons/shop/heart-filled.svg'
 import iconHeart from '@/assets/icons/shop/heart.svg'
 import iconShare from '@/assets/icons/shop/share.svg'
@@ -27,18 +29,34 @@ type LoadState = { id: string; product: ProductDetail } | { id: string; error: '
 
 // 상품 사진을 옆으로 넘겨 봄. 없으면 회색 상자 하나
 function PhotoSlider({ urls }: { urls: string[] }) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  // 애니메이션 중 연속 탭이 같은 장을 노리지 않게, 지금 향하는 목표를 따로 둠
+  const navTarget = useRef(0)
   const [index, setIndex] = useState(0)
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const { scrollLeft, clientWidth } = event.currentTarget
-    setIndex(Math.round(scrollLeft / clientWidth))
+    const i = Math.round(scrollLeft / clientWidth)
+    setIndex(i)
+    // 스냅이 멈춘 자리에서만 목표를 현재 장으로 맞춤(손으로 넘긴 경우 포함)
+    if (Math.abs(scrollLeft - i * clientWidth) < 1) navTarget.current = i
   }
   const photos = urls.length > 0 ? urls : [null]
+
+  // 화살표 탭으로 한 장씩. 스냅이라 부드럽게 넘어감
+  const goTo = (next: number) => {
+    const el = scrollRef.current
+    if (!el) return
+    const clamped = Math.min(Math.max(next, 0), photos.length - 1)
+    navTarget.current = clamped
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' })
+  }
 
   return (
     // 피그마처럼 사진이 상태 바 뒤까지(높이 420px은 상태 바 포함)
     <div className="relative -mt-[env(safe-area-inset-top)]">
       <div
-        className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto"
+        ref={scrollRef}
+        className="flex snap-x snap-mandatory scroll-smooth [scrollbar-width:none] overflow-x-auto"
         onScroll={onScroll}
       >
         {photos.map((url, i) => (
@@ -53,6 +71,28 @@ function PhotoSlider({ urls }: { urls: string[] }) {
         <span className="text-grey-700 pointer-events-none absolute right-4 bottom-4 rounded-xl bg-white/85 px-2.5 py-0.5 text-xs font-medium">
           {index + 1} | {photos.length}
         </span>
+      )}
+      {/* 이전 사진이 있으면 왼쪽 화살표 탭으로 한 장 뒤로 */}
+      {index > 0 && (
+        <button
+          type="button"
+          aria-label="이전 사진"
+          className="absolute top-1/2 left-2 flex size-8 -translate-y-1/2 items-center justify-center"
+          onClick={() => goTo(navTarget.current - 1)}
+        >
+          <img src={iconNext} alt="" width={22} height={22} className="rotate-180" />
+        </button>
+      )}
+      {/* 다음 사진이 더 있으면 오른쪽 화살표 탭으로 한 장 앞으로 */}
+      {index < photos.length - 1 && (
+        <button
+          type="button"
+          aria-label="다음 사진"
+          className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center"
+          onClick={() => goTo(navTarget.current + 1)}
+        >
+          <img src={iconNext} alt="" width={22} height={22} />
+        </button>
       )}
     </div>
   )

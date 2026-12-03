@@ -68,7 +68,7 @@ function ReportSheet({ onSubmit, onClose }: ReportSheetProps) {
             maxLength={DETAIL_MAX_LENGTH}
             aria-label="기타 신고 이유"
             placeholder="신고 이유를 적어 주세요"
-            className="text-t6 text-grey-900 placeholder:text-grey-400 resize-none outline-none"
+            className="text-input text-grey-900 placeholder:text-grey-400 resize-none outline-none"
             onChange={(event) => setDetail(event.target.value)}
           />
           <p className="text-grey-500 self-end text-xs leading-normal">

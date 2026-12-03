@@ -9,7 +9,9 @@ import iconBack from '@/assets/icons/back.svg'
 import iconCommentBar from '@/assets/icons/community/comment-bar.svg'
 import iconDots from '@/assets/icons/community/dots.svg'
 import iconHeart from '@/assets/icons/community/heart.svg'
+import iconHeartFill from '@/assets/icons/community/heart-fill.svg'
 import iconHeartBar from '@/assets/icons/community/heart-bar.svg'
+import iconHeartBarFill from '@/assets/icons/community/heart-bar-fill.svg'
 import iconHiddenPost from '@/assets/icons/community/hidden-post.svg'
 import iconPathChevron from '@/assets/icons/community/path-chevron.svg'
 import iconSearchMd from '@/assets/icons/community/search-md.svg'
@@ -359,7 +361,7 @@ function PostDetailPage() {
                 onClick={likePost}
               >
                 공감 {formatCount(post.likes)}
-                <img src={iconHeart} alt="" width={18} height={18} />
+                <img src={liked ? iconHeartFill : iconHeart} alt="" width={18} height={18} />
               </button>
               <button
                 type="button"
@@ -423,16 +425,6 @@ function PostDetailPage() {
                   />
                 ))}
               </ul>
-            )}
-            {/* 아래 바 「댓글」을 못 찾는 사람을 위해 목록 끝에 입력칸 모양 */}
-            {!composing && (
-              <button
-                type="button"
-                className="bg-grey-50 text-grey-400 rounded-key px-4 py-3 text-left text-sm leading-normal"
-                onClick={() => startComment({ replyTo: null })}
-              >
-                댓글을 남겨 주세요
-              </button>
             )}
           </section>
 
@@ -503,7 +495,7 @@ function PostDetailPage() {
                   className={`flex items-center gap-1 ${liked ? 'font-bold text-red-500' : 'text-grey-600'}`}
                   onClick={likePost}
                 >
-                  <img src={iconHeartBar} alt="" width={20} height={20} />
+                  <img src={liked ? iconHeartBarFill : iconHeartBar} alt="" width={20} height={20} />
                   공감 {formatCount(post.likes)}
                 </button>
                 <button

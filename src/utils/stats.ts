@@ -74,6 +74,9 @@ export type PeriodStats = {
   judged: number
   inTarget: number
   belowLow: number
+  // LO(극저혈당) · HI(측정 상한 초과) 횟수. 평균엔 안 들어감
+  lo: number
+  hi: number
   // 식후만: 끼니별 평균
   byMeal: Record<MealType, number | null>
 }

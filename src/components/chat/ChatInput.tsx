@@ -31,7 +31,7 @@ function ChatInput({ disabled, onSend }: ChatInputProps) {
           maxLength={QUESTION_MAX_LENGTH}
           aria-label="질문"
           placeholder="당당이에게 물어보세요"
-          className="text-t6 text-grey-900 placeholder:text-grey-700 min-w-0 flex-1 bg-transparent outline-none"
+          className="text-input text-grey-900 placeholder:text-grey-700 min-w-0 flex-1 bg-transparent outline-none"
           onChange={(event) => setText(event.target.value)}
         />
         <button

@@ -27,6 +27,19 @@ export const apiClient = axios.create({
   withCredentials: true,
 })
 
+// 기기 시계가 서버보다 앞서면 '지금'이 미래로 거절돼서(잰 시각 400), 응답 Date 헤더로 서버와의 차를 보정
+let serverTimeOffsetMs = 0
+function trackServerTime(date?: unknown) {
+  if (typeof date !== 'string') return
+  const serverMs = new Date(date).getTime()
+  if (Number.isFinite(serverMs)) serverTimeOffsetMs = serverMs - Date.now()
+}
+
+// 서버 기준 현재 시각. Date 헤더를 못 받았으면 기기 시각 그대로
+export function serverNow() {
+  return new Date(Date.now() + serverTimeOffsetMs)
+}
+
 // 서버가 보낸 에러 코드(AUTH_40002 등). 응답이 없으면 null
 export function getErrorCode(error: unknown) {
   if (!axios.isAxiosError<BaseResponse<unknown>>(error)) return null
@@ -156,8 +169,12 @@ async function signOutOnDevice() {
 }
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    trackServerTime(response.headers?.date)
+    return response
+  },
   async (error) => {
+    trackServerTime(axios.isAxiosError(error) ? error.response?.headers?.date : undefined)
     const config = (axios.isAxiosError(error) ? error.config : undefined) as
       (InternalAxiosRequestConfig & { retried?: boolean }) | undefined
     // 건강정보 동의가 없어 저장 · 당당이가 막히면(USER_40302) 가입 동의 화면으로

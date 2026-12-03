@@ -80,7 +80,7 @@ function toNewsCard(item: CardDetailResponse): NewsCard {
     id: String(item.id),
     series,
     title: item.title,
-    sources: item.sources.map((source) => source.title),
+    sources: item.sources.map((source) => ({ title: source.title, url: source.url ?? '' })),
     checkedAt: item.checkedOn ?? '',
     slides: item.slides.map((slide) => ({
       eyebrow: slide.eyebrow || series,
