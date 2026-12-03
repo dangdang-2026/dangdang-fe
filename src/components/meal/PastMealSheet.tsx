@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import BottomSheet from '@/components/common/BottomSheet'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
+import Toast from '@/components/common/Toast'
 import { MEAL_LABEL, MEAL_ORDER } from '@/constants/glucose'
 import type { MealType } from '@/types/glucose'
 import { formatTime } from '@/utils/date'
+import { mealTimeWarning } from '@/utils/glucose'
 
 type PastType = Exclude<MealType, 'snack'>
 
@@ -20,8 +22,14 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
   const [type, setType] = useState<PastType>(defaultType)
   const [startedAt, setStartedAt] = useState(now)
   const [timeOpen, setTimeOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
   // 지금보다 늦은 시각은 못 고름(식후 측정 시각이 꼬이지 않게)
   const future = startedAt.getTime() > now.getTime()
+
+  // 고른 끼니와 시각대가 다르면 토스트로 알림(막지는 않음). 다시 맞으면 경고를 지움
+  const warnMismatch = (nextType: PastType, at: Date) => {
+    setToast(mealTimeWarning(nextType, at))
+  }
 
   return (
     <BottomSheet label="식사 입력" onClose={onClose}>
@@ -42,7 +50,10 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
               className={`h-11 rounded-xl text-sm font-medium ${
                 selected ? 'bg-grey-900 text-white' : 'bg-grey-100 text-grey-700'
               }`}
-              onClick={() => setType(key)}
+              onClick={() => {
+                setType(key)
+                warnMismatch(key, startedAt)
+              }}
             >
               {MEAL_LABEL[key]}
             </button>
@@ -83,10 +94,12 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
             picked.setHours(hours, minutes, 0, 0)
             setStartedAt(picked)
             setTimeOpen(false)
+            warnMismatch(type, picked)
           }}
           onClose={() => setTimeOpen(false)}
         />
       )}
+      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </BottomSheet>
   )
 }

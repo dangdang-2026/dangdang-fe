@@ -85,6 +85,7 @@ import {
   getTarget,
   isAboveTarget,
   isDayEnd,
+  mealTimeWarning,
   measuresAfter,
   type HeroState,
 } from '@/utils/glucose'
@@ -495,7 +496,9 @@ function TodayPage() {
     }
     try {
       await editMealStart(meal.id, startedAt, meal.updatedAt)
-      setToast(`식사 시작을 ${time}로 고쳤어요`)
+      // 고친 시각이 그 끼니 시간대를 벗어나면 안내를 붙임(막지는 않음)
+      const warning = mealTimeWarning(meal.type, startedAt)
+      setToast(warning ? `${warning} · 시작을 ${time}로 고쳤어요` : `식사 시작을 ${time}로 고쳤어요`)
     } catch (error) {
       // 식후 혈당을 잰 시각보다 늦게 고치면 서버가 거절(MEAL_40008), 다른 곳에서 먼저 고쳤으면 MEAL_40901
       const code = getErrorCode(error)

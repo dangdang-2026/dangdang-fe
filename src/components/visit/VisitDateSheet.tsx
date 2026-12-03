@@ -2,6 +2,7 @@ import { useState } from 'react'
 import iconClockDark from '@/assets/icons/clock-dark.svg'
 import iconHospital from '@/assets/icons/hospital.svg'
 import BottomSheet from '@/components/common/BottomSheet'
+import Toast from '@/components/common/Toast'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
 import MonthCalendar from '@/components/visit/MonthCalendar'
 import { useVisitHospital } from '@/hooks/useVisitHospital'
@@ -15,6 +16,9 @@ type VisitDateSheetProps = {
   editing?: boolean
   // 다른 병원 진료일을 고를 때. 없으면 지금 진료 일정의 병원
   hospitalName?: string
+  // 등록한 병원이 하나도 없으면 병원 칩을 눌러 등록으로 보냄
+  hospitalMissing?: boolean
+  onRegisterHospital?: () => void
   initialAt: Date | null
   today: Date
   onSave: (at: Date) => void
@@ -26,6 +30,8 @@ type VisitDateSheetProps = {
 function VisitDateSheet({
   editing,
   hospitalName,
+  hospitalMissing = false,
+  onRegisterHospital,
   initialAt,
   today,
   onSave,
@@ -36,6 +42,8 @@ function VisitDateSheet({
   const [date, setDate] = useState<Date | null>(initialAt ? startOfDay(initialAt) : null)
   const [time, setTime] = useState(initialAt ? formatTime(initialAt) : DEFAULT_TIME)
   const [timeSheet, setTimeSheet] = useState(false)
+  // 병원 미입력일 때 칩을 누르면 등록 안내
+  const [hospitalToast, setHospitalToast] = useState(false)
 
   const [hours, minutes] = time.split(':').map(Number)
   const timeLabel = formatMeridiemTime(new Date(2000, 0, 1, hours, minutes))
@@ -71,11 +79,22 @@ function VisitDateSheet({
           <img src={iconClockDark} alt="" width={14} height={14} />
           {timeLabel}
         </button>
-        {/* 고를 수는 없고 표시만 */}
-        <span className="bg-grey-100 text-grey-700 flex items-center gap-1 rounded-full px-3.5 py-2 text-sm leading-normal font-bold">
-          <img src={iconHospital} alt="" width={14} height={14} />
-          {hospitalName ?? hospital.name}
-        </span>
+        {/* 병원이 있으면 표시만, 미입력이면 눌러서 등록 안내 */}
+        {hospitalMissing ? (
+          <button
+            type="button"
+            className="bg-grey-100 text-grey-700 flex items-center gap-1 rounded-full px-3.5 py-2 text-sm leading-normal font-bold"
+            onClick={() => setHospitalToast(true)}
+          >
+            <img src={iconHospital} alt="" width={14} height={14} />
+            {hospitalName ?? hospital.name}
+          </button>
+        ) : (
+          <span className="bg-grey-100 text-grey-700 flex items-center gap-1 rounded-full px-3.5 py-2 text-sm leading-normal font-bold">
+            <img src={iconHospital} alt="" width={14} height={14} />
+            {hospitalName ?? hospital.name}
+          </span>
+        )}
       </div>
 
       <button
@@ -106,6 +125,13 @@ function VisitDateSheet({
             setTimeSheet(false)
           }}
           onClose={() => setTimeSheet(false)}
+        />
+      )}
+      {hospitalToast && (
+        <Toast
+          message="병원 정보를 입력하시겠어요?"
+          action={{ label: '입력', onClick: () => onRegisterHospital?.() }}
+          onClose={() => setHospitalToast(false)}
         />
       )}
     </BottomSheet>
