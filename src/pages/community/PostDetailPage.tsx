@@ -390,6 +390,16 @@ function PostDetailPage() {
                 </button>
               </div>
             )}
+            {/* 하단 바 「댓글」을 못 찾는 사람을 위해 제목 바로 아래에 입력칸 모양 */}
+            {!composing && (
+              <button
+                type="button"
+                className="bg-grey-50 text-grey-400 rounded-key px-4 py-3 text-left text-sm leading-normal"
+                onClick={() => startComment({ replyTo: null })}
+              >
+                댓글을 남겨 주세요
+              </button>
+            )}
             {post.comments.length === 0 ? (
               commentsFailed ? null : (
                 <p className="text-grey-500 py-6 text-center text-sm leading-normal">
@@ -424,16 +434,6 @@ function PostDetailPage() {
                   />
                 ))}
               </ul>
-            )}
-            {/* 아래 바 「댓글」을 못 찾는 사람을 위해 목록 끝에 입력칸 모양 */}
-            {!composing && (
-              <button
-                type="button"
-                className="bg-grey-50 text-grey-400 rounded-key px-4 py-3 text-left text-sm leading-normal"
-                onClick={() => startComment({ replyTo: null })}
-              >
-                댓글을 남겨 주세요
-              </button>
             )}
           </section>
 
