@@ -11,6 +11,7 @@ import iconDots from '@/assets/icons/community/dots.svg'
 import iconHeart from '@/assets/icons/community/heart.svg'
 import iconHeartFill from '@/assets/icons/community/heart-fill.svg'
 import iconHeartBar from '@/assets/icons/community/heart-bar.svg'
+import iconHeartBarFill from '@/assets/icons/community/heart-bar-fill.svg'
 import iconHiddenPost from '@/assets/icons/community/hidden-post.svg'
 import iconPathChevron from '@/assets/icons/community/path-chevron.svg'
 import iconSearchMd from '@/assets/icons/community/search-md.svg'
@@ -504,7 +505,7 @@ function PostDetailPage() {
                   className={`flex items-center gap-1 ${liked ? 'font-bold text-red-500' : 'text-grey-600'}`}
                   onClick={likePost}
                 >
-                  <img src={iconHeartBar} alt="" width={20} height={20} />
+                  <img src={liked ? iconHeartBarFill : iconHeartBar} alt="" width={20} height={20} />
                   공감 {formatCount(post.likes)}
                 </button>
                 <button
