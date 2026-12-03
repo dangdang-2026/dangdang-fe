@@ -195,6 +195,9 @@ type StatsSummary = {
   judgedDays: number
   inTargetDays: number
   belowLow: number
+  // LO(극저혈당) · HI(측정 상한 초과) 횟수. 평균엔 안 들어가고 따로 셈
+  lo: number
+  hi: number
 }
 
 type StatsPoint = { date: string; average: number | null; count: number }
@@ -248,6 +251,8 @@ function toPeriodStats(
     judged: summary.judged,
     inTarget: summary.inTarget,
     belowLow: summary.belowLow,
+    lo: summary.lo,
+    hi: summary.hi,
     byMeal: { breakfast: null, lunch: null, dinner: null, snack: null, ...byMeal },
   }
 }
