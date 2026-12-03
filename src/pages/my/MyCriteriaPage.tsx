@@ -43,6 +43,9 @@ const CARE_MODE_OPTIONS: { value: CareMode; label: string }[] = [
   { value: 'oral', label: '먹는 약 함께' },
 ]
 
+const careModeLabel = (value: CareMode) =>
+  CARE_MODE_OPTIONS.find((option) => option.value === value)?.label ?? ''
+
 // 예: 10/14 ○○산부인과 · 사진 1장
 function formatGuideMeta(receivedOn: string, place: string, hasPhoto: boolean) {
   const [, month, day] = receivedOn.split('-').map(Number)
@@ -71,6 +74,8 @@ function MyCriteriaPage() {
   const [slots, setSlots] = useState(criteria.measureSlots)
   const [fasting, setFasting] = useState(String(criteria.targets.fasting ?? ''))
   const [postMeal, setPostMeal] = useState(String(criteria.targets.postMeal ?? ''))
+  // 관리 모드도 저장 전까지 고친 값. 혈당 기준처럼 저장 눌러야 적용
+  const [mode, setMode] = useState(careMode)
   // 서버에서 기준을 새로 받으면(앱 열 때 · 다른 기기) 고치던 값도 새 기준으로. 같은 날 바뀌면 버전이 같아 값까지 봄
   const criteriaKey = [
     criteria.version,
@@ -88,6 +93,12 @@ function MyCriteriaPage() {
     setFasting(String(criteria.targets.fasting ?? ''))
     setPostMeal(String(criteria.targets.postMeal ?? ''))
   }
+  // 서버·다른 기기에서 관리 모드가 바뀌면(저장 성공 포함) draft도 새 값으로
+  const [modeKey, setModeKey] = useState(careMode)
+  if (modeKey !== careMode) {
+    setModeKey(careMode)
+    setMode(careMode)
+  }
   const [editingMemo, setEditingMemo] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
@@ -101,7 +112,9 @@ function MyCriteriaPage() {
   const slotsChanged = slots.join() !== criteria.measureSlots.join()
   const fastingChanged = targets.fasting !== criteria.targets.fasting
   const postMealChanged = targets.postMeal !== criteria.targets.postMeal
-  const changed = hoursChanged || slotsChanged || fastingChanged || postMealChanged
+  const criteriaChanged = hoursChanged || slotsChanged || fastingChanged || postMealChanged
+  const modeChanged = mode !== careMode
+  const changed = criteriaChanged || modeChanged
 
   // 확인 시트 요약. 예: 식후 측정 1시간 → 2시간
   const summary = [
@@ -121,6 +134,10 @@ function MyCriteriaPage() {
       label: '식후 목표',
       value: `${formatTarget(criteria.targets.postMeal)} → ${formatTarget(targets.postMeal)} mg/dL 미만`,
     },
+    modeChanged && {
+      label: '관리 모드',
+      value: `${careModeLabel(careMode)} → ${careModeLabel(mode)}`,
+    },
   ].filter((row) => !!row)
   const today = new Date()
   const notes = [
@@ -128,7 +145,8 @@ function MyCriteriaPage() {
       (hours
         ? `· 알림이 식사 시작 ${formatDuration(hours)} 뒤로 바뀌어요`
         : '· 식후 측정 알림은 보내지 않아요'),
-    `· ${today.getMonth() + 1}월 ${today.getDate()}일 기록부터 새 기준으로 세요`,
+    // 기준 이력은 측정 시점·재는 때·목표만. 관리 모드만 바꾸면 안 남김
+    criteriaChanged && `· ${today.getMonth() + 1}월 ${today.getDate()}일 기록부터 새 기준으로 세요`,
   ].filter(Boolean)
 
   // 같은 날 다시 바꾸면 그날 버전을 덮어씀. 저장 중엔 이전 기준 위에 겹쳐 저장하지 않게 막음
@@ -136,16 +154,22 @@ function MyCriteriaPage() {
     if (saving) return
     setSaving(true)
     try {
-      await saveCriteria({
-        source: '마이에서 직접 입력',
-        postMealHours: hours,
-        measureSlots: slots,
-        targets,
-      })
+      // 바뀐 것만 저장. 기준은 진료 탭 이력에 남고, 관리 모드는 프로필 값
+      if (criteriaChanged) {
+        await saveCriteria({
+          source: '마이에서 직접 입력',
+          postMealHours: hours,
+          measureSlots: slots,
+          targets,
+        })
+      }
+      if (modeChanged) await saveCareMode(mode)
       setConfirming(false)
-      setToast('병원 기준을 바꿨어요 · 진료 탭 이력에 남아요')
+      setToast(
+        criteriaChanged ? '병원 기준을 바꿨어요 · 진료 탭 이력에 남아요' : '관리 모드를 바꿨어요',
+      )
     } catch {
-      setToast('기준을 저장하지 못했어요. 잠시 후 다시 시도해 주세요')
+      setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요')
     } finally {
       setSaving(false)
     }
@@ -229,18 +253,11 @@ function MyCriteriaPage() {
               <button
                 key={value}
                 type="button"
-                aria-pressed={careMode === value}
+                aria-pressed={mode === value}
                 className={`text-t6 flex-1 rounded-xl py-3 font-bold ${
-                  careMode === value ? 'shadow-segment text-grey-900 bg-white' : 'text-grey-500'
+                  mode === value ? 'shadow-segment text-grey-900 bg-white' : 'text-grey-500'
                 }`}
-                onClick={() => {
-                  if (careMode === value) return
-                  saveCareMode(value)
-                    .then(() => setToast(`관리 모드를 바꿨어요 · ${label}`))
-                    .catch(() =>
-                      setToast('관리 모드를 저장하지 못했어요. 잠시 후 다시 시도해 주세요'),
-                    )
-                }}
+                onClick={() => setMode(value)}
               >
                 {label}
               </button>
@@ -294,7 +311,7 @@ function MyCriteriaPage() {
         </button>
       </div>
 
-      {/* 측정 시점 · 재는 때 · 목표를 바꾸기 전엔 비활성 */}
+      {/* 측정 시점 · 재는 때 · 목표 · 관리 모드를 바꾸기 전엔 비활성 */}
       <div className="sticky bottom-0 -mx-5 mt-8 bg-white px-5 pt-3 pb-[max(--spacing(7),env(safe-area-inset-bottom))]">
         <button
           type="button"
