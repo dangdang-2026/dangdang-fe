@@ -20,29 +20,15 @@ import {
   useProfileStore,
 } from '@/stores/useProfileStore'
 import { useReportStore } from '@/stores/useReportStore'
-import {
-  diffInDays,
-  formatMonthDay,
-  isSameDay,
-  parseDateKey,
-  startOfDay,
-  toDateKey,
-} from '@/utils/date'
+import { formatMonthDay, isSameDay, parseDateKey, startOfDay, toDateKey } from '@/utils/date'
 import type { PostpartumCheck } from '@/stores/useProfileStore'
-import { getPendingCheck } from '@/utils/postpartum'
+import { formatSinceDelivery, getPendingCheck } from '@/utils/postpartum'
 
 type PostpartumTodayProps = {
   name: string
   // YYYY-MM-DD
   deliveryDate: string
   now: Date
-}
-
-// 예: 산후 3주 · 10월 14일 출산. 첫 주는 날로
-function formatSinceDelivery(deliveryDate: Date, now: Date) {
-  const days = diffInDays(deliveryDate, now)
-  const since = days <= 0 ? '오늘' : days < 7 ? `산후 ${days}일` : `산후 ${Math.floor(days / 7)}주`
-  return `${since} · ${formatMonthDay(deliveryDate)} 출산`
 }
 
 // 검사 당일 「준비했어요」를 누른 검사. 그날은 검사 일정 카드(결과 적기)로

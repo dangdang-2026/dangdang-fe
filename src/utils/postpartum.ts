@@ -1,5 +1,12 @@
 import type { PostpartumCheck } from '@/stores/useProfileStore'
-import { diffInDays, parseDateKey } from '@/utils/date'
+import { diffInDays, formatMonthDay, parseDateKey } from '@/utils/date'
+
+// 예: 산후 3주 · 10월 14일 출산. 첫 주는 날로. 홈·마이가 같은 라벨을 쓰게 한곳에서
+export function formatSinceDelivery(deliveryDate: Date, now: Date) {
+  const days = diffInDays(deliveryDate, now)
+  const since = days <= 0 ? '오늘' : days < 7 ? `산후 ${days}일` : `산후 ${Math.floor(days / 7)}주`
+  return `${since} · ${formatMonthDay(deliveryDate)} 출산`
+}
 
 // 고를 수 있는 검사 이름. 그 밖은 직접 적기
 export const CHECK_PRESETS = ['산후 혈당 검사', '다음 검진']
