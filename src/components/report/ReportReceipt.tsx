@@ -37,6 +37,8 @@ function ReportReceipt({
     ['200 이상', report.highs.length ? `${report.highs.length}번` : '없음'],
     // 70 미만 · 200 이상처럼 횟수로. 맞은 시각 · 단위 상세는 PDF · 인쇄 목록에
     ['인슐린', report.insulins.length ? `${report.insulins.length}번` : '없음'],
+    // 끼니 수만. 끼니 · 음식 · 메모 상세는 PDF · 인쇄 목록에
+    ['식단', report.meals.length ? `${report.meals.length}끼` : '없음'],
     ['물어볼 것', `${questionCount}개`],
   ]
 
