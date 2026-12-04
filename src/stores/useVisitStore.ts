@@ -37,7 +37,7 @@ type VisitState = {
   // 진료 탭 첫 진입에 다음 진료일을 물어봤는지
   asked: boolean
   questions: Question[]
-  // 진료 후 메모. 나갔다 와도 이어 쓰게 남겨 둠
+  // 진료 후 메모. 나갔다 와도 이어 쓰게 남겨 둠, AI 정리를 마치면 비움
   note: string
   // 메모를 저장한 진료 일정 · 서버 메모 id. 아직 안 남겼으면 null
   noteVisitId: string | null
@@ -594,6 +594,11 @@ export function saveVisitNote() {
   })
 }
 
+// 정리를 마친 메모를 작성창에서 비움. 다음에 쓰면 새 메모로 등록
+export function clearVisitNote() {
+  useVisitStore.setState({ note: '', noteVisitId: null, noteId: null, noteDirty: false })
+}
+
 // 지금 진료 일정의 마지막 메모로 맞춤. 안 남긴 글은 기기 값 유지 후 서버로
 // 새로 로그인하면 기기에 남은 메모는 다른 계정 것일 수 있어 버림
 export async function syncVisitNote(keepLocal = true) {
@@ -601,7 +606,9 @@ export async function syncVisitNote(keepLocal = true) {
     useVisitStore.setState({ note: '', noteVisitId: null, noteId: null, noteDirty: false })
   }
   const { visitId } = useVisitStore.getState()
-  const last = visitId ? (await getVisitNotes(visitId)).at(-1) : undefined
+  const latest = visitId ? (await getVisitNotes(visitId)).at(-1) : undefined
+  // AI 정리를 마친 메모는 끝난 것이라 작성창에 다시 채우지도, 새 글로 덮지도 않음
+  const last = latest && !latest.aiExtract ? latest : undefined
   const local = useVisitStore.getState()
   // 연동 전에 적은 메모도 안 남긴 글로 봄
   const dirty = local.noteDirty || (!!local.note.trim() && !local.noteId)
