@@ -1,8 +1,10 @@
 import {
   DAY_END_HOUR,
+  DINNER_SKIP_HOUR,
   GLUCOSE_MAX,
   GLUCOSE_MIN,
   JUST_SAVED_MS,
+  LATE_BREAKFAST_END_HOUR,
   MEAL_LABEL,
   MEAL_ORDER,
   MEASURE_WINDOW_MS,
@@ -41,6 +43,23 @@ export function mealTimeWarning(type: MealType, at: Date): string | null {
   if (type === 'snack' || getMealTypeByHour(at) === type) return null
   return `고른 시각이 ${MEAL_LABEL[type]} 시간대가 아니에요`
 }
+
+// 아침 시간대 직후(10~11시)인데 오늘 아침을 아직 시작 안 했는지. 점심 대신 아침인지 물어봄
+export function isLateBreakfast(meals: Meal[], now: Date) {
+  if (getMealTypeByHour(now) !== 'lunch' || now.getHours() >= LATE_BREAKFAST_END_HOUR) return false
+  return !meals.some(
+    (meal) => meal.type === 'breakfast' && isSameDay(new Date(meal.startedAt), now),
+  )
+}
+
+// 늦은 밤까지 저녁을 시작 안 했으면 거른 것으로 봄
+function isDinnerSkipped(now: Date) {
+  return now.getHours() >= DINNER_SKIP_HOUR
+}
+
+// 시작 시각 최근순. 지난 식사를 나중에 적으면 배열 끝에 붙어 순서가 어긋나서
+const byLatestStart = (meals: Meal[]) =>
+  [...meals].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
 
 // 지금 시간대 이후로 오늘 아직 시작 안 한 끼니가 남았는지
 function hasUnstartedMeal(meals: Meal[], now: Date) {
@@ -91,7 +110,7 @@ export function getPendingMeal(
 ) {
   if (!hours) return null
   // 간식처럼 측정 안 하는 끼니는 건너뛰고, 측정 대상 중 가장 최근 끼니
-  const meal = [...meals].reverse().find((item) => measuresAfter(item.type, slots))
+  const meal = byLatestStart(meals).find((item) => measuresAfter(item.type, slots))
   if (!meal || meal.skipped) return null
   if (records.some((record) => record.mealId === meal.id)) return null
 
@@ -108,7 +127,7 @@ export function getOpenMeal(
   slots: MeasureSlotKey[] = MEASURE_SLOT_ORDER,
 ) {
   // 간식처럼 측정 안 하는 끼니는 건너뛰고, 측정 대상 중 가장 최근 끼니
-  const meal = [...meals].reverse().find((item) => measuresAfter(item.type, slots))
+  const meal = byLatestStart(meals).find((item) => measuresAfter(item.type, slots))
   if (!meal || meal.skipped) return null
   if (records.some((record) => record.mealId === meal.id)) return null
   if (now.getTime() - new Date(meal.startedAt).getTime() > PENDING_EXPIRE_MS) return null
@@ -118,7 +137,7 @@ export function getOpenMeal(
 // 병원 기준에 없는 끼니를 먹는 중. 혈당을 적거나 3시간 지나면 끝
 function getFreeMeal(meals: Meal[], records: GlucoseRecord[], now: Date, slots: MeasureSlotKey[]) {
   // 간식은 히어로를 바꾸지 않는 side-log라 제외하고, 그 전 끼니로
-  const meal = [...meals].reverse().find((item) => item.type !== 'snack')
+  const meal = byLatestStart(meals).find((item) => item.type !== 'snack')
   if (!meal || meal.skipped || measuresAfter(meal.type, slots)) return null
   const startedAt = new Date(meal.startedAt)
   if (now.getTime() - startedAt.getTime() > PENDING_EXPIRE_MS) return null
@@ -260,8 +279,8 @@ export type HeroState =
   // 병원 기준에 없는 끼니를 먹는 중. 식후 측정 없음
   | { kind: 'eating-free'; meal: Meal }
   | { kind: 'saved'; record: GlucoseRecord; nextMeal: MealType }
-  // 병원 기준에 있는 측정을 오늘 다 함
-  | { kind: 'all-done'; count: number }
+  // 오늘 하루 정리. complete면 병원 기준 측정을 다 함, 아니면 끼니만 끝남
+  | { kind: 'all-done'; count: number; complete: boolean }
 
 // 오늘 식후 측정을 놓친 끼니(건너뜀·기록함 · 병원 기준에 없는 끼니 제외, 측정할 시간이 지남)
 export function getMissedMeals(
@@ -280,6 +299,19 @@ export function getMissedMeals(
     .filter(({ dueAt }) => now.getTime() - dueAt.getTime() >= MEASURE_WINDOW_MS)
 }
 
+// 그 측정 칸을 기록했는지
+function isSlotMeasured(records: GlucoseRecord[], slot: MeasureSlotKey) {
+  return slot === 'fasting' || slot === 'bedtime'
+    ? records.some((record) => record.slot === slot)
+    : records.some((record) => record.slot === 'post-meal' && record.mealType === slot)
+}
+
+// 오늘 병원 기준 측정을 건너뜀 없이 실제로 다 기록했는지
+function isAllMeasured(records: GlucoseRecord[], now: Date, slots: MeasureSlotKey[]) {
+  const today = records.filter((record) => isSameDay(new Date(record.measuredAt), now))
+  return slots.length > 0 && slots.every((slot) => isSlotMeasured(today, slot))
+}
+
 // 오늘 병원 기준 측정을 다 했으면 기록한 수. 남았으면 null. 건너뛴 끼니는 한 것으로 봄
 export function getAllDoneCount(
   meals: Meal[],
@@ -292,10 +324,7 @@ export function getAllDoneCount(
   const skipped = meals.filter((meal) => meal.skipped && isSameDay(new Date(meal.startedAt), now))
   let count = 0
   for (const slot of slots) {
-    const done =
-      slot === 'fasting' || slot === 'bedtime'
-        ? today.some((record) => record.slot === slot)
-        : today.some((record) => record.slot === 'post-meal' && record.mealType === slot)
+    const done = isSlotMeasured(today, slot)
     if (done) count += 1
     else if (!skipped.some((meal) => meal.type === slot)) return null
   }
@@ -329,8 +358,8 @@ export function getHeroState(
   if (freeMeal) return { kind: 'eating-free', meal: freeMeal }
 
   const nextMeal = getNextMealType(meals, now)
-  // 저녁까지 다 시작해 더 시작할 끼니가 없는 상태. 끝낸 끼니를 다시 제안하지 않게
-  const noMoreMeals = !hasUnstartedMeal(meals, now)
+  // 저녁까지 다 시작했거나 늦은 밤까지 저녁을 걸러 더 시작할 끼니가 없는 상태. 끝낸 끼니를 다시 제안하지 않게
+  const noMoreMeals = !hasUnstartedMeal(meals, now) || isDinnerSkipped(now)
   const lastRecord = records.at(-1)
   // 저장 직후 카드도 다음 끼니를 제안하므로, 남은 끼니가 없으면 건너뛰고 하루 정리로
   if (
@@ -346,13 +375,18 @@ export function getHeroState(
     meals.some((meal) => meal.type === type && isSameDay(new Date(meal.startedAt), now)),
   )
   const doneCount = getAllDoneCount(meals, records, now, slots)
+  // 건너뛴 측정이 있으면 하루 정리는 하되 "다 재었어요"는 아님
+  const complete = isAllMeasured(records, now, slots)
   const missedNow = getMissedMeals(meals, records, hours, now, slots)
   const noMissed = missedNow.length === 0
   if (doneCount !== null && noMissed && (isDayEnd(now) || allMealsStarted)) {
-    return { kind: 'all-done', count: doneCount }
+    return { kind: 'all-done', count: doneCount, complete }
   }
   if (missed.length > 0) return { kind: 'day-end', ...missed[missed.length - 1] }
-  if (meals.length === 0 && records.length === 0) return { kind: 'first-day' }
+  // 늦은 밤엔 처음이어도 저녁 시작 대신 하루 정리로
+  if (meals.length === 0 && records.length === 0 && !isDinnerSkipped(now)) {
+    return { kind: 'first-day' }
+  }
 
   // 더 시작할 끼니가 없으면 끝낸 끼니를 다시 제안하지 않음. 놓친 식후 측정은 채우도록, 없으면 하루 정리
   if (noMoreMeals) {
@@ -360,7 +394,7 @@ export function getHeroState(
     const todayCount = records.filter((record) =>
       isSameDay(new Date(record.measuredAt), now),
     ).length
-    return { kind: 'all-done', count: doneCount ?? todayCount }
+    return { kind: 'all-done', count: doneCount ?? todayCount, complete }
   }
 
   const lastRecordToday =

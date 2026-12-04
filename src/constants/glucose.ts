@@ -25,6 +25,10 @@ export const PENDING_EXPIRE_MS = 3 * 60 * MINUTE
 export const JUST_SAVED_MS = 30 * MINUTE
 // 이 시각부터 놓친 식후 측정은 "하루 정리"로 나중에 채우기 안내
 export const DAY_END_HOUR = 21
+// 이 시각까지 저녁을 시작 안 했으면 거른 것으로 보고 하루 정리
+export const DINNER_SKIP_HOUR = 22
+// 아침 시간대(10시)가 지나도 이 시각 전이면 늦은 아침인지 물어봄
+export const LATE_BREAKFAST_END_HOUR = 11
 // 예정 시각과 15분 이내면 제시간(서버 ON_TIME 판정과 같게)
 export const ON_TIME_MS = 15 * MINUTE
 // 이 값 미만이면 목표와 상관없이 낮음 안내(G-05)
