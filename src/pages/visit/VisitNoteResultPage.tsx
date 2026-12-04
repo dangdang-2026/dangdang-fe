@@ -9,7 +9,7 @@ import Toast from '@/components/common/Toast'
 import { ROUTES } from '@/constants/routes'
 import { useCriteria } from '@/hooks/useCriteria'
 import { useGoBack } from '@/hooks/useGoBack'
-import { saveNextVisit, useVisitStore } from '@/stores/useVisitStore'
+import { clearVisitNote, saveNextVisit, useVisitStore } from '@/stores/useVisitStore'
 import type { CriteriaPrefill, MeasureSlotKey } from '@/types/criteria'
 import type { NoteExtraction, NoteFinding, NoteFindingKey } from '@/types/visit'
 import { formatMeasureSlots, formatPostMealHours, formatTarget } from '@/utils/criteria'
@@ -151,8 +151,14 @@ function VisitNoteResultPage() {
 // 정리 결과 확인. 체크한 것만 바꿈
 function NoteResult({ result }: { result: NoteExtraction }) {
   const navigate = useNavigate()
-  const goBack = useGoBack(ROUTES.VISIT_NOTE)
+  const back = useGoBack(ROUTES.VISIT_NOTE)
   const criteria = useCriteria()
+  // 결과 화면을 떠나면 정리를 마친 메모는 작성창에서 비움(서버 메모는 모아 보기에 남음)
+  const leave = (go: () => void) => {
+    clearVisitNote()
+    go()
+  }
+  const goBack = () => leave(back)
   const [toast, setToast] = useState<string | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
   // 애매한 항목은 체크 안 한 채로 시작
@@ -197,10 +203,10 @@ function NoteResult({ result }: { result: NoteExtraction }) {
     }
     // 기준 항목이 있으면 기준 바꾸기에서 전후 확인 후 저장
     if (Object.keys(prefill).length > 0) {
-      navigate(ROUTES.VISIT_CRITERIA, { replace: true, state: { prefill } })
+      leave(() => navigate(ROUTES.VISIT_CRITERIA, { replace: true, state: { prefill } }))
     } else {
       const toast = visitChanged ? '다음 진료일을 바꿨어요' : '다음 진료일은 그대로예요'
-      navigate(ROUTES.VISIT, { replace: true, state: { toast } })
+      leave(() => navigate(ROUTES.VISIT, { replace: true, state: { toast } }))
     }
   }
 
@@ -258,7 +264,7 @@ function NoteResult({ result }: { result: NoteExtraction }) {
         <button
           type="button"
           className="bg-primary rounded-key mt-auto py-4 text-base leading-snug font-bold text-white"
-          onClick={() => navigate(ROUTES.VISIT_CRITERIA, { replace: true })}
+          onClick={() => leave(() => navigate(ROUTES.VISIT_CRITERIA, { replace: true }))}
         >
           직접 바꾸기
         </button>
