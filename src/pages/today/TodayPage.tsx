@@ -4,6 +4,7 @@ import { getErrorCode } from '@/api/axios'
 import { canServerPush, subscribePush } from '@/api/push'
 import { openReminderLater, snoozeReminder } from '@/api/reminders'
 import EmergencyBlock from '@/components/common/EmergencyBlock'
+import ConfirmSheet from '@/components/common/ConfirmSheet'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
 import Toast from '@/components/common/Toast'
 import NotificationDeniedSheet from '@/components/today/NotificationDeniedSheet'
@@ -85,6 +86,7 @@ import {
   getTarget,
   isAboveTarget,
   isDayEnd,
+  isLateBreakfast,
   mealTimeWarning,
   measuresAfter,
   type HeroState,
@@ -198,6 +200,10 @@ function TodayPage() {
   const [permissionSheet, setPermissionSheet] = useState(false)
   // 시작 시각을 고치는 끼니
   const [editingStart, setEditingStart] = useState<Meal | null>(null)
+  // 식사 시작 전 확인. 끼니 시간대가 아니거나 늦은 아침(10~11시)일 때
+  const [mealCheck, setMealCheck] = useState<{ type: MealType; lateBreakfast: boolean } | null>(
+    null,
+  )
   // 이미 거절한 알림 권한은 브라우저가 다시 안 물어봐서 설정에서 켜는 법
   const [deniedSheet, setDeniedSheet] = useState(false)
   const permissionAsked = useNotificationStore((state) => state.permissionAsked)
@@ -283,10 +289,22 @@ function TodayPage() {
     navigate(visitCard?.kind === 'yesterday' ? ROUTES.VISIT_NOTE : ROUTES.VISIT_REPORT)
   }
 
-  const handleStartMeal = async () => {
+  // 끼니 시간대가 아니거나 늦은 아침이면 바로 적지 않고 먼저 확인
+  const requestStartMeal = () => {
+    const current = new Date()
+    const mealType = getNextMealType(meals, current)
+    const lateBreakfast = mealType === 'lunch' && isLateBreakfast(meals, current)
+    if (lateBreakfast || mealTimeWarning(mealType, current)) {
+      setMealCheck({ type: mealType, lateBreakfast })
+      return
+    }
+    void handleStartMeal(mealType)
+  }
+
+  const handleStartMeal = async (mealType: MealType) => {
+    setMealCheck(null)
     const current = new Date()
     // 기기엔 바로 적혀 화면은 기다리지 않음
-    const mealType = getNextMealType(meals, current)
     const saving = saveMealStart(mealType, current)
     // 첫 식사 시작 때 한 번만 알림 허용 안내(식사는 이미 기록됨)
     const firstMeal = !permissionAsked
@@ -304,8 +322,8 @@ function TodayPage() {
       .getState()
       .meals.find((item) => item.type === mealType && item.startedAt === current.toISOString())?.id
     if (!mealId) return
-    const warning = mealTimeWarning(mealType, current)
-    const started = `${warning ? `${warning} · ` : ''}${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
+    // 시간대 경고는 누르기 전 확인 시트에서 이미 받음
+    const started = `${MEAL_LABEL[mealType]} 식사 시작을 적었어요`
     // 첫 식사는 알림 안내가 끝난 뒤 되돌리기를 띄움(안내 토스트 대신)
     if (firstMeal) {
       const undo = { message: started, mealId }
@@ -639,7 +657,7 @@ function TodayPage() {
             state={heroState}
             now={now}
             postMealHours={criteria.postMealHours}
-            onStartMeal={() => void handleStartMeal()}
+            onStartMeal={requestStartMeal}
             onInputGlucose={openGlucoseSheet}
             onSkipMeal={(mealId) => {
               // 다른 기기에서 이미 식후 혈당을 적었으면 건너뛰지 않고 알림
@@ -802,6 +820,25 @@ function TodayPage() {
           onClose={() => setEditingStart(null)}
         />
       )}
+      {mealCheck &&
+        (mealCheck.lateBreakfast ? (
+          <ConfirmSheet
+            title="아침 식사인가요?"
+            description="10시가 지나서 점심으로 적으려고 해요"
+            confirmLabel="아침 식사 시작"
+            onConfirm={() => void handleStartMeal('breakfast')}
+            secondary={{ label: '점심 식사 시작', onClick: () => void handleStartMeal('lunch') }}
+            onClose={() => setMealCheck(null)}
+          />
+        ) : (
+          <ConfirmSheet
+            title={`지금은 ${MEAL_LABEL[mealCheck.type]} 시간대가 아니에요`}
+            description={`그래도 ${MEAL_LABEL[mealCheck.type]} 식사를 시작할까요?\n간식은 아래 바로가기에서 적을 수 있어요`}
+            confirmLabel={`${MEAL_LABEL[mealCheck.type]} 식사 시작`}
+            onConfirm={() => void handleStartMeal(mealCheck.type)}
+            onClose={() => setMealCheck(null)}
+          />
+        ))}
       {deniedSheet && <NotificationDeniedSheet onClose={() => setDeniedSheet(false)} />}
       {permissionSheet && (
         <NotificationPermissionSheet
