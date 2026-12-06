@@ -422,7 +422,7 @@ export function getHeroState(
     return { kind: 'all-done', count: doneCount ?? todayCount, complete }
   }
 
-  const lastRecordToday =
-    lastRecord && isRecordOfDay(lastRecord, meals, now) ? lastRecord : undefined
+  // 지난 날 기록을 나중에 채워 넣어도 오늘 기록 중 마지막을 보여 줌
+  const lastRecordToday = records.filter((record) => isRecordOfDay(record, meals, now)).at(-1)
   return { kind: 'before-meal', nextMeal, lastRecord: lastRecordToday }
 }
