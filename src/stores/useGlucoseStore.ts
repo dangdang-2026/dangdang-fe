@@ -366,10 +366,15 @@ async function settlePendingReading(id: string) {
   return registeredReadingIds.get(id) ?? null
 }
 
-// 아직 서버에 못 보낸 혈당·식사 수. 로그아웃하면 사라지는 기록
-export function countUnsentGlucose({ records, meals }: Pick<GlucoseState, 'records' | 'meals'>) {
+// 아직 서버에 못 보낸 혈당·식사 · 서버에서 못 지운 혈당 수. 로그아웃하면 사라지는 기록
+export function countUnsentGlucose({
+  records,
+  meals,
+  deletedRecords,
+}: Pick<GlucoseState, 'records' | 'meals' | 'deletedRecords'>) {
   return (
     records.filter((record) => record.pending).length +
+    deletedRecords.filter((record) => record.deletePending).length +
     meals.filter((meal) => meal.pending || meal.itemsPending || meal.skipPending).length
   )
 }
@@ -405,7 +410,15 @@ async function registerReading(record: GlucoseRecord) {
     )
     // 앞서 닿은 등록이면 그때 값이 돌아옴. 그사이 기기에서 고친 값을 다시 보냄(실패하면 pending 그대로 다음에 다시)
     const changes = getReplayChanges(saved, record, serverMealId)
-    if (changes) saved = await updateReading(saved.id, changes)
+    if (changes) {
+      try {
+        saved = await updateReading(saved.id, changes)
+        recordEditedAt.set(saved.id, Date.now())
+      } catch (error) {
+        // 서버가 받아 주지 않는 값(시각 보정 등)이면 등록된 값으로 마무리. 끊김이면 다음에 다시
+        if (isRetryableError(error)) throw error
+      }
+    }
     registeredReadingIds.set(record.id, saved.id)
     const next: GlucoseRecord = {
       ...saved,
@@ -453,12 +466,14 @@ function getReplayChanges(
     toTime(saved.measuredAt) !== toTime(local.measuredAt) && toTime(local.measuredAt) <= Date.now()
   const slotChanged =
     saved.slot !== local.slot || (!!saved.mealType && saved.mealType !== local.mealType)
-  if (!valueChanged && !timeChanged && !slotChanged) return null
+  // 시점이 같아도 다른 날 끼니로 옮겼으면 식사 연결이 다름
+  const mealChanged = !!serverMealId && saved.mealId !== serverMealId
+  if (!valueChanged && !timeChanged && !slotChanged && !mealChanged) return null
   return {
     ...(valueChanged && !local.meterLimit && { value: local.value }),
     measuredAt: local.measuredAt,
     ...(slotChanged && { target: { slot: local.slot, mealType: local.mealType } }),
-    ...(slotChanged && serverMealId && { mealId: serverMealId }),
+    ...((slotChanged || mealChanged) && serverMealId && { mealId: serverMealId }),
   }
 }
 

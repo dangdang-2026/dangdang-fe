@@ -118,12 +118,14 @@ function DataPage() {
     if (preparing) return
     setPreparing(true)
     setToast('기록을 불러오고 있어요')
+    const request = nextStartRequest()
     try {
       const calendar = await getRecordCalendar(startOfDay(now))
-      // 앞서 보낸 첫 기록일 조회가 늦게 끝나도 덮지 않게
-      nextStartRequest()
-      setServerFirst(calendar.firstRecordDate)
-      setStartStatus('ready')
+      // 그사이 기록 지우기 시트가 다시 조회했으면 그 결과를 덮지 않음
+      if (isLatestStartRequest(request)) {
+        setServerFirst(calendar.firstRecordDate)
+        setStartStatus('ready')
+      }
       if (calendar.firstRecordDate) await syncLongRange(calendar.firstRecordDate, now)
     } catch {
       // 기기 기록으로 만듦
