@@ -359,7 +359,8 @@ async function settlePendingReading(id: string) {
   const serverId = registeredReadingIds.get(id) ?? id
   const record = useGlucoseStore.getState().records.find((item) => item.id === serverId)
   if (!record?.pending) return serverId
-  if (!navigator.onLine) return null
+  // 이미 보내는 중이면 연결과 상관없이 끝까지 기다림. 안 기다리면 고친 값이 덮이거나 지운 기록이 서버에 남음
+  if (!navigator.onLine && !sendingReadings.has(serverId)) return null
   await sendPendingReading(record)
   return registeredReadingIds.get(id) ?? null
 }
@@ -760,7 +761,26 @@ export async function editRecord(
   const id = await settlePendingReading(pendingOrServerId)
   // 아직 못 보낸 혈당은 기기에서만 고침. 나중에 보낼 때 고친 값으로 등록됨
   if (id === null) {
-    useGlucoseStore.getState().updateRecord(pendingOrServerId, changes)
+    useGlucoseStore.setState((state) => ({
+      records: state.records.map((record) =>
+        record.id === pendingOrServerId
+          ? {
+              ...record,
+              // 숫자를 적으면 HI · LO 글자 기록에서 숫자 기록으로
+              ...(changes.value !== undefined && { value: changes.value, meterLimit: null }),
+              measuredAt: changes.measuredAt,
+              // 시점을 바꾸면 끼니 연결도 새로. 공복 · 자기 전이면 끊김
+              ...(changes.target && {
+                slot: changes.target.slot,
+                mealType: changes.target.mealType,
+                mealId: changes.mealId,
+                unlinked: undefined,
+              }),
+              ...(!changes.target && changes.mealId && { mealId: changes.mealId }),
+            }
+          : record,
+      ),
+    }))
     return
   }
   const before = useGlucoseStore.getState().records.find((record) => record.id === id)
