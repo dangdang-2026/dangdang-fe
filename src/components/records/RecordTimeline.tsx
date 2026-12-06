@@ -8,7 +8,7 @@ import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import type { Criteria } from '@/types/criteria'
 import type { GlucoseRecord, InsulinRecord, Meal } from '@/types/glucose'
 import { diffCriteria, getCriteriaAt } from '@/utils/criteria'
-import { formatTime, isSameDay } from '@/utils/date'
+import { formatMeridiemTime, formatTime, isSameDay, startOfDay } from '@/utils/date'
 import {
   formatGlucose,
   getLateMinutes,
@@ -25,7 +25,7 @@ type RecordTimelineProps = {
   insulins?: InsulinRecord[]
   // 늦게 잼 계산용 전체 끼니
   allMeals: Meal[]
-  // 이 날 병원 기준이 바뀌었으면 맨 위에 변경 표시
+  // 이 날 병원 기준이 바뀌었으면 바뀐 시각 자리에 변경 표시
   day?: Date
   onSelectRecord?: (record: GlucoseRecord) => void
   onSelectMeal?: (meal: Meal) => void
@@ -36,6 +36,7 @@ type Row =
   | { kind: 'meal'; at: Date; meal: Meal }
   | { kind: 'glucose'; at: Date; record: GlucoseRecord }
   | { kind: 'insulin'; at: Date; insulin: InsulinRecord }
+  | { kind: 'criteria'; at: Date; criteria: Criteria; changes: ReturnType<typeof diffCriteria> }
 
 // 늦게 잼·목표보다 높아요/낮아요 보조 문구. 수정됨은 시점 옆에
 function getRecordNote(record: GlucoseRecord, allMeals: Meal[], criteria: Criteria) {
@@ -63,13 +64,21 @@ function RecordTimeline({
 }: RecordTimelineProps) {
   const foods = useFoods()
   const versions = useCriteriaStore((state) => state.versions)
-  // 적용 단위가 날짜라 그날 바뀐 버전은 하나. 첫 버전(처음 설정)은 빼고 이전 버전과 비교
-  const changed = day
-    ? versions.find((item) => item.version > 1 && isSameDay(new Date(item.appliedFrom), day))
-    : undefined
-  const previous = changed ? versions[versions.indexOf(changed) - 1] : undefined
-  const changeRows = changed && previous ? diffCriteria(previous, changed) : []
+  // 그날 바뀐 기준마다 이전 버전과 비교. 첫 버전(처음 설정)은 뺌
+  const changeRows: Row[] = day
+    ? versions.flatMap((item, index) => {
+        if (item.version <= 1 || index === 0) return []
+        const at = new Date(item.appliedFrom)
+        if (!isSameDay(at, day)) return []
+        const changes = diffCriteria(versions[index - 1], item)
+        return changes.length > 0
+          ? [{ kind: 'criteria' as const, at, criteria: item, changes }]
+          : []
+      })
+    : []
+  // 같은 시각이면 기준 변경이 먼저. 서버도 잰 시각 ≥ 적용 시각이면 새 기준
   const rows: Row[] = [
+    ...changeRows,
     ...meals.map((meal) => ({ kind: 'meal' as const, at: new Date(meal.startedAt), meal })),
     ...records.map((record) => ({
       kind: 'glucose' as const,
@@ -85,25 +94,32 @@ function RecordTimeline({
 
   return (
     <ul className="rounded-3xl bg-white py-1.5">
-      {changeRows.length > 0 && (
-        <li className="px-4 py-2">
-          {/* 이날부터 새 병원 기준으로 비교. 적용 단위가 날짜라 이날 기록은 모두 새 기준 */}
-          <div className="bg-grey-50 flex flex-col gap-1 rounded-2xl px-3.5 py-2.5">
-            <span className="text-grey-700 text-sm leading-normal font-bold">병원 기준 변경</span>
-            <ul className="flex flex-col gap-0.5">
-              {changeRows.map((item) => (
-                <li
-                  key={item.label}
-                  className="text-caption text-grey-500 leading-normal font-medium"
-                >
-                  {item.label} {item.from} → {item.to}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </li>
-      )}
       {rows.map((row) => {
+        if (row.kind === 'criteria') {
+          // 지난 날짜부터 적용한 기준은 그날 0시라 시각은 안 붙임
+          const isWholeDay = row.at.getTime() === startOfDay(row.at).getTime()
+          return (
+            <li key={`criteria-${row.criteria.version}`} className="px-4 py-2">
+              {/* 이 줄 위 기록은 이전 기준, 아래 기록은 새 기준으로 비교 */}
+              <div className="bg-grey-50 flex flex-col gap-1 rounded-2xl px-3.5 py-2.5">
+                <span className="text-grey-700 text-sm leading-normal font-bold">
+                  {isWholeDay ? '병원 기준 변경' : `${formatMeridiemTime(row.at)} 병원 기준 변경`}
+                </span>
+                <ul className="flex flex-col gap-0.5">
+                  {row.changes.map((item) => (
+                    <li
+                      key={item.label}
+                      className="text-caption text-grey-500 leading-normal font-medium"
+                    >
+                      {item.label} {item.from} → {item.to}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          )
+        }
+
         const time = (
           <time dateTime={row.at.toISOString()} className="text-body-3 text-grey-400">
             {formatTime(row.at)}
@@ -154,7 +170,7 @@ function RecordTimeline({
         }
 
         const { record } = row
-        // 기록한 날짜의 기준으로 비교
+        // 잰 시각에 적용 중이던 기준으로 비교
         const criteria = getCriteriaAt(versions, new Date(record.measuredAt))
         const { note, isHigh } = getRecordNote(record, allMeals, criteria)
 

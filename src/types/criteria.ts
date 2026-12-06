@@ -8,7 +8,7 @@ export type Criteria = {
   // 서버 criteriaVersionId. 서버에서 받기 전(기기에만 있는 기준)엔 없음
   id?: number
   version: number
-  // 이 날짜(0시)부터 적용
+  // 이 시각부터 적용. 오늘 바꾸면 바꾼 시각(분 단위), 지난 날짜면 그날 0시
   appliedFrom: string
   // 예: 진료 후 직접 입력
   source: string

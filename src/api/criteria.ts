@@ -16,6 +16,8 @@ type CriteriaVersionResponse = {
   sourceNote: string | null
   // 한국 날짜 yyyy-MM-dd
   effectiveFrom: string
+  // 적용 시작 시각. 오늘 적용이면 등록한 시각(분 단위), 아니면 그날 0시. 서버 배포 전엔 없음
+  effectiveAt?: string
   createdAt: string
 }
 
@@ -47,19 +49,25 @@ function toAppliedFrom(date: string) {
   return new Date(year, month - 1, day).toISOString()
 }
 
-// 서버는 최신 먼저 → 프론트는 오래된 순. 같은 날 여러 번 바꿨으면 나중 것만 (서버 적용 규칙과 같음)
+// 적용 시작 시각. effectiveAt이 없으면(서버 배포 전) 그날 0시
+function toAppliedAt(item: CriteriaVersionResponse) {
+  return item.effectiveAt
+    ? new Date(item.effectiveAt).toISOString()
+    : toAppliedFrom(item.effectiveFrom)
+}
+
+// 서버는 최신 먼저 → 프론트는 오래된 순. 적용 시각이 같으면 나중 것만 (서버 적용 규칙과 같음)
 function toCriteriaVersions(items: CriteriaVersionResponse[]): Criteria[] {
-  const latestPerDay = items.filter(
-    (item, index) =>
-      items.findIndex((other) => other.effectiveFrom === item.effectiveFrom) === index,
+  const latestPerTime = items.filter(
+    (item, index) => items.findIndex((other) => toAppliedAt(other) === toAppliedAt(item)) === index,
   )
-  return latestPerDay.reverse().map((item, index) => {
+  return latestPerTime.reverse().map((item, index) => {
     const slots = (item.measureSlots ?? []).map((slot) => SLOT_FROM_SERVER[slot])
     return {
       id: item.criteriaVersionId,
       // 화면의 v1·v2는 순번이라 서버 id 대신 차례로 매김
       version: index + 1,
-      appliedFrom: index === 0 ? FIRST_APPLIED_FROM : toAppliedFrom(item.effectiveFrom),
+      appliedFrom: index === 0 ? FIRST_APPLIED_FROM : toAppliedAt(item),
       source: item.sourceNote ?? '',
       postMealHours: item.postMealMinutes === null ? null : item.postMealMinutes / 60,
       measureSlots: MEASURE_SLOT_ORDER.filter((key) => slots.includes(key)),

@@ -241,7 +241,7 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
   const footnote = [
     hasPrevious &&
       `${names.previous} = 바로 전 ${period === '1w' ? '7일' : '같은 길이 기간'}(${previousLabel}).`,
-    criteriaChanged && '병원 기준이 바뀐 날부터는 새 기준으로 셌어요.',
+    criteriaChanged && '병원 기준이 바뀐 뒤 기록은 새 기준으로 셌어요.',
     gapNote,
     '숫자의 뜻은 진료에서 확인해 주세요.',
   ]
