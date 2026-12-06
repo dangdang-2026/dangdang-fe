@@ -12,6 +12,9 @@ type RecordDeleteRangeSheetProps = {
   today: Date
   // 가장 오래된 기록 날. 전체 기간 · 직접 고르기 시작
   start: Date
+  // 서버 첫 기록일 확인 상태. 확인 전·실패면 전체 기간을 못 정해 막음
+  startStatus: 'loading' | 'ready' | 'failed'
+  onRetryStart: () => void
   loading: boolean
   onDelete: (range: DateRange) => void
   onClose: () => void
@@ -28,6 +31,8 @@ const LABEL: Record<Choice, string> = {
 function RecordDeleteRangeSheet({
   today,
   start,
+  startStatus,
+  onRetryStart,
   loading,
   onDelete,
   onClose,
@@ -43,12 +48,17 @@ function RecordDeleteRangeSheet({
     return { from: start < today ? start : today, to: today }
   }
   const describe = (key: Choice) => {
-    if (key === 'all') return '지금까지 남긴 모든 기록'
+    if (key === 'all') {
+      if (startStatus === 'loading') return '기록 날짜를 확인하고 있어요'
+      if (startStatus === 'failed') return '기록 날짜를 확인하지 못했어요. 눌러서 다시 확인해요'
+      return '지금까지 남긴 모든 기록'
+    }
     const range = rangeOf(key)
     if (!range) return '시작일과 끝날을 골라요'
     return `${formatMonthDay(range.from)} ~ ${formatMonthDay(range.to)}`
   }
-  const range = rangeOf(choice)
+  const allBlocked = choice === 'all' && startStatus !== 'ready'
+  const range = allBlocked ? null : rangeOf(choice)
   const buttonLabel =
     choice === 'all'
       ? '전체 기록 지우기'
@@ -76,6 +86,7 @@ function RecordDeleteRangeSheet({
                 setChoice(key)
                 // 직접 고르기는 달력 시트로
                 if (key === 'custom') setRangeSheet(true)
+                if (key === 'all' && startStatus === 'failed') onRetryStart()
               }}
             >
               <span

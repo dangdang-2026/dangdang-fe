@@ -116,6 +116,7 @@ function DataPage() {
     try {
       const calendar = await getRecordCalendar(startOfDay(now))
       setServerFirst(calendar.firstRecordDate)
+      setStartStatus('ready')
       if (calendar.firstRecordDate) await syncLongRange(calendar.firstRecordDate, now)
     } catch {
       // 기기 기록으로 만듦
@@ -137,11 +138,20 @@ function DataPage() {
   const [deleteRange, setDeleteRange] = useState(false)
   // 서버가 아는 첫 기록일. 기기엔 최근 31일만 받아 둬서 전체 기간은 이 날부터 지움
   const [serverFirst, setServerFirst] = useState<Date | null>(null)
+  // 서버 첫 기록일을 받기 전·실패하면 전체 기간을 못 정해서 전체 지우기를 막음
+  const [startStatus, setStartStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const loadServerFirst = () => {
+    setStartStatus('loading')
+    getRecordCalendar(startOfDay(now))
+      .then((calendar) => {
+        setServerFirst(calendar.firstRecordDate)
+        setStartStatus('ready')
+      })
+      .catch(() => setStartStatus('failed'))
+  }
   const openDeleteRange = () => {
     setDeleteRange(true)
-    getRecordCalendar(startOfDay(now))
-      .then((calendar) => setServerFirst(calendar.firstRecordDate))
-      .catch(() => {})
+    loadServerFirst()
   }
   const deleteStart = startOfDay(
     new Date(Math.min(firstAt, serverFirst ? serverFirst.getTime() : firstAt)),
@@ -289,6 +299,8 @@ function DataPage() {
           <RecordDeleteRangeSheet
             today={startOfDay(now)}
             start={deleteStart}
+            startStatus={startStatus}
+            onRetryStart={loadServerFirst}
             loading={deletingRange}
             onDelete={(range) => void confirmDeleteRange(range)}
             onClose={() => setDeleteRange(false)}
