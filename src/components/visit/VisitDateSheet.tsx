@@ -5,11 +5,20 @@ import BottomSheet from '@/components/common/BottomSheet'
 import Toast from '@/components/common/Toast'
 import TimeWheelSheet from '@/components/common/TimeWheelSheet'
 import MonthCalendar from '@/components/visit/MonthCalendar'
+import { useNow } from '@/hooks/useNow'
 import { useVisitHospital } from '@/hooks/useVisitHospital'
-import { formatMeridiemTime, formatTime, startOfDay } from '@/utils/date'
+import { formatMeridiemTime, formatTime, isSameDay, startOfDay } from '@/utils/date'
 
 // 시각을 정하지 않았을 때 기본 진료 시각
 const DEFAULT_TIME = '10:30'
+
+// 지금 뒤 가장 가까운 30분 시각. 자정을 넘기면 그날 마지막(23:55)
+function nextHalfHour(now: Date) {
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  const next = Math.min(Math.floor(minutes / 30) * 30 + 30, 23 * 60 + 55)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(Math.floor(next / 60))}:${pad(next % 60)}`
+}
 
 type VisitDateSheetProps = {
   // 처음 묻기(C-01) / 고치기(C-18)
@@ -40,13 +49,20 @@ function VisitDateSheet({
 }: VisitDateSheetProps) {
   const hospital = useVisitHospital()
   const [date, setDate] = useState<Date | null>(initialAt ? startOfDay(initialAt) : null)
-  const [time, setTime] = useState(initialAt ? formatTime(initialAt) : DEFAULT_TIME)
+  const [pickedTime, setPickedTime] = useState(initialAt ? formatTime(initialAt) : null)
   const [timeSheet, setTimeSheet] = useState(false)
+  const now = useNow()
+  // 오늘을 고르고 시각을 안 정했는데 기본 시각이 지났으면 지금 뒤로(지난 시각이면 다녀온 진료가 됨)
+  const isToday = !!date && isSameDay(date, now)
+  const defaultPassed = formatTime(now) >= DEFAULT_TIME
+  const time = pickedTime ?? (isToday && defaultPassed ? nextHalfHour(now) : DEFAULT_TIME)
   // 병원 미입력일 때 칩을 누르면 등록 안내
   const [hospitalToast, setHospitalToast] = useState(false)
 
   const [hours, minutes] = time.split(':').map(Number)
   const timeLabel = formatMeridiemTime(new Date(2000, 0, 1, hours, minutes))
+  // 오늘 이미 지난 시각을 고르면 다녀온 진료로 저장된다고 알림
+  const pastToday = isToday && time <= formatTime(now)
 
   const handleSave = () => {
     if (!date) return
@@ -96,6 +112,11 @@ function VisitDateSheet({
           </span>
         )}
       </div>
+      {pastToday && (
+        <p className="text-sm leading-normal font-medium text-red-500">
+          이미 지난 시각이라 다녀온 진료로 저장돼요
+        </p>
+      )}
 
       <button
         type="button"
@@ -121,7 +142,7 @@ function VisitDateSheet({
           value={time}
           minuteStep={5}
           onDone={(next) => {
-            setTime(next)
+            setPickedTime(next)
             setTimeSheet(false)
           }}
           onClose={() => setTimeSheet(false)}
