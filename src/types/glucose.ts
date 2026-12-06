@@ -111,6 +111,8 @@ export type GlucoseRecord = {
   unlinked?: boolean
   // 기기에만 있는 혈당(오프라인 저장). 연결되면 서버로 보내고 서버 id로 교체
   pending?: boolean
+  // 보냈는데 응답을 못 받음. 서버엔 저장됐을 수 있어 기기에서 지워도 서버에서 지움
+  sendTried?: boolean
 }
 
 // 백엔드 ReadingTiming. 재야 할 시각과 비교(±15분)
