@@ -26,7 +26,7 @@ import {
   isValidTarget,
   toTarget,
 } from '@/utils/criteria'
-import { formatMonthDay, startOfDay } from '@/utils/date'
+import { addDays, formatMonthDay, startOfDay } from '@/utils/date'
 
 // 병원에서 흔히 듣는 목표 범위. 밖이면 한 번 더 확인
 const USUAL_MIN = 60
@@ -45,9 +45,13 @@ function CriteriaPage() {
   const closeToast = useCallback(() => setToast(false), [])
   const today = startOfDay(new Date())
   // 적용일 하한: 지금 기준 시작일보다 앞서면 서버 이력(적용일 순)이 꼬임. v1은 기기에선 '처음'이라 설정을 마친 날
-  const earliest = startOfDay(
-    new Date(current.version === 1 && completedAt ? completedAt : current.appliedFrom),
+  const currentAt = new Date(
+    current.version === 1 && completedAt ? completedAt : current.appliedFrom,
   )
+  const currentDay = startOfDay(currentAt)
+  // 지난 날 중간 시각에 적용된 기준이면 그날 0시는 그 기준보다 앞서 반영이 안 돼서 다음 날부터
+  const earliest =
+    currentAt > currentDay && currentDay < today ? addDays(currentDay, 1) : currentDay
   const clampDate = (date: Date) => {
     const day = startOfDay(date)
     return day < earliest ? earliest : day > today ? today : day
