@@ -254,7 +254,7 @@ function ReportPage() {
 
   // 기간을 받는 중이면 잠깐 기다리게, 못 받았으면 다시 받음. 화면과 다른 기간이 남지 않게
   const waitPeriod = () => {
-    if (periodFailed) {
+    if (periodFailed && periodTry < RETRY_LIMIT) {
       setPeriodTry((count) => count + 1)
       setToast('진료 기간을 불러오지 못했어요. 다시 불러올게요')
       return true
@@ -279,6 +279,8 @@ function ReportPage() {
       setToast('그때 물어볼 것을 불러오는 중이에요. 잠시 후 다시 해 주세요')
       return true
     }
+    // 몇 번 해도 못 받으면(오프라인 등) 막지 않고 화면 기간 그대로 기간 직접으로 남김
+    if (periodFailed) setToast('진료 기간을 불러오지 못해 화면에 보이는 기간으로 전해요')
     if (periodPending) setToast('진료 기간을 불러오는 중이에요. 잠시 후 다시 해 주세요')
     return periodPending
   }

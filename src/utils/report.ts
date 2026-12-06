@@ -1,4 +1,4 @@
-import { MEAL_ORDER } from '@/constants/glucose'
+import { DAY_END_HOUR, MEAL_ORDER } from '@/constants/glucose'
 import type { Criteria, MeasureSlotKey } from '@/types/criteria'
 import type { GlucoseRecord, InsulinRecord, Meal, MeasureSlot, MealType } from '@/types/glucose'
 import { formatDuration, getCriteriaAt, getCriteriaOfDay } from '@/utils/criteria'
@@ -69,6 +69,22 @@ export type ServerReport = {
 
 // 리포트 표의 열 순서
 const SLOT_KEYS: SlotKey[] = ['fasting', ...MEAL_ORDER, 'bedtime']
+
+// 오늘 이 시각이 지나면 그 잴 때를 놓친 것으로 봄. 자기 전은 하루가 끝나야 셈
+const SLOT_PASSED_HOUR: Record<SlotKey, number> = {
+  fasting: 11,
+  breakfast: 13,
+  lunch: 18,
+  dinner: DAY_END_HOUR + 1,
+  bedtime: 24,
+}
+
+// 오늘 그 잴 때가 지났는지. 시각이 지났거나 그 뒤 잴 때를 이미 쟀으면 지난 것
+function isSlotPassed(key: SlotKey, measured: SlotKey[], now: Date) {
+  if (now.getHours() >= SLOT_PASSED_HOUR[key]) return true
+  const index = SLOT_KEYS.indexOf(key)
+  return measured.some((item) => SLOT_KEYS.indexOf(item) > index)
+}
 
 function getSlotKey(record: GlucoseRecord): SlotKey {
   // 혈당은 간식을 안 재서 snack일 일은 없지만, 타입상 점심으로 폴백
@@ -145,6 +161,8 @@ type BuildReportParams = {
   missed?: ReportMissed | null
   // 서버 리포트 본문. 있으면 기기 기록 대신 서버 원값 · 판정으로
   server?: ServerReport | null
+  // 오늘 아직 잴 때가 안 된 칸을 빈칸에서 빼는 기준 시각
+  now?: Date
 }
 
 // 기간 기록을 시점별로 모음. 해석 없이 개수·원값만
@@ -156,6 +174,7 @@ export function buildReport({
   versions,
   missed,
   server,
+  now = new Date(),
 }: BuildReportParams): Report {
   // 시점 이름·목표 유무는 리포트 마지막 날 기준
   const { targets, postMealHours } = getCriteriaOfDay(versions, to)
@@ -209,7 +228,7 @@ export function buildReport({
     days.push({ date, cells })
   }
 
-  // 빈칸: 서버가 주면 놓친 측정 알림 그대로, 없으면 기록 있는 날 그날 기준의 재는 때 중 빠진 칸
+  // 빈칸: 서버가 주면 놓친 측정 알림 그대로, 없으면 기록 있는 날 그날 기준의 재는 때 중 빠진 칸(오늘은 지난 잴 때만)
   const missedCells =
     missed?.cells ??
     new Set(
@@ -217,7 +236,12 @@ export function buildReport({
         .filter((day) => Object.keys(day.cells).length > 0)
         .flatMap((day) =>
           getCriteriaOfDay(versions, day.date)
-            .measureSlots.filter((key) => !day.cells[key])
+            .measureSlots.filter(
+              (key) =>
+                !day.cells[key] &&
+                (!isSameDay(day.date, now) ||
+                  isSlotPassed(key, Object.keys(day.cells) as SlotKey[], now)),
+            )
             .map((key) => missedCellKey(day.date, key)),
         ),
     )
