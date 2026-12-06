@@ -10,6 +10,8 @@ type MonthCalendarProps = {
   today: Date
   // 고를 수 있는 쪽. 진료일은 오늘부터, 진단일은 오늘까지
   pick?: 'future' | 'past'
+  // 이 날보다 앞은 못 고름
+  min?: Date
   onSelect: (date: Date) => void
 }
 
@@ -22,7 +24,7 @@ function getMonthCells(year: number, month: number) {
 }
 
 // Figma C-01 달력
-function MonthCalendar({ selected, today, pick = 'future', onSelect }: MonthCalendarProps) {
+function MonthCalendar({ selected, today, pick = 'future', min, onSelect }: MonthCalendarProps) {
   const base = selected ?? today
   const [view, setView] = useState({ year: base.getFullYear(), month: base.getMonth() })
   const cells = getMonthCells(view.year, view.month)
@@ -70,7 +72,7 @@ function MonthCalendar({ selected, today, pick = 'future', onSelect }: MonthCale
         ))}
         {cells.map((day, index) => {
           if (!day) return <span key={`empty-${index}`} />
-          const isBlocked = pick === 'future' ? day < today : day > today
+          const isBlocked = (pick === 'future' ? day < today : day > today) || (!!min && day < min)
           const isSelected = !!selected && isSameDay(day, selected)
           const isToday = isSameDay(day, today)
           const style = isSelected

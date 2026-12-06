@@ -10,6 +10,8 @@ export type Criteria = {
   version: number
   // 이 시각부터 적용. 오늘 바꾸면 바꾼 시각(분 단위), 지난 날짜면 그날 0시
   appliedFrom: string
+  // 서버가 정한 실제 적용 시각. 첫 버전은 appliedFrom을 옛날로 둬서 따로 보관
+  effectiveAt?: string
   // 예: 진료 후 직접 입력
   source: string
   // 식후 측정 시점(시간). 모르면 null

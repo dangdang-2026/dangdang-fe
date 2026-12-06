@@ -38,7 +38,7 @@ const SLOT_TO_SERVER: Record<MeasureSlotKey, ServerMeasureSlot> = {
 }
 
 // 저장할 때 넘기는 값. 순번·적용일은 서버·스토어가 정함
-export type CriteriaInput = Omit<Criteria, 'id' | 'version' | 'appliedFrom'>
+export type CriteriaInput = Omit<Criteria, 'id' | 'version' | 'appliedFrom' | 'effectiveAt'>
 
 // 첫 버전은 아주 옛날부터 적용해 이전 기록도 비교되게 (useCriteriaStore와 같은 값)
 export const FIRST_APPLIED_FROM = new Date(2000, 0, 1).toISOString()
@@ -72,6 +72,7 @@ function toCriteriaVersions(items: CriteriaVersionResponse[]): Criteria[] {
       // 화면의 v1·v2는 순번이라 서버 id 대신 차례로 매김
       version: index + 1,
       appliedFrom: index === 0 ? FIRST_APPLIED_FROM : toAppliedAt(item),
+      effectiveAt: toAppliedAt(item),
       source: item.sourceNote ?? '',
       postMealHours: item.postMealMinutes === null ? null : item.postMealMinutes / 60,
       measureSlots: MEASURE_SLOT_ORDER.filter((key) => slots.includes(key)),
