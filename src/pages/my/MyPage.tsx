@@ -35,7 +35,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useFoodStore } from '@/stores/useFoodStore'
 import { useMealSettingsStore } from '@/stores/useMealSettingsStore'
 import { useNotificationStore } from '@/stores/useNotificationStore'
-import { sendUnsentGlucose } from '@/stores/useGlucoseStore'
+import { countUnsentGlucose, sendUnsentGlucose, useGlucoseStore } from '@/stores/useGlucoseStore'
 import { CARE_MODE_LABEL, useProfileStore } from '@/stores/useProfileStore'
 import { useVisitStore } from '@/stores/useVisitStore'
 import { leaveAfterLogout } from '@/utils/auth'
@@ -73,6 +73,8 @@ function MyPage() {
   const hideOnLockScreen = useNotificationStore((state) => state.hideOnLockScreen)
   const logout = useAuthStore((state) => state.logout)
   const [logoutSheet, setLogoutSheet] = useState(false)
+  // 로그아웃하면 사라지는 못 보낸 기록 수. 보내지면 시트 안내도 바로 바뀜
+  const unsentCount = useGlucoseStore(countUnsentGlucose)
   const [loggingOut, setLoggingOut] = useState(false)
   const [shopping, setShopping] = useState<{ likedCount: number; recentCount: number } | null>(null)
 
@@ -325,7 +327,11 @@ function MyPage() {
           <button
             type="button"
             className="text-grey-500 font-medium underline"
-            onClick={() => setLogoutSheet(true)}
+            onClick={() => {
+              // 시트를 보는 동안 못 보낸 기록을 한 번 더 보내 봄
+              void sendUnsentGlucose().catch(() => {})
+              setLogoutSheet(true)
+            }}
           >
             로그아웃
           </button>
@@ -335,6 +341,7 @@ function MyPage() {
 
       {logoutSheet && (
         <LogoutSheet
+          unsentCount={unsentCount}
           onLogout={async () => {
             if (loggingOut) return
             setLoggingOut(true)

@@ -26,7 +26,7 @@ import {
   isValidTarget,
   toTarget,
 } from '@/utils/criteria'
-import { formatMonthDay, startOfDay } from '@/utils/date'
+import { addDays, formatMonthDay, startOfDay } from '@/utils/date'
 
 // 병원에서 흔히 듣는 목표 범위. 밖이면 한 번 더 확인
 const USUAL_MIN = 60
@@ -44,10 +44,16 @@ function CriteriaPage() {
   const [toast, setToast] = useState(false)
   const closeToast = useCallback(() => setToast(false), [])
   const today = startOfDay(new Date())
-  // 적용일 하한: 지금 기준 시작일보다 앞서면 서버 이력(적용일 순)이 꼬임. v1은 기기에선 '처음'이라 설정을 마친 날
-  const earliest = startOfDay(
-    new Date(current.version === 1 && completedAt ? completedAt : current.appliedFrom),
+  // 적용일 하한: 지금 기준 시작일보다 앞서면 서버 이력(적용일 순)이 꼬임. v1은 기기에선 '처음'이라 서버 적용 시각, 없으면 설정을 마친 날
+  const currentAt = new Date(
+    current.version === 1
+      ? (current.effectiveAt ?? completedAt ?? current.appliedFrom)
+      : current.appliedFrom,
   )
+  const currentDay = startOfDay(currentAt)
+  // 지난 날 중간 시각에 적용된 기준이면 그날 0시는 그 기준보다 앞서 반영이 안 돼서 다음 날부터
+  const earliest =
+    currentAt > currentDay && currentDay < today ? addDays(currentDay, 1) : currentDay
   const clampDate = (date: Date) => {
     const day = startOfDay(date)
     return day < earliest ? earliest : day > today ? today : day
@@ -57,6 +63,8 @@ function CriteriaPage() {
   const [effectiveFrom, setEffectiveFrom] = useState(() =>
     clampDate(nextVisitAt && new Date(nextVisitAt) <= new Date() ? new Date(nextVisitAt) : today),
   )
+  // 화면에 있는 동안 기준이 바뀌어 하한이 올라가도 표시·저장이 같은 날짜를 쓰게
+  const applyFrom = clampDate(effectiveFrom)
   const [pickingDate, setPickingDate] = useState(false)
   const [confirmUnusual, setConfirmUnusual] = useState(false)
   // 바꾼 게 있는데 그냥 나가면 입력값이 날아가서, 커뮤니티 글쓰기처럼 한 번 확인
@@ -94,8 +102,8 @@ function CriteriaPage() {
     setConfirmUnusual(false)
     setSaving(true)
     try {
-      // 고른 뒤 기준이 바뀌었을 수 있어 저장 직전에 한 번 더 맞춤. 오늘이어도 같은 날을 보냄
-      const appliedFrom = clampDate(effectiveFrom)
+      // 오늘이어도 같은 날을 보냄
+      const appliedFrom = applyFrom
       await saveCriteria({ ...draft, source: '진료 후 직접 입력' }, appliedFrom)
       // 지난 날짜부터면 서버가 그날부터 잰 기록을 새 기준으로 다시 판정해서, 그 기간 판정을 다시 받음
       if (appliedFrom < today) void syncLongRange(appliedFrom, today)
@@ -191,7 +199,7 @@ function CriteriaPage() {
             </ul>
           )}
           <p className="text-grey-500 text-xs leading-normal">
-            {formatMonthDay(effectiveFrom)}부터 적용 ·{' '}
+            {formatMonthDay(applyFrom)}부터 적용 ·{' '}
             <button
               type="button"
               className="text-grey-700 font-bold underline"
@@ -200,10 +208,10 @@ function CriteriaPage() {
               바꾸기
             </button>
             <br />
-            {/* 어제 이전부터 적용하면 서버가 그날부터 잰 혈당도 새 기준으로 다시 판정 */}
-            {effectiveFrom < today
-              ? `${formatMonthDay(effectiveFrom)}부터 잰 기록도 새 기준으로 다시 세요`
-              : '이전 기록은 그때 기준으로 표시해요'}
+            {/* 어제 이전부터 적용하면 서버가 그날부터 잰 혈당도 다시 판정. 오늘이면 저장한 시각부터 */}
+            {applyFrom < today
+              ? `${formatMonthDay(applyFrom)}부터 잰 기록도 새 기준으로 다시 세요`
+              : '지금부터 잰 기록에 새 기준을 적용해요 · 그 전 기록은 그대로예요'}
           </p>
         </section>
       </div>
@@ -221,10 +229,11 @@ function CriteriaPage() {
       {pickingDate && (
         <ProfileDateSheet
           title="언제부터 적용할까요?"
-          description="진료일을 골라 주세요. 그날 기록부터 새 기준으로 세요."
-          initialDate={effectiveFrom}
+          description="진료일을 골라 주세요. 지난 날이면 그날 기록부터, 오늘이면 지금부터 새 기준으로 세요."
+          initialDate={applyFrom}
           today={today}
           pick="past"
+          min={earliest}
           submitLabel={(date) => `${formatMonthDay(date)}부터 적용`}
           onSave={(date) => {
             setEffectiveFrom(clampDate(date))

@@ -9,6 +9,8 @@ type ProfileDateSheetProps = {
   initialDate: Date | null
   today: Date
   pick: 'future' | 'past'
+  // 이 날보다 앞은 못 고름
+  min?: Date
   // 기본 '저장'. 고른 날짜를 넣으려면 함수로
   submitLabel?: string | ((date: Date) => string)
   onSave: (date: Date) => void
@@ -22,6 +24,7 @@ function ProfileDateSheet({
   initialDate,
   today,
   pick,
+  min,
   submitLabel = '저장',
   onSave,
   onClose,
@@ -40,7 +43,7 @@ function ProfileDateSheet({
         <p className="text-t6 text-grey-700">{description}</p>
       </div>
 
-      <MonthCalendar selected={date} today={today} pick={pick} onSelect={setDate} />
+      <MonthCalendar selected={date} today={today} pick={pick} min={min} onSelect={setDate} />
 
       <button
         type="button"

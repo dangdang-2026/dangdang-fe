@@ -38,7 +38,8 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     stage: 'home-eating',
-    target: { text: '지금 입력' },
+    // 홈 바로가기 버튼
+    target: { text: '혈당 입력' },
     title: '혈당 수치만 입력해 주세요!',
     description: '조금 늦게 측정해도 괜찮아요. 실제 측정한 시각으로 기록돼요.',
   },

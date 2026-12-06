@@ -36,6 +36,11 @@ type DataRow = {
   onClick?: () => void
 }
 
+// 서버 첫 기록일 조회 번호. 다시 시도해 겹치면 마지막 조회 결과만 반영
+let startRequest = 0
+const nextStartRequest = () => ++startRequest
+const isLatestStartRequest = (request: number) => request === startRequest
+
 // Figma M-07 데이터 · 개인정보 · M-08 탈퇴 확인
 function DataPage() {
   const goBack = useGoBack(ROUTES.MY)
@@ -113,9 +118,14 @@ function DataPage() {
     if (preparing) return
     setPreparing(true)
     setToast('기록을 불러오고 있어요')
+    const request = nextStartRequest()
     try {
       const calendar = await getRecordCalendar(startOfDay(now))
-      setServerFirst(calendar.firstRecordDate)
+      // 그사이 기록 지우기 시트가 다시 조회했으면 그 결과를 덮지 않음
+      if (isLatestStartRequest(request)) {
+        setServerFirst(calendar.firstRecordDate)
+        setStartStatus('ready')
+      }
       if (calendar.firstRecordDate) await syncLongRange(calendar.firstRecordDate, now)
     } catch {
       // 기기 기록으로 만듦
@@ -137,11 +147,24 @@ function DataPage() {
   const [deleteRange, setDeleteRange] = useState(false)
   // 서버가 아는 첫 기록일. 기기엔 최근 31일만 받아 둬서 전체 기간은 이 날부터 지움
   const [serverFirst, setServerFirst] = useState<Date | null>(null)
+  // 서버 첫 기록일을 받기 전·실패하면 전체 기간을 못 정해서 전체 지우기를 막음
+  const [startStatus, setStartStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const loadServerFirst = () => {
+    const request = nextStartRequest()
+    setStartStatus('loading')
+    getRecordCalendar(startOfDay(now))
+      .then((calendar) => {
+        if (!isLatestStartRequest(request)) return
+        setServerFirst(calendar.firstRecordDate)
+        setStartStatus('ready')
+      })
+      .catch(() => {
+        if (isLatestStartRequest(request)) setStartStatus('failed')
+      })
+  }
   const openDeleteRange = () => {
     setDeleteRange(true)
-    getRecordCalendar(startOfDay(now))
-      .then((calendar) => setServerFirst(calendar.firstRecordDate))
-      .catch(() => {})
+    loadServerFirst()
   }
   const deleteStart = startOfDay(
     new Date(Math.min(firstAt, serverFirst ? serverFirst.getTime() : firstAt)),
@@ -289,6 +312,8 @@ function DataPage() {
           <RecordDeleteRangeSheet
             today={startOfDay(now)}
             start={deleteStart}
+            startStatus={startStatus}
+            onRetryStart={loadServerFirst}
             loading={deletingRange}
             onDelete={(range) => void confirmDeleteRange(range)}
             onClose={() => setDeleteRange(false)}

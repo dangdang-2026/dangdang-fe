@@ -94,7 +94,13 @@ function HeroCard({
         />
       )
     case 'all-done':
-      return <AllDoneHero postMealHours={postMealHours} count={state.count} />
+      return (
+        <AllDoneHero
+          postMealHours={postMealHours}
+          count={state.count}
+          complete={state.complete}
+        />
+      )
     case 'day-end':
       return (
         <DayEndHero

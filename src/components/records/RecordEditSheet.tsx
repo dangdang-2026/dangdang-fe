@@ -18,7 +18,8 @@ import { getSlotLabel, isValidGlucose } from '@/utils/glucose'
 type RecordEditSheetProps = {
   record: GlucoseRecord
   onClose: () => void
-  onSaved: () => void
+  // local: 아직 못 보낸 혈당이라 기기에서만 고침
+  onSaved: (where: 'server' | 'local') => void
   onDelete: () => void
 }
 
@@ -68,10 +69,7 @@ function RecordEditSheet({
   const [day, setDay] = useState(startOfDay(measuredAt))
   const [time, setTime] = useState(formatTime(measuredAt))
   const [picker, setPicker] = useState<'slot' | 'date' | 'time' | null>(null)
-  const criteria = getCriteriaAt(
-    useCriteriaStore((state) => state.versions),
-    day,
-  )
+  const versions = useCriteriaStore((state) => state.versions)
 
   const value = Number(digits)
   // HI · LO 기록을 빈칸 그대로 두면 글자를 지킴
@@ -81,6 +79,8 @@ function RecordEditSheet({
   const [hours, minutes] = time.split(':').map(Number)
   const nextMeasuredAt = new Date(day)
   nextMeasuredAt.setHours(hours, minutes)
+  // 고친 측정 시각에 적용되는 기준. 서버도 잰 시각을 고치면 그 시각 기준으로 다시 붙임
+  const criteria = getCriteriaAt(versions, nextMeasuredAt)
   // 서버가 지금보다 뒤 시각은 받지 않음
   const isFuture = nextMeasuredAt > now
   const target = SLOT_TARGET[slotKey]
@@ -114,7 +114,7 @@ function RecordEditSheet({
     setSaving(true)
     setSaveError(null)
     try {
-      await editRecord(
+      const where = await editRecord(
         record.id,
         {
           ...(!keepMeterLimit && { value }),
@@ -125,7 +125,7 @@ function RecordEditSheet({
         // 시트를 연 시점(충돌 시 다시 받은) 버전
         record.updatedAt,
       )
-      onSaved()
+      onSaved(where)
     } catch (error) {
       const code = getErrorCode(error) ?? ''
       // 충돌이면 다시 받은 값으로 칸을 바꿔 옛 값으로 덮어쓰지 않게

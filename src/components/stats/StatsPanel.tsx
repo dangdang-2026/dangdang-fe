@@ -8,7 +8,7 @@ import { useDelayedFlag } from '@/hooks/useDelayedFlag'
 import { useReadingStats } from '@/hooks/useReadingStats'
 import { useRecordStart } from '@/hooks/useRecordStart'
 import { useCriteriaStore } from '@/stores/useCriteriaStore'
-import { countCriteriaChanges, formatDuration, getCriteriaAt } from '@/utils/criteria'
+import { countCriteriaChanges, formatDuration, getCriteriaOfDay } from '@/utils/criteria'
 import { addDays } from '@/utils/date'
 import {
   PERIOD_DAYS,
@@ -29,7 +29,6 @@ import {
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const PERIODS: StatsPeriod[] = ['1w', '2w', '1m', '3m', 'custom']
-const DAY_MS = 24 * 60 * 60 * 1000
 
 // 서버 통계를 받기 전·실패했을 때 쓰는 빈 값
 const EMPTY_STATS: PeriodStats = {
@@ -158,9 +157,7 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
 
   const targetOf = (date: Date) => {
     // 기준이 바뀐 날부터 새 기준. 그날 끝 시각으로 봄
-    const version = versions.length
-      ? getCriteriaAt(versions, new Date(date.getTime() + DAY_MS - 1))
-      : null
+    const version = versions.length ? getCriteriaOfDay(versions, date) : null
     if (!version) return null
     if (slot === 'fasting') return version.targets.fasting
     return version.postMealHours ? version.targets.postMeal : null
@@ -241,7 +238,7 @@ function StatsPanel({ today, view, onViewChange }: StatsPanelProps) {
   const footnote = [
     hasPrevious &&
       `${names.previous} = 바로 전 ${period === '1w' ? '7일' : '같은 길이 기간'}(${previousLabel}).`,
-    criteriaChanged && '병원 기준이 바뀐 날부터는 새 기준으로 셌어요.',
+    criteriaChanged && '병원 기준이 바뀐 뒤 기록은 새 기준으로 셌어요.',
     gapNote,
     '숫자의 뜻은 진료에서 확인해 주세요.',
   ]
