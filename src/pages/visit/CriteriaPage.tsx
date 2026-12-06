@@ -71,7 +71,8 @@ function CriteriaPage() {
   const [leaving, setLeaving] = useState(false)
   // 진료 후 메모 정리에서 왔으면 체크한 값으로 채움
   const prefill = (useLocation().state as { prefill?: CriteriaPrefill } | null)?.prefill ?? {}
-  const [hours, setHours] = useState(prefill.postMealHours ?? current.postMealHours ?? 1)
+  // 모름(null)이면 모름 그대로 두고 고를 때만 바꿈
+  const [hours, setHours] = useState<number | null>(prefill.postMealHours ?? current.postMealHours)
   const [slots, setSlots] = useState<MeasureSlotKey[]>(prefill.measureSlots ?? current.measureSlots)
   const [fasting, setFasting] = useState(String(prefill.fasting ?? current.targets.fasting ?? ''))
   const [postMeal, setPostMeal] = useState(
@@ -163,7 +164,7 @@ function CriteriaPage() {
           <div className="flex gap-2.5">
             <TargetField label="공복" value={fasting} onChange={setFasting} />
             <TargetField
-              label={`식후 ${formatDuration(hours)}`}
+              label={hours ? `식후 ${formatDuration(hours)}` : '식후'}
               value={postMeal}
               onChange={setPostMeal}
             />

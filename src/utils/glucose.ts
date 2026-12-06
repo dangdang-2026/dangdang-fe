@@ -363,6 +363,15 @@ export function isDayEnd(now: Date) {
   return now.getHours() >= DAY_END_HOUR
 }
 
+// 잰 시각이 가장 늦은 기록. 지난 기록을 나중에 채우면 배열 끝에 붙어 순서로는 못 믿어서
+function getLatestRecord(records: GlucoseRecord[]) {
+  return records.reduce<GlucoseRecord | undefined>(
+    (latest, record) =>
+      !latest || new Date(record.measuredAt) >= new Date(latest.measuredAt) ? record : latest,
+    undefined,
+  )
+}
+
 // 히어로 카드 상태 우선순위: 측정 대기 > 저장 직후 > 모두 완료 > 하루 정리 > 식사 전 > 첫날
 export function getHeroState(
   meals: Meal[],
@@ -387,7 +396,7 @@ export function getHeroState(
   const nextMeal = getNextMealType(meals, now)
   // 저녁까지 다 시작했거나 늦은 밤까지 저녁을 걸러 더 시작할 끼니가 없는 상태. 끝낸 끼니를 다시 제안하지 않게
   const noMoreMeals = !hasUnstartedMeal(meals, now) || isDinnerSkipped(now)
-  const lastRecord = records.at(-1)
+  const lastRecord = getLatestRecord(records)
   // 저장 직후 카드도 다음 끼니를 제안하므로, 남은 끼니가 없으면 건너뛰고 하루 정리로
   if (
     !noMoreMeals &&
@@ -423,6 +432,8 @@ export function getHeroState(
   }
 
   // 지난 날 기록을 나중에 채워 넣어도 오늘 기록 중 마지막을 보여 줌
-  const lastRecordToday = records.filter((record) => isRecordOfDay(record, meals, now)).at(-1)
+  const lastRecordToday = getLatestRecord(
+    records.filter((record) => isRecordOfDay(record, meals, now)),
+  )
   return { kind: 'before-meal', nextMeal, lastRecord: lastRecordToday }
 }
