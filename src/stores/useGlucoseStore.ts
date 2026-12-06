@@ -675,6 +675,12 @@ type ServerRangeData = {
 
 const toTime = (iso: string) => new Date(iso).getTime()
 
+// 받는 사이 지운 혈당·식사와 고친 혈당. 늦게 온 응답이 되살리거나 고치기 전 값으로 덮지 않게 (인슐린과 같은 방식)
+const removedAt = new Map<string, number>()
+const recordEditedAt = new Map<string, number>()
+const changedSince = (map: Map<string, number>, id: string, startedAt: number) =>
+  (map.get(id) ?? 0) >= startedAt
+
 // 기간 하나만 서버 기록으로 맞춤. 음식 · 건너뜀 · 처음 값처럼 기기에만 있는 정보는 유지
 // 요청 전에 있던 기록 중 응답에 없는 것만 지움(서버에서 지운 것). 요청하는 사이 새로 적은 건 남김
 export async function syncServerRange<T extends ServerRangeData>(load: () => Promise<T>) {
@@ -690,8 +696,14 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
     return time >= from && time < to
   }
 
+  // 요청한 뒤 지운 기록은 응답에 있어도 버림
+  const freshMeals = data.meals.filter((meal) => !changedSince(removedAt, meal.id, startedAt))
+  const freshRecords = data.records.filter(
+    (record) => !changedSince(removedAt, record.id, startedAt),
+  )
+
   useGlucoseStore.setState((state) => {
-    const serverMeals = new Map(data.meals.map((meal) => [meal.id, meal]))
+    const serverMeals = new Map(freshMeals.map((meal) => [meal.id, meal]))
     const keptMeals = state.meals.filter(
       (meal) =>
         meal.pending ||
@@ -705,12 +717,12 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
         const server = serverMeals.get(meal.id)
         return server ? mergeServerMeal(server, meal) : meal
       }),
-      ...data.meals
+      ...freshMeals
         .filter((meal) => !localMealIds.has(meal.id))
         .map((meal) => mergeServerMeal(meal)),
     ].sort((a, b) => toTime(a.startedAt) - toTime(b.startedAt))
 
-    const serverRecords = new Map(data.records.map((record) => [record.id, record]))
+    const serverRecords = new Map(freshRecords.map((record) => [record.id, record]))
     const keptRecords = state.records.filter(
       (record) =>
         // 기기에만 있는 혈당(오프라인 저장)은 서버에 없어도 남김
@@ -723,6 +735,8 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
     const records = [
       ...keptRecords.map((record) => {
         const server = serverRecords.get(record.id)
+        // 요청한 뒤 고쳤으면 고친 기기 값 유지
+        if (changedSince(recordEditedAt, record.id, startedAt)) return record
         // 끼니 연결은 서버에 없을 때만 기기 값으로
         return server
           ? {
@@ -734,7 +748,7 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
             }
           : record
       }),
-      ...data.records.filter((record) => !localRecordIds.has(record.id)),
+      ...freshRecords.filter((record) => !localRecordIds.has(record.id)),
     ].sort((a, b) => toTime(a.measuredAt) - toTime(b.measuredAt))
 
     if (!data.insulins) return { meals, records }
@@ -787,6 +801,7 @@ export async function editRecord(
   try {
     // 화면을 열 때 받은 updatedAt을 보내 그사이 다른 곳에서 고쳤는지 확인(409 READING_40903)
     const saved = await updateReading(id, { ...changes, expectedUpdatedAt })
+    recordEditedAt.set(id, Date.now())
     useGlucoseStore.getState().updateRecord(id, changes)
     useGlucoseStore.setState((state) => ({
       records: state.records.map((record) =>
@@ -864,7 +879,10 @@ export async function removeMeal(id: string) {
   const targetId = registeredMealIds.get(id) ?? id
   const meal = useGlucoseStore.getState().meals.find((item) => item.id === targetId)
   if (!meal) return false
-  if (!meal.pending) await deleteMeal(targetId)
+  if (!meal.pending) {
+    await deleteMeal(targetId)
+    removedAt.set(targetId, Date.now())
+  }
   removedMeals.set(targetId, meal)
   // 되돌릴 수 있는 5분이 지나면 잊음
   window.setTimeout(() => removedMeals.delete(targetId), UNDO_MS)
@@ -890,6 +908,7 @@ const UNDO_MS = 5 * 60 * 1000
 // 지운 식사 되돌리기. 서버가 되살린 식사에 기기 정보를 합쳐 다시 넣음
 export async function restoreMeal(id: string) {
   const server = await restoreMealApi(id)
+  removedAt.delete(id)
   const local = removedMeals.get(id)
   removedMeals.delete(id)
   if (!server) return
@@ -915,6 +934,7 @@ export async function removeRecord(pendingOrServerId: string): Promise<'removed'
     dropRecord(id)
     return 'gone'
   }
+  removedAt.set(id, Date.now())
   useGlucoseStore.getState().deleteRecord(id)
   return 'removed'
 }
@@ -934,6 +954,7 @@ export async function restoreRecord(pendingOrServerId: string) {
     return
   }
   const saved = await restoreReading(id)
+  removedAt.delete(id)
   useGlucoseStore.setState((state) => {
     const before = state.deletedRecords.find((record) => record.id === id)
     const record = {
