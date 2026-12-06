@@ -77,8 +77,10 @@ function RecordEditSheet({
   const isInvalid = !keepMeterLimit && !isValidGlucose(value)
 
   const [hours, minutes] = time.split(':').map(Number)
-  const nextMeasuredAt = new Date(day)
-  nextMeasuredAt.setHours(hours, minutes)
+  // 날짜 · 시각을 안 바꿨으면 원래 시각 그대로(분 단위로 다시 만들면 초가 잘려 고친 것이 됨)
+  const timeKept = isSameDay(day, measuredAt) && time === formatTime(measuredAt)
+  const nextMeasuredAt = timeKept ? measuredAt : new Date(day)
+  if (!timeKept) nextMeasuredAt.setHours(hours, minutes)
   // 고친 측정 시각에 적용되는 기준. 서버도 잰 시각을 고치면 그 시각 기준으로 다시 붙임
   const criteria = getCriteriaAt(versions, nextMeasuredAt)
   // 서버가 지금보다 뒤 시각은 받지 않음
