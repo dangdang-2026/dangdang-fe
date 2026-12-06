@@ -408,6 +408,6 @@ export function getHeroState(
   }
 
   const lastRecordToday =
-    lastRecord && isSameDay(new Date(lastRecord.measuredAt), now) ? lastRecord : undefined
+    lastRecord && isRecordOfDay(lastRecord, meals, now) ? lastRecord : undefined
   return { kind: 'before-meal', nextMeal, lastRecord: lastRecordToday }
 }

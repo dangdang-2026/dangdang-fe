@@ -86,10 +86,12 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
           value={formatTime(startedAt)}
           onDone={(time) => {
             const [hours, minutes] = time.split(':').map(Number)
-            const picked = new Date(now)
+            // 화면의 now는 15초마다 갱신이라 고른 순간 시각으로 비교(지금 분을 골라도 어제로 안 넘어가게)
+            const current = new Date()
+            const picked = new Date(current)
             picked.setHours(hours, minutes, 0, 0)
             // 지금보다 뒤 시각은 자정을 넘긴 전날 밤 식사로(인슐린 · 혈당 시각 고르기와 같게)
-            if (picked > now) picked.setDate(picked.getDate() - 1)
+            if (picked > current) picked.setDate(picked.getDate() - 1)
             setStartedAt(picked)
             setTimeOpen(false)
             warnMismatch(type, picked)
