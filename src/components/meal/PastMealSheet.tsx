@@ -4,7 +4,7 @@ import TimeWheelSheet from '@/components/common/TimeWheelSheet'
 import Toast from '@/components/common/Toast'
 import { MEAL_LABEL, MEAL_ORDER } from '@/constants/glucose'
 import type { MealType } from '@/types/glucose'
-import { formatTime } from '@/utils/date'
+import { formatTime, isSameDay } from '@/utils/date'
 import { mealTimeWarning } from '@/utils/glucose'
 
 type PastType = Exclude<MealType, 'snack'>
@@ -23,8 +23,8 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
   const [startedAt, setStartedAt] = useState(now)
   const [timeOpen, setTimeOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  // 지금보다 늦은 시각은 못 고름(식후 측정 시각이 꼬이지 않게)
-  const future = startedAt.getTime() > now.getTime()
+  // 자정을 넘겨 전날 밤 식사를 적으면 시각 앞에 어제 표시
+  const isYesterday = !isSameDay(startedAt, now)
 
   // 고른 끼니와 시각대가 다르면 토스트로 알림(막지는 않음). 다시 맞으면 경고를 지움
   const warnMismatch = (nextType: PastType, at: Date) => {
@@ -67,18 +67,14 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
         onClick={() => setTimeOpen(true)}
       >
         <span className="text-grey-700 text-sm font-medium">먹은 시각</span>
-        <span className="text-grey-900 text-base font-bold">{formatTime(startedAt)}</span>
+        <span className="text-grey-900 text-base font-bold">
+          {isYesterday ? `어제 ${formatTime(startedAt)}` : formatTime(startedAt)}
+        </span>
       </button>
-      {future && (
-        <p className="text-sm leading-normal font-medium text-red-500">
-          지금보다 늦은 시각은 고를 수 없어요
-        </p>
-      )}
 
       <button
         type="button"
-        disabled={future}
-        className="bg-primary disabled:bg-grey-100 disabled:text-grey-400 rounded-key h-14 text-base font-bold text-white"
+        className="bg-primary rounded-key h-14 text-base font-bold text-white"
         onClick={() => onConfirm(type, startedAt)}
       >
         다음
@@ -92,6 +88,8 @@ function PastMealSheet({ defaultType, now, onConfirm, onClose }: PastMealSheetPr
             const [hours, minutes] = time.split(':').map(Number)
             const picked = new Date(now)
             picked.setHours(hours, minutes, 0, 0)
+            // 지금보다 뒤 시각은 자정을 넘긴 전날 밤 식사로(인슐린 · 혈당 시각 고르기와 같게)
+            if (picked > now) picked.setDate(picked.getDate() - 1)
             setStartedAt(picked)
             setTimeOpen(false)
             warnMismatch(type, picked)
