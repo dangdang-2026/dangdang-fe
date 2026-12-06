@@ -1,7 +1,7 @@
 import { MEAL_ORDER } from '@/constants/glucose'
 import type { Criteria, MeasureSlotKey } from '@/types/criteria'
 import type { GlucoseRecord, InsulinRecord, Meal, MeasureSlot, MealType } from '@/types/glucose'
-import { formatDuration, getCriteriaAt } from '@/utils/criteria'
+import { formatDuration, getCriteriaAt, getCriteriaOfDay } from '@/utils/criteria'
 import { addDays, isSameDay, startOfDay, toDateKey } from '@/utils/date'
 import {
   isAboveTarget,
@@ -158,7 +158,7 @@ export function buildReport({
   server,
 }: BuildReportParams): Report {
   // 시점 이름·목표 유무는 리포트 마지막 날 기준
-  const { targets, postMealHours } = getCriteriaAt(versions, startOfDay(to))
+  const { targets, postMealHours } = getCriteriaOfDay(versions, to)
   const start = startOfDay(from)
   const end = addDays(startOfDay(to), 1)
   // 서버 원값엔 고쳤는지가 없어 기기에 있는 같은 기록의 고친 시각을 붙임
@@ -216,7 +216,7 @@ export function buildReport({
       days
         .filter((day) => Object.keys(day.cells).length > 0)
         .flatMap((day) =>
-          getCriteriaAt(versions, day.date)
+          getCriteriaOfDay(versions, day.date)
             .measureSlots.filter((key) => !day.cells[key])
             .map((key) => missedCellKey(day.date, key)),
         ),

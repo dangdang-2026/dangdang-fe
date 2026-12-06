@@ -61,7 +61,11 @@ function toCriteriaVersions(items: CriteriaVersionResponse[]): Criteria[] {
   const latestPerTime = items.filter(
     (item, index) => items.findIndex((other) => toAppliedAt(other) === toAppliedAt(item)) === index,
   )
-  return latestPerTime.reverse().map((item, index) => {
+  // 응답 순서와 상관없이 적용 시각 순. 같은 시각은 응답 순서 유지
+  const ordered = latestPerTime
+    .reverse()
+    .sort((a, b) => toAppliedAt(a).localeCompare(toAppliedAt(b)))
+  return ordered.map((item, index) => {
     const slots = (item.measureSlots ?? []).map((slot) => SLOT_FROM_SERVER[slot])
     return {
       id: item.criteriaVersionId,
@@ -85,14 +89,19 @@ export async function getCriteriaHistory() {
 }
 
 // 새 기준 등록. 서버는 덮어쓰지 않고 새 줄로 쌓음. 적용일을 안 주면 오늘
+// 서버가 정한 적용 시각을 돌려줌. 서버 배포 전이면 null
 export async function createCriteria(criteria: CriteriaInput, effectiveFrom?: Date) {
-  await apiClient.post('/criteria-versions', {
-    postMealMinutes:
-      criteria.postMealHours === null ? null : Math.round(criteria.postMealHours * 60),
-    measureSlots: criteria.measureSlots.map((key) => SLOT_TO_SERVER[key]),
-    fastingTarget: criteria.targets.fasting,
-    postMealTarget: criteria.targets.postMeal,
-    sourceNote: criteria.source,
-    effectiveFrom: effectiveFrom ? toDateKey(effectiveFrom) : undefined,
-  })
+  const { data } = await apiClient.post<BaseResponse<CriteriaVersionResponse>>(
+    '/criteria-versions',
+    {
+      postMealMinutes:
+        criteria.postMealHours === null ? null : Math.round(criteria.postMealHours * 60),
+      measureSlots: criteria.measureSlots.map((key) => SLOT_TO_SERVER[key]),
+      fastingTarget: criteria.targets.fasting,
+      postMealTarget: criteria.targets.postMeal,
+      sourceNote: criteria.source,
+      effectiveFrom: effectiveFrom ? toDateKey(effectiveFrom) : undefined,
+    },
+  )
+  return data.data?.effectiveAt ? new Date(data.data.effectiveAt).toISOString() : null
 }
