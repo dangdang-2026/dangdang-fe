@@ -20,7 +20,10 @@ type CriteriaState = {
     appliedAt?: string | null,
   ) => void
   // 첫 진입 설정에서 받은 값으로 1번 기준부터 다시 시작
-  startCriteria: (criteria: Omit<Criteria, 'version' | 'appliedFrom'>) => void
+  startCriteria: (
+    criteria: Omit<Criteria, 'version' | 'appliedFrom'>,
+    effectiveAt?: string | null,
+  ) => void
   // 서버 이력으로 통째로 바꿈
   setVersions: (versions: Criteria[]) => void
 }
@@ -49,8 +52,17 @@ export const useCriteriaStore = create<CriteriaState>()(
             .map((item, index) => ({ ...item, version: index + 1 }))
           return { versions }
         }),
-      startCriteria: (criteria) =>
-        set({ versions: [{ ...criteria, version: 1, appliedFrom: FIRST_APPLIED_FROM }] }),
+      startCriteria: (criteria, effectiveAt) =>
+        set({
+          versions: [
+            {
+              ...criteria,
+              version: 1,
+              appliedFrom: FIRST_APPLIED_FROM,
+              effectiveAt: effectiveAt ?? undefined,
+            },
+          ],
+        }),
       setVersions: (versions) => set({ versions }),
     }),
     { name: 'dangdang-criteria' },
@@ -75,7 +87,7 @@ export async function saveCriteria(criteria: CriteriaInput, effectiveFrom?: Date
 
 // 첫 진입 설정. 1번 기준부터 다시 시작
 export async function saveFirstCriteria(criteria: CriteriaInput) {
-  await createCriteria(criteria)
-  useCriteriaStore.getState().startCriteria(criteria)
+  const effectiveAt = await createCriteria(criteria)
+  useCriteriaStore.getState().startCriteria(criteria, effectiveAt)
   syncCriteria().catch(() => {})
 }
