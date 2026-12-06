@@ -351,6 +351,27 @@ const METER_VALUE: Record<MeterLimit, number> = { HI: 600, LO: 20 }
 // 보내는 중인 혈당. 재연결·로그아웃 보내기가 겹쳐도 한 번만
 const sendingReadings = new Map<string, Promise<boolean>>()
 
+// 서버 번호를 받은 혈당의 옛 기기 번호. 보내기 전에 연 수정·되돌리기가 옛 번호로 와도 찾게
+const registeredReadingIds = new Map<string, string>()
+
+// 기기에만 있는 혈당이면 먼저 보내고 서버 번호를 돌려줌. 연결이 없거나 못 보내면 null(기기에서만 처리)
+async function settlePendingReading(id: string) {
+  const serverId = registeredReadingIds.get(id) ?? id
+  const record = useGlucoseStore.getState().records.find((item) => item.id === serverId)
+  if (!record?.pending) return serverId
+  if (!navigator.onLine) return null
+  await sendPendingReading(record)
+  return registeredReadingIds.get(id) ?? null
+}
+
+// 아직 서버에 못 보낸 혈당·식사 수. 로그아웃하면 사라지는 기록
+export function countUnsentGlucose({ records, meals }: Pick<GlucoseState, 'records' | 'meals'>) {
+  return (
+    records.filter((record) => record.pending).length +
+    meals.filter((meal) => meal.pending || meal.itemsPending || meal.skipPending).length
+  )
+}
+
 // 기기에만 있는 혈당을 서버에 보내고 서버 id로 바꿈. 실패하면 pending 그대로
 function sendPendingReading(record: GlucoseRecord) {
   const sending = sendingReadings.get(record.id)
@@ -380,6 +401,7 @@ async function registerReading(record: GlucoseRecord) {
       // 기기 id를 멱등키로. 앞서 서버엔 닿았는데 응답만 유실돼 다시 보낼 때 중복 생성 막음
       record.id,
     )
+    registeredReadingIds.set(record.id, saved.id)
     const next: GlucoseRecord = {
       ...saved,
       mealId: saved.mealId ?? mealId,
@@ -730,7 +752,17 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
 
 // 서버가 다시 판정한 값으로 바꿈. 시점을 안 바꾸면 끼니 연결 · 처음 값은 기기 값 유지, 충돌(409)이면 다시 받고 던짐
 // expectedUpdatedAt은 시트를 연 시점의 값(스토어 현재값 아님). 그사이 동기화가 바꿔도 충돌을 놓치지 않게
-export async function editRecord(id: string, changes: ReadingChanges, expectedUpdatedAt?: string) {
+export async function editRecord(
+  pendingOrServerId: string,
+  changes: ReadingChanges,
+  expectedUpdatedAt?: string,
+) {
+  const id = await settlePendingReading(pendingOrServerId)
+  // 아직 못 보낸 혈당은 기기에서만 고침. 나중에 보낼 때 고친 값으로 등록됨
+  if (id === null) {
+    useGlucoseStore.getState().updateRecord(pendingOrServerId, changes)
+    return
+  }
   const before = useGlucoseStore.getState().records.find((record) => record.id === id)
   try {
     // 화면을 열 때 받은 updatedAt을 보내 그사이 다른 곳에서 고쳤는지 확인(409 READING_40903)
@@ -849,7 +881,13 @@ export async function restoreMeal(id: string) {
 }
 
 // 서버에서 지운 뒤 기기에서도 뺌. 이미 지운 혈당(404)이면 기기에서만 빼고 'gone'
-export async function removeRecord(id: string): Promise<'removed' | 'gone'> {
+export async function removeRecord(pendingOrServerId: string): Promise<'removed' | 'gone'> {
+  const id = await settlePendingReading(pendingOrServerId)
+  // 아직 못 보낸 혈당은 기기에서만 지움. 지운 목록에 남겨 되돌릴 수 있게
+  if (id === null) {
+    useGlucoseStore.getState().deleteRecord(pendingOrServerId)
+    return 'removed'
+  }
   try {
     await deleteReading(id)
   } catch (error) {
@@ -862,7 +900,19 @@ export async function removeRecord(id: string): Promise<'removed' | 'gone'> {
 }
 
 // 지운 혈당 되돌리기. 서버 기록으로 다시 넣고 처음 값 · 끼니 연결은 지우기 전 기기 값 유지
-export async function restoreRecord(id: string) {
+export async function restoreRecord(pendingOrServerId: string) {
+  const id = registeredReadingIds.get(pendingOrServerId) ?? pendingOrServerId
+  const local = useGlucoseStore.getState().deletedRecords.find((record) => record.id === id)
+  // 기기에서만 지운 혈당은 기기에서만 되살림. 다시 연결되면 보내짐
+  if (local?.pending) {
+    const record: GlucoseRecord = { ...local }
+    delete (record as { deletedAt?: string }).deletedAt
+    useGlucoseStore.setState((state) => ({
+      records: [...state.records, record],
+      deletedRecords: state.deletedRecords.filter((item) => item.id !== id),
+    }))
+    return
+  }
   const saved = await restoreReading(id)
   useGlucoseStore.setState((state) => {
     const before = state.deletedRecords.find((record) => record.id === id)
