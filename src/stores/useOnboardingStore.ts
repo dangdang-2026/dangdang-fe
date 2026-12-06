@@ -41,6 +41,8 @@ const INITIAL: OnboardingAnswers & Pick<OnboardingState, 'completed' | 'complete
   measureSlots: [],
   targets: { fasting: null, postMeal: null },
   dueDate: null,
+  // 처음 상태로 되돌릴 때 앞 계정의 약관 저장 표시가 남지 않게
+  aiSaved: undefined,
 }
 
 // 약관 외 첫 진입 설정은 서버 연동 전까지 기기에 저장
