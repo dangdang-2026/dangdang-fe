@@ -75,6 +75,11 @@ export function toDateKey(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+// 그 날짜의 서버(한국) 0시. 기기 시간대가 달라도 서버가 묶는 하루 경계와 맞춤
+export function toServerDayStart(date: Date) {
+  return new Date(`${toDateKey(date)}T00:00:00+09:00`)
+}
+
 export function parseDateKey(key: string | null) {
   const match = key?.match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (!match) return null

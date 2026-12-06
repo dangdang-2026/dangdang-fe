@@ -37,7 +37,7 @@ import type {
   Portion,
 } from '@/types/glucose'
 import { useFoodStore } from '@/stores/useFoodStore'
-import { addDays, startOfDay } from '@/utils/date'
+import { addDays, startOfDay, toServerDayStart } from '@/utils/date'
 
 type GlucoseState = {
   meals: Meal[]
@@ -1082,8 +1082,9 @@ export async function restoreRecord(pendingOrServerId: string) {
 // 기간 골라 지우기. 서버에서 지운 뒤 기기의 그 기간 혈당 · 식사 · 인슐린도 뺌(못 보낸 식사 포함)
 export async function removeRecordsRange(from: Date, to: Date) {
   const result = await deleteRecordsRange(from, to)
-  const start = startOfDay(from).getTime()
-  const end = addDays(startOfDay(to), 1).getTime()
+  // 서버가 지운 한국 날짜 경계대로 기기에서도 뺌
+  const start = toServerDayStart(from).getTime()
+  const end = toServerDayStart(addDays(to, 1)).getTime()
   const inRange = (iso: string) => {
     const time = toTime(iso)
     return time >= start && time < end

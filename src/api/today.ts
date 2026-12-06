@@ -7,7 +7,7 @@ import {
   type ServerJudgment,
   type ServerSlot,
 } from '@/api/readings'
-import { addDays, parseDateKey } from '@/utils/date'
+import { addDays, parseDateKey, toServerDayStart } from '@/utils/date'
 
 // 백엔드 TodayReadingResponse. 목표 판정 · 재야 할 시각은 서버 값으로
 type TodayReadingResponse = {
@@ -39,7 +39,7 @@ export async function getToday() {
   const from = parseDateKey(today.date)
   if (!from) throw new Error('오늘 날짜 형식이 다름')
   return {
-    range: { from, to: addDays(from, 1) },
+    range: { from: toServerDayStart(from), to: toServerDayStart(addDays(from, 1)) },
     meals: today.meals.flatMap((item) => fromServerMeal(item) ?? []),
     records: today.readings.map((item) => ({
       ...fromServerReading(item),

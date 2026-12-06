@@ -9,7 +9,7 @@ import {
 } from '@/api/readings'
 import { fromServerInsulin, type ServerInsulinType } from '@/api/insulin'
 import type { GlucoseRecord, InsulinRecord } from '@/types/glucose'
-import { addDays, parseDateKey, toDateKey } from '@/utils/date'
+import { addDays, parseDateKey, toDateKey, toServerDayStart } from '@/utils/date'
 
 // 백엔드 RecordEventResponse. type에 맞는 칸(reading · meal · insulin) 하나만 옴
 type RecordEventResponse = {
@@ -43,7 +43,7 @@ type RecordsResponse = {
   days: { date: string; events: RecordEventResponse[] }[]
 }
 
-// from~to(둘 다 포함, 최대 31일) 혈당 · 식사 · 인슐린. range.to는 다음 날 00:00(포함 안 함)
+// from~to(둘 다 포함, 최대 31일) 혈당 · 식사 · 인슐린. range는 서버(한국) 날짜 경계, to는 다음 날 0시(포함 안 함)
 export async function getRecords(from: Date, to: Date) {
   const { data } = await apiClient.get<BaseResponse<RecordsResponse>>('/records', {
     params: { from: toDateKey(from), to: toDateKey(to) },
@@ -88,7 +88,9 @@ export async function getRecords(from: Date, to: Date) {
       })
     }
   })
-  return { range: { from, to: addDays(to, 1) }, meals, records, insulins }
+  // 기기 시간대 경계로 자르면 서버가 안 준 기기 기록을 서버에서 지운 것으로 보고 뺌
+  const range = { from: toServerDayStart(from), to: toServerDayStart(addDays(to, 1)) }
+  return { range, meals, records, insulins }
 }
 
 // 백엔드 CalendarDayStatus
