@@ -200,10 +200,10 @@ function CriteriaPage() {
               바꾸기
             </button>
             <br />
-            {/* 어제 이전부터 적용하면 서버가 그날부터 잰 혈당도 새 기준으로 다시 판정 */}
+            {/* 어제 이전부터 적용하면 서버가 그날부터 잰 혈당도 다시 판정. 오늘이면 저장한 시각부터 */}
             {effectiveFrom < today
               ? `${formatMonthDay(effectiveFrom)}부터 잰 기록도 새 기준으로 다시 세요`
-              : '이전 기록은 그때 기준으로 표시해요'}
+              : '지금부터 잰 기록에 새 기준을 적용해요 · 그 전 기록은 그대로예요'}
           </p>
         </section>
       </div>
@@ -221,7 +221,7 @@ function CriteriaPage() {
       {pickingDate && (
         <ProfileDateSheet
           title="언제부터 적용할까요?"
-          description="진료일을 골라 주세요. 그날 기록부터 새 기준으로 세요."
+          description="진료일을 골라 주세요. 지난 날이면 그날 기록부터, 오늘이면 지금부터 새 기준으로 세요."
           initialDate={effectiveFrom}
           today={today}
           pick="past"

@@ -3,7 +3,7 @@ import { useCriteriaStore } from '@/stores/useCriteriaStore'
 import { useHospitalStore } from '@/stores/useHospitalStore'
 import { useGlucoseStore } from '@/stores/useGlucoseStore'
 import { useProfileStore } from '@/stores/useProfileStore'
-import { getCriteriaAt } from '@/utils/criteria'
+import { getCriteriaOfDay } from '@/utils/criteria'
 import { formatMonthDay, formatShortDate } from '@/utils/date'
 import { formatPregnancyRange } from '@/utils/pregnancy'
 import { buildReport, formatCriteria, type ReportMissed, type ServerReport } from '@/utils/report'
@@ -58,7 +58,7 @@ export function useReportContent({
   // 이름을 가리면 ○○○ 님
   const title = hideName ? '○○○ 님 혈당 기록' : name ? `${name} 님 혈당 기록` : '혈당 기록'
   // 기준 줄은 마지막 날 기준
-  const { targets, postMealHours, appliedFrom, version } = getCriteriaAt(versions, to)
+  const { targets, postMealHours, appliedFrom, version } = getCriteriaOfDay(versions, to)
   const criteria = formatCriteria(targets, postMealHours)
   // 첫 기준은 가입 전부터라 받은 날짜를 안 붙임
   const receivedOn = version === 1 ? '' : `${formatShortDate(new Date(appliedFrom))} `

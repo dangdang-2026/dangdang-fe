@@ -1,6 +1,6 @@
 import { GLUCOSE_MAX, GLUCOSE_MIN } from '@/constants/glucose'
 import type { Criteria, MeasureSlotKey } from '@/types/criteria'
-import { formatMeridiemTime } from '@/utils/date'
+import { addDays, formatMeridiemTime, startOfDay } from '@/utils/date'
 
 // 그 날짜에 적용되던 기준. 적용 전 날짜면 첫 버전
 export function getCriteriaAt(versions: Criteria[], date: Date) {
@@ -8,11 +8,17 @@ export function getCriteriaAt(versions: Criteria[], date: Date) {
   return applied.at(-1) ?? versions[0]
 }
 
-// 기간 안에서 기준이 바뀐 횟수(시작일 다음 날부터 마지막 날까지 새로 적용된 버전 수)
+// 그날 마지막에 적용 중이던 기준. 그날 중간에 바뀌었으면 바뀐 뒤 기준
+export function getCriteriaOfDay(versions: Criteria[], date: Date) {
+  return getCriteriaAt(versions, new Date(addDays(startOfDay(date), 1).getTime() - 1))
+}
+
+// 기간 안에서 기준이 바뀐 횟수(시작 시각 뒤부터 마지막 날 끝까지 새로 적용된 버전 수)
 export function countCriteriaChanges(versions: Criteria[], from: Date, to: Date) {
+  const end = addDays(startOfDay(to), 1)
   return versions.filter((item) => {
     const applied = new Date(item.appliedFrom)
-    return applied > from && applied <= to
+    return applied > from && applied < end
   }).length
 }
 

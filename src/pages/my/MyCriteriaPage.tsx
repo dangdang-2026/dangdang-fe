@@ -139,17 +139,16 @@ function MyCriteriaPage() {
       value: `${careModeLabel(careMode)} → ${careModeLabel(mode)}`,
     },
   ].filter((row) => !!row)
-  const today = new Date()
   const notes = [
     hoursChanged &&
       (hours
         ? `· 알림이 식사 시작 ${formatDuration(hours)} 뒤로 바뀌어요`
         : '· 식후 측정 알림은 보내지 않아요'),
     // 기준 이력은 측정 시점·재는 때·목표만. 관리 모드만 바꾸면 안 남김
-    criteriaChanged && `· ${today.getMonth() + 1}월 ${today.getDate()}일 기록부터 새 기준으로 세요`,
+    criteriaChanged && '· 지금부터 잰 기록은 새 기준으로 세요 · 그 전 기록은 그대로예요',
   ].filter(Boolean)
 
-  // 같은 날 다시 바꾸면 그날 버전을 덮어씀. 저장 중엔 이전 기준 위에 겹쳐 저장하지 않게 막음
+  // 저장한 시각부터 새 버전. 저장 중엔 이전 기준 위에 겹쳐 저장하지 않게 막음
   const save = async () => {
     if (saving) return
     setSaving(true)

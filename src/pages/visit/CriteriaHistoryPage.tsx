@@ -77,7 +77,7 @@ function CriteriaHistoryPage() {
   const latest = versions[versions.length - 1]
   const [reverting, setReverting] = useState(false)
 
-  // Figma C-10 지난 기준 값 그대로 오늘부터 새 버전으로
+  // Figma C-10 지난 기준 값 그대로 지금부터 새 버전으로
   const revert = async (criteria: Criteria) => {
     if (reverting) return
     setReverting(true)
@@ -88,7 +88,7 @@ function CriteriaHistoryPage() {
         targets: criteria.targets,
         source: `v${criteria.version} 기준으로 되돌림`,
       })
-      setToast(`v${criteria.version} 기준으로 되돌렸어요 · 오늘부터 적용돼요`)
+      setToast(`v${criteria.version} 기준으로 되돌렸어요 · 지금부터 적용돼요`)
     } catch {
       setToast('기준을 되돌리지 못했어요. 잠시 후 다시 시도해 주세요')
     } finally {
