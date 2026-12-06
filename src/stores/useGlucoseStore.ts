@@ -60,7 +60,8 @@ type GlucoseState = {
   updateRecord: (id: string, changes: { value?: number; measuredAt: string }, now?: Date) => void
   deleteRecord: (id: string, now?: Date) => void
   // 지운 기록. 화면·리포트에선 빼고 기록용으로만 보관
-  deletedRecords: (GlucoseRecord & { deletedAt: string })[]
+  // deletePending: 기기에서만 지웠는데 서버에 닿았을 수 있어 연결되면 서버에서도 지울 혈당
+  deletedRecords: (GlucoseRecord & { deletedAt: string; deletePending?: boolean })[]
   insulins: InsulinRecord[]
   // 이 기기에서 기록을 받아 둔 계정. 계정이 바뀌면 앞 계정 인슐린을 비움
   syncedUserId: number | null
@@ -394,7 +395,7 @@ async function registerReading(record: GlucoseRecord) {
   const serverMealId = meal && !meal.pending ? mealId : undefined
   const value: number | MeterLimit = record.meterLimit ?? record.value
   try {
-    const saved = await createReading(
+    let saved = await createReading(
       { slot: record.slot, mealType: record.mealType },
       value,
       new Date(record.measuredAt),
@@ -402,6 +403,9 @@ async function registerReading(record: GlucoseRecord) {
       // 기기 id를 멱등키로. 앞서 서버엔 닿았는데 응답만 유실돼 다시 보낼 때 중복 생성 막음
       record.id,
     )
+    // 앞서 닿은 등록이면 그때 값이 돌아옴. 그사이 기기에서 고친 값을 다시 보냄(실패하면 pending 그대로 다음에 다시)
+    const changes = getReplayChanges(saved, record, serverMealId)
+    if (changes) saved = await updateReading(saved.id, changes)
     registeredReadingIds.set(record.id, saved.id)
     const next: GlucoseRecord = {
       ...saved,
@@ -422,8 +426,39 @@ async function registerReading(record: GlucoseRecord) {
       : undefined
     if (next.unlinked && current && !current.pending) void linkUnlinkedRecords()
     return true
-  } catch {
+  } catch (error) {
+    // 응답을 못 받았으면 서버엔 저장됐을 수 있음. 기기에서 지울 때 서버에서도 지우게 표시
+    if (isRetryableError(error)) {
+      useGlucoseStore.setState((state) => ({
+        records: state.records.map((item) =>
+          item.id === record.id ? { ...item, sendTried: true } : item,
+        ),
+      }))
+    }
     return false
+  }
+}
+
+// 다시 보낸 등록에 서버가 예전 값을 돌려주면 기기 값과 다른 칸만 모음. 같으면 null
+function getReplayChanges(
+  saved: GlucoseRecord,
+  local: GlucoseRecord,
+  serverMealId?: string,
+): ReadingChanges | null {
+  const valueChanged =
+    (saved.meterLimit ?? null) !== (local.meterLimit ?? null) ||
+    (!local.meterLimit && saved.value !== local.value)
+  // 기기 시계가 앞서 서버가 시각을 당긴 건 고친 게 아님
+  const timeChanged =
+    toTime(saved.measuredAt) !== toTime(local.measuredAt) && toTime(local.measuredAt) <= Date.now()
+  const slotChanged =
+    saved.slot !== local.slot || (!!saved.mealType && saved.mealType !== local.mealType)
+  if (!valueChanged && !timeChanged && !slotChanged) return null
+  return {
+    ...(valueChanged && !local.meterLimit && { value: local.value }),
+    measuredAt: local.measuredAt,
+    ...(slotChanged && { target: { slot: local.slot, mealType: local.mealType } }),
+    ...(slotChanged && serverMealId && { mealId: serverMealId }),
   }
 }
 
@@ -464,7 +499,48 @@ export function queueReading(
 export async function sendUnsentGlucose() {
   await sendPendingMeals()
   await sendPendingReadings()
+  await sendPendingDeletes()
   await pushUnsentItems()
+}
+
+// 기기에서만 지웠지만 서버에 닿았을 수 있는 혈당. 같은 멱등키로 서버 번호를 받아 서버에서도 지움
+async function sendPendingDeletes() {
+  const targets = useGlucoseStore.getState().deletedRecords.filter((record) => record.deletePending)
+  for (const record of targets) {
+    const done = (serverId?: string) =>
+      useGlucoseStore.setState((state) => ({
+        deletedRecords: state.deletedRecords.map((item) =>
+          item.id === record.id
+            ? {
+                ...item,
+                // 서버에서 지웠으면 서버 번호로 바꿔 5분 안 되돌리기는 서버 복구로
+                ...(serverId && { id: serverId, pending: undefined }),
+                deletePending: undefined,
+              }
+            : item,
+        ),
+      }))
+    try {
+      const saved = await createReading(
+        { slot: record.slot, mealType: record.mealType },
+        record.meterLimit ?? record.value,
+        new Date(record.measuredAt),
+        undefined,
+        record.id,
+      )
+      try {
+        await deleteReading(saved.id)
+      } catch (error) {
+        if (getErrorCode(error) !== 'READING_40401') throw error
+      }
+      removedRecordAt.set(saved.id, Date.now())
+      registeredReadingIds.set(record.id, saved.id)
+      done(saved.id)
+    } catch (error) {
+      // 끊김 · 서버 오류만 다음에 다시
+      if (!isRetryableError(error)) done()
+    }
+  }
 }
 
 // 못 보낸 식사에 적은 혈당을 서버 식사와 이어 줌. 실패하면 다음 동기화 때 다시
@@ -579,6 +655,7 @@ export async function syncGlucose(userId: number) {
   }
   await sendPendingMeals()
   await sendPendingReadings()
+  await sendPendingDeletes()
   const today = startOfDay(new Date())
   await syncRange(addDays(today, -(RANGE_MAX_DAYS - 1)), today)
   useGlucoseStore.setState({ syncedUserId: userId, insulinSyncedUserId: userId })
@@ -675,8 +752,10 @@ type ServerRangeData = {
 
 const toTime = (iso: string) => new Date(iso).getTime()
 
-// 받는 사이 지운 혈당·식사와 고친 혈당. 늦게 온 응답이 되살리거나 고치기 전 값으로 덮지 않게 (인슐린과 같은 방식)
-const removedAt = new Map<string, number>()
+// 받는 사이 지운 식사 · 혈당과 고친 혈당. 늦게 온 응답이 되살리거나 고치기 전 값으로 덮지 않게 (인슐린과 같은 방식)
+// 식사 · 혈당 번호가 겹칠 수 있어 따로 둠
+const removedMealAt = new Map<string, number>()
+const removedRecordAt = new Map<string, number>()
 const recordEditedAt = new Map<string, number>()
 const changedSince = (map: Map<string, number>, id: string, startedAt: number) =>
   (map.get(id) ?? 0) >= startedAt
@@ -697,9 +776,9 @@ export async function syncServerRange<T extends ServerRangeData>(load: () => Pro
   }
 
   // 요청한 뒤 지운 기록은 응답에 있어도 버림
-  const freshMeals = data.meals.filter((meal) => !changedSince(removedAt, meal.id, startedAt))
+  const freshMeals = data.meals.filter((meal) => !changedSince(removedMealAt, meal.id, startedAt))
   const freshRecords = data.records.filter(
-    (record) => !changedSince(removedAt, record.id, startedAt),
+    (record) => !changedSince(removedRecordAt, record.id, startedAt),
   )
 
   useGlucoseStore.setState((state) => {
@@ -771,7 +850,7 @@ export async function editRecord(
   pendingOrServerId: string,
   changes: ReadingChanges,
   expectedUpdatedAt?: string,
-) {
+): Promise<'server' | 'local'> {
   const id = await settlePendingReading(pendingOrServerId)
   // 아직 못 보낸 혈당은 기기에서만 고침. 나중에 보낼 때 고친 값으로 등록됨
   if (id === null) {
@@ -795,7 +874,7 @@ export async function editRecord(
           : record,
       ),
     }))
-    return
+    return 'local'
   }
   const before = useGlucoseStore.getState().records.find((record) => record.id === id)
   try {
@@ -817,6 +896,7 @@ export async function editRecord(
           : record,
       ),
     }))
+    return 'server'
   } catch (error) {
     // 다른 곳에서 이미 지운 혈당이면 기기에서도 뺌
     if (getErrorCode(error) === 'READING_40401') dropRecord(id)
@@ -881,7 +961,7 @@ export async function removeMeal(id: string) {
   if (!meal) return false
   if (!meal.pending) {
     await deleteMeal(targetId)
-    removedAt.set(targetId, Date.now())
+    removedMealAt.set(targetId, Date.now())
   }
   removedMeals.set(targetId, meal)
   // 되돌릴 수 있는 5분이 지나면 잊음
@@ -908,7 +988,7 @@ const UNDO_MS = 5 * 60 * 1000
 // 지운 식사 되돌리기. 서버가 되살린 식사에 기기 정보를 합쳐 다시 넣음
 export async function restoreMeal(id: string) {
   const server = await restoreMealApi(id)
-  removedAt.delete(id)
+  removedMealAt.delete(id)
   const local = removedMeals.get(id)
   removedMeals.delete(id)
   if (!server) return
@@ -924,7 +1004,17 @@ export async function removeRecord(pendingOrServerId: string): Promise<'removed'
   const id = await settlePendingReading(pendingOrServerId)
   // 아직 못 보낸 혈당은 기기에서만 지움. 지운 목록에 남겨 되돌릴 수 있게
   if (id === null) {
-    useGlucoseStore.getState().deleteRecord(pendingOrServerId)
+    const { records, deleteRecord } = useGlucoseStore.getState()
+    const sendTried = records.find((record) => record.id === pendingOrServerId)?.sendTried
+    deleteRecord(pendingOrServerId)
+    // 앞서 서버에 닿았을 수 있으면 연결된 뒤 서버에서도 지움
+    if (sendTried) {
+      useGlucoseStore.setState((state) => ({
+        deletedRecords: state.deletedRecords.map((record) =>
+          record.id === pendingOrServerId ? { ...record, deletePending: true } : record,
+        ),
+      }))
+    }
     return 'removed'
   }
   try {
@@ -934,7 +1024,7 @@ export async function removeRecord(pendingOrServerId: string): Promise<'removed'
     dropRecord(id)
     return 'gone'
   }
-  removedAt.set(id, Date.now())
+  removedRecordAt.set(id, Date.now())
   useGlucoseStore.getState().deleteRecord(id)
   return 'removed'
 }
@@ -947,6 +1037,7 @@ export async function restoreRecord(pendingOrServerId: string) {
   if (local?.pending) {
     const record: GlucoseRecord = { ...local }
     delete (record as { deletedAt?: string }).deletedAt
+    delete (record as { deletePending?: boolean }).deletePending
     useGlucoseStore.setState((state) => ({
       records: [...state.records, record],
       deletedRecords: state.deletedRecords.filter((item) => item.id !== id),
@@ -954,7 +1045,7 @@ export async function restoreRecord(pendingOrServerId: string) {
     return
   }
   const saved = await restoreReading(id)
-  removedAt.delete(id)
+  removedRecordAt.delete(id)
   useGlucoseStore.setState((state) => {
     const before = state.deletedRecords.find((record) => record.id === id)
     const record = {

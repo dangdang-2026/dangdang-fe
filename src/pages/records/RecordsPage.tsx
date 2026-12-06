@@ -202,9 +202,14 @@ function RecordsPage() {
     setToast({ message: `${label} ${formatGlucose(record)} 저장했어요` })
   }
 
-  const handleEdited = () => {
+  const handleEdited = (where: 'server' | 'local') => {
     setEditing(null)
-    setToast({ message: '고쳤어요 · 리포트에 ‘수정됨’으로 표시돼요' })
+    setToast({
+      message:
+        where === 'local'
+          ? '기기에 고쳐 뒀어요 · 연결되면 저장돼요'
+          : '고쳤어요 · 리포트에 ‘수정됨’으로 표시돼요',
+    })
   }
 
   // 수정 시트에서 삭제를 누르면 확인 시트로 전환

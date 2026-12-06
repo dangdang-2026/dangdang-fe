@@ -36,6 +36,11 @@ type DataRow = {
   onClick?: () => void
 }
 
+// 서버 첫 기록일 조회 번호. 다시 시도해 겹치면 마지막 조회 결과만 반영
+let startRequest = 0
+const nextStartRequest = () => ++startRequest
+const isLatestStartRequest = (request: number) => request === startRequest
+
 // Figma M-07 데이터 · 개인정보 · M-08 탈퇴 확인
 function DataPage() {
   const goBack = useGoBack(ROUTES.MY)
@@ -115,6 +120,8 @@ function DataPage() {
     setToast('기록을 불러오고 있어요')
     try {
       const calendar = await getRecordCalendar(startOfDay(now))
+      // 앞서 보낸 첫 기록일 조회가 늦게 끝나도 덮지 않게
+      nextStartRequest()
       setServerFirst(calendar.firstRecordDate)
       setStartStatus('ready')
       if (calendar.firstRecordDate) await syncLongRange(calendar.firstRecordDate, now)
@@ -141,13 +148,17 @@ function DataPage() {
   // 서버 첫 기록일을 받기 전·실패하면 전체 기간을 못 정해서 전체 지우기를 막음
   const [startStatus, setStartStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const loadServerFirst = () => {
+    const request = nextStartRequest()
     setStartStatus('loading')
     getRecordCalendar(startOfDay(now))
       .then((calendar) => {
+        if (!isLatestStartRequest(request)) return
         setServerFirst(calendar.firstRecordDate)
         setStartStatus('ready')
       })
-      .catch(() => setStartStatus('failed'))
+      .catch(() => {
+        if (isLatestStartRequest(request)) setStartStatus('failed')
+      })
   }
   const openDeleteRange = () => {
     setDeleteRange(true)

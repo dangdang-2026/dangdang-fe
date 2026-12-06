@@ -18,7 +18,8 @@ import { getSlotLabel, isValidGlucose } from '@/utils/glucose'
 type RecordEditSheetProps = {
   record: GlucoseRecord
   onClose: () => void
-  onSaved: () => void
+  // local: 아직 못 보낸 혈당이라 기기에서만 고침
+  onSaved: (where: 'server' | 'local') => void
   onDelete: () => void
 }
 
@@ -113,7 +114,7 @@ function RecordEditSheet({
     setSaving(true)
     setSaveError(null)
     try {
-      await editRecord(
+      const where = await editRecord(
         record.id,
         {
           ...(!keepMeterLimit && { value }),
@@ -124,7 +125,7 @@ function RecordEditSheet({
         // 시트를 연 시점(충돌 시 다시 받은) 버전
         record.updatedAt,
       )
-      onSaved()
+      onSaved(where)
     } catch (error) {
       const code = getErrorCode(error) ?? ''
       // 충돌이면 다시 받은 값으로 칸을 바꿔 옛 값으로 덮어쓰지 않게

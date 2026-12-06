@@ -50,8 +50,8 @@ export async function syncInbox() {
         ? { ...item, readAt: localReadAt.get(item.id) ?? new Date().toISOString() }
         : item,
     )
-    // 서버에 없어진 알림은 다시 보내지 않음
-    const unsentReadIds = state.unsentReadIds.filter((id) => fetched.has(id))
+    // 요청 전부터 있었는데 서버에 없어진 알림만 다시 보내지 않음. 받는 사이 온 알림은 다음 동기화 때 확인
+    const unsentReadIds = state.unsentReadIds.filter((id) => fetched.has(id) || !before.has(id))
     return { items: [...arrived, ...merged], unsentReadIds }
   })
   sendUnsentReads()
