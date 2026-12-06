@@ -21,9 +21,11 @@ import type {
 } from '@/types/glucose'
 import type { MeasureSlotKey } from '@/types/criteria'
 import { formatDuration, MEASURE_SLOT_ORDER } from '@/utils/criteria'
-import { isSameDay } from '@/utils/date'
+import { addDays, isSameDay, startOfDay } from '@/utils/date'
 
 const HOUR = 60 * 60 * 1000
+// 이 시각 전 자기 전 혈당은 전날 밤 것으로 봄(자정 넘어 자는 경우)
+const LATE_NIGHT_HOUR = 4
 
 export type Targets = {
   fasting: number | null
@@ -168,6 +170,15 @@ export function getMeasureTarget(
     }
   }
 
+  // 새벽엔 전날 자기 전을 아직 안 쟀으면 자기 전으로
+  if (now.getHours() < LATE_NIGHT_HOUR && slots.includes('bedtime')) {
+    const yesterday = addDays(startOfDay(now), -1)
+    const bedtimeDone = records.some(
+      (record) => record.slot === 'bedtime' && isRecordOfDay(record, meals, yesterday),
+    )
+    if (!bedtimeDone) return { slot: 'bedtime' }
+  }
+
   const measuredToday = records.filter((record) => isRecordOfDay(record, meals, now)).map(toSlotKey)
   // 공복 · 자기 전은 병원 기준에 있을 때만
   const guess: MeasureSlotKey =
@@ -185,8 +196,12 @@ export function getMeasureTarget(
   return toMeasureTarget(next ?? guess)
 }
 
-// 그날 기록인지. 식후 혈당은 식사한 날 기준(자정 넘어 잰 전날 저녁 식후가 다음 날로 세지지 않게)
+// 그날 기록인지. 식후 혈당은 식사한 날, 새벽 자기 전은 전날 기준(자정 넘어 잰 기록이 다음 날로 세지지 않게)
 function isRecordOfDay(record: GlucoseRecord, meals: Meal[], day: Date) {
+  const measuredAt = new Date(record.measuredAt)
+  if (record.slot === 'bedtime' && measuredAt.getHours() < LATE_NIGHT_HOUR) {
+    return isSameDay(addDays(measuredAt, -1), day)
+  }
   const meal =
     record.slot === 'post-meal' && record.mealId
       ? meals.find((item) => item.id === record.mealId)
