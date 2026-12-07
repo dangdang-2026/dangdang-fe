@@ -82,8 +82,12 @@ function ReportPage() {
   const visitSaving = useVisitSaveStore((state) => state.saving > 0)
   const visitVersion = useVisitSaveStore((state) => state.version)
   const periodKey = reportVisitId && !visitSaving ? `${reportVisitId}|${visitVersion}` : null
-  // 기간을 못 받으면 몇 번째 시도에서 실패했는지 남겨 다시 받을 때 구분
-  const [periodTry, setPeriodTry] = useState(0)
+  // 기간을 못 받으면 몇 번째 시도에서 실패했는지 남겨 다시 받을 때 구분. 진료 일정 · 저장 버전이 바뀌면 처음부터
+  const [periodRetry, setPeriodRetry] = useState<{ key: string | null; count: number }>({
+    key: null,
+    count: 0,
+  })
+  const periodTry = periodRetry.key === periodKey ? periodRetry.count : 0
   const [visitPeriod, setVisitPeriod] = useState<
     | {
         key: string
@@ -255,7 +259,7 @@ function ReportPage() {
   // 기간을 받는 중이면 잠깐 기다리게, 못 받았으면 다시 받음. 화면과 다른 기간이 남지 않게
   const waitPeriod = () => {
     if (periodFailed && periodTry < RETRY_LIMIT) {
-      setPeriodTry((count) => count + 1)
+      setPeriodRetry({ key: periodKey, count: periodTry + 1 })
       setToast('진료 기간을 불러오지 못했어요. 다시 불러올게요')
       return true
     }
